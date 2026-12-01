@@ -16,6 +16,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
+import extra_venues
 from programs import aaai_awards, aaai_orals, acl
 
 HERE = Path(__file__).resolve().parent
@@ -86,7 +87,9 @@ def catalog(venue, year, today, cache, candidates):
     rows = []
     warning = None
     try:
-        if venue == "ACL":
+        if venue in extra_venues.YEARS:
+            rows = extra_venues.rows(venue, year, get, key)
+        elif venue == "ACL":
             rows = acl(year, get, key)
         elif venue == "AAAI":
             rows = aaai_awards(year, get, key)
@@ -141,6 +144,8 @@ def discover(today, cache, previous):
         raise ValueError("Radar 索引未提供有效的 arXiv 记录")
     programs = [(v, y) for v in [*HOSTS, "AAAI", "ACL"] for y in range(today.year - 2, today.year + 1)
                 if v != "ICCV" or y % 2 == 1]
+    programs.extend((v, y) for v, years in extra_venues.YEARS.items() for y in years
+                    if today.year - 2 <= y <= today.year)
     eligible, warnings = {}, []
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         tasks = [(v, y, pool.submit(catalog, v, y, today, cache, candidates)) for v, y in programs]
@@ -158,7 +163,8 @@ def discover(today, cache, previous):
                 eligible[arxiv_id] = {
                     "id": arxiv_id, "title": paper["t"], "authors": paper.get("au", ""),
                     "venue": f"{venue} {year}", "award": level, "evidenceUrl": url,
-                    "ccfUrl": CCF, "radarUrl": f"https://embodied-ai-radar.com/search.html?q={arxiv_id}",
+                    "ccfUrl": extra_venues.CCF_URL if venue in extra_venues.YEARS else CCF,
+                    "radarUrl": f"https://embodied-ai-radar.com/search.html?q={arxiv_id}",
                     "url": f"https://arxiv.org/abs/{arxiv_id}", "pdfUrl": f"https://arxiv.org/pdf/{arxiv_id}",
                 }
     if not eligible and warnings:
