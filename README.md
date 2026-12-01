@@ -68,3 +68,20 @@ python3 papers/refresh.py
 ## 持久化
 
 默认运行数据写入仓库内忽略提交的 `data/`，可以用 `RESEARCH_HUB_DATA_DIR` 指定持久卷。实验和日志使用 SQLite，内容更新通过原子替换 JSON 快照发布。备份时停止服务后复制整个数据目录，或对运行中的 SQLite 使用其在线备份工具。生产主机可用现有服务管理器托管 `python3 /绝对路径/research-hub/server.py`，并把 Codex 可执行文件所在目录加入服务的 PATH。
+
+### Linux 自动启动示例
+
+若仓库放在 `~/research-hub`，可以使用附带的 systemd 用户服务。先建立仅自己可读的环境文件，把上面两个环境变量以 `名称=值` 形式写入；若 Codex 通过 npm 或其他用户级工具安装，也在文件中写入能找到 `codex` 的完整 `PATH`。然后启用服务：
+
+```bash
+install -d -m 700 ~/.config/research-hub
+touch ~/.config/research-hub/server.env
+chmod 600 ~/.config/research-hub/server.env
+${EDITOR:-vi} ~/.config/research-hub/server.env
+install -Dm644 deploy/research-hub.service ~/.config/systemd/user/research-hub.service
+systemctl --user daemon-reload
+systemctl --user enable --now research-hub.service
+journalctl --user -u research-hub.service -n 30
+```
+
+需要用户登出后仍持续运行时，在允许使用 systemd lingering 的主机上为该服务账户启用 `loginctl enable-linger`。工作台在服务启动时即恢复订阅和每日论文任务。
