@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Build the daily radar digest. Python 3.9+, Codex CLI and Poppler."""
+import argparse
+import concurrent.futures
+import datetime as dt
+import fcntl
+import html
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unicodedata
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+from programs import aaai_awards, aaai_orals, acl
+
+HERE = Path(__file__).resolve().parent
+RADAR = "https://embodied-ai-radar.com/data/index.json"
+CCF = "https://www.ccf.org.cn/Academic_Evaluation/By_category/2026-03-31/870181.shtml"
+# Current AI category in the seventh CCF edition (March 2026).
+HOSTS = {"NeurIPS": "neurips.cc", "ICML": "icml.cc",
+         "CVPR": "cvpr.thecvf.com", "ICCV": "iccv.thecvf.com", "ICLR": "iclr.cc"}
+LEVELS = ("Best Paper", "Outstanding Paper", "Oral", "Spotlight", "Highlight")
+TZ = ZoneInfo("Asia/Shanghai")
+
+
+def get(url, limit=80_000_000):
+    request = Request(url, headers={"User-Agent": "Research-Hub/1.0", "Accept": "*/*"})
+    with urlopen(request, timeout=50) as response:
+        blob = response.read(limit + 1)
+    if len(blob) > limit:
+        raise ValueError("远程文件超过大小限制")
+    return blob
+
+
+def write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                     suffix=".tmp", delete=False) as out:
+        json.dump(obj, out, ensure_ascii=False, indent=2)
+        out.write("\n")
+    Path(out.name).replace(path)
+
+
+def read_json(path, default):
+    return json.loads(path.read_text()) if path.exists() else default
+
+
+def key(title):
+    title = unicodedata.normalize("NFKC", html.unescape(title)).casefold()
+    return "".join(ch for ch in title if ch.isalnum())
+
+
+def award(decision):
+    if re.search(r"reject|withdraw|candidate|nominee", decision, re.I):
+        return None
+    return next((level for level in LEVELS if re.search(
+        rf"\b{level}\b", decision, re.I)), None)
+
+
+def special_page(host, year, slug, level):
+    """CVPR moved highlight decisions to a separate official program page."""
+    url = f"https://{host}/virtual/{year}/events/{slug}"
+    page = get(url).decode()
+    pattern = rf'<a\s+href="(/virtual/{year}/(?:poster|oral)/\d+)">([^<]+)</a>'
+    result = []
+    for path, title in re.findall(pattern, page):
+        result.append((key(title), level, f"https://{host}{path}"))
+    if not result:
+        raise ValueError(f"会议页面尚无可识别的论文 {url}")
+    return result
+
+
+def catalog(venue, year, today, cache, candidates):
+    host = HOSTS.get(venue)
+    url = f"https://{host}/static/virtual/data/{venue.lower()}-{year}-orals-posters.json"
+    path = cache / f"{venue}-{year}.json"
+    saved = read_json(path, {})
+    lifetime = 1 if year == today.year else 30
+    if venue != "AAAI" and saved and (today - dt.date.fromisoformat(saved['date'])).days < lifetime:
+        return saved["rows"], saved.get("warning")
+    rows = []
+    warning = None
+    try:
+        if venue == "ACL":
+            rows = acl(year, get, key)
+        elif venue == "AAAI":
+            rows = aaai_awards(year, get, key)
+            rows.extend(aaai_orals(year, get, key, candidates))
+        elif venue == "CVPR" and year == 2026:
+            for slug, level in (("Highlights2026", "Highlight"), ("Oral", "Oral")):
+                rows.extend(special_page(host, year, slug, level))
+        else:
+            document = json.loads(get(url))
+            if document.get("next"):
+                warning = f"{venue} {year} 仅取得官网节目单首页"
+            for event in document["results"]:
+                path_part = event.get("virtualsite_url") or ""
+                if not path_part.startswith(f"/virtual/{year}/"):
+                    continue
+                meta = str(event.get("sourceurl") or "") + " " + str(event.get("session") or "")
+                if (re.search("workshop|tutorial|short paper|journal track|blog track", meta, re.I)
+                        or event.get("event_type") not in {"Poster", "Oral", "Spotlight", "Highlight"}):
+                    continue
+                level = award(event.get("decision") or event.get("event_type") or "")
+                if level:
+                    rows.append((key(event["name"]), level, f"https://{host}{path_part}"))
+        write_json(path, {"date": str(today), "rows": rows, "warning": warning})
+    except HTTPError as exc:
+        if exc.code == 404 and year == today.year and not saved:
+            return [], f"{venue} {year} 节目单尚不可用"
+        warning = f"{venue} {year} 官网 HTTP {exc.code}"
+        rows = saved.get("rows", [])
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        rows = saved.get("rows", [])
+        warning = f"{venue} {year} 节目单更新失败 ({type(exc).__name__})"
+    return rows, warning
+
+
+def submitted(arxiv_id):
+    source = get(f"https://arxiv.org/abs/{arxiv_id}", limit=2_000_000).decode()
+    match = re.search(r'<meta name="citation_date" content="(\d{4}/\d{2}/\d{2})"', source)
+    if not match:
+        raise ValueError(f"arXiv {arxiv_id} 缺少首发日期")
+    return str(dt.date.fromisoformat(match[1].replace("/", "-")))
+
+
+def discover(today, cache, previous):
+    radar = json.loads(get(RADAR))
+    candidates = {}
+    for paper in radar["items"]:
+        arxiv_id = paper.get("a") or paper.get("id", "")
+        if re.fullmatch(r"\d{4}\.\d{4,5}", arxiv_id) and paper.get("t"):
+            normalized = key(paper["t"])
+            candidates.setdefault(normalized, {})[arxiv_id] = paper
+    if not candidates:
+        raise ValueError("Radar 索引未提供有效的 arXiv 记录")
+    programs = [(v, y) for v in [*HOSTS, "AAAI", "ACL"] for y in range(today.year - 2, today.year + 1)
+                if v != "ICCV" or y % 2 == 1]
+    eligible, warnings = {}, []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        tasks = [(v, y, pool.submit(catalog, v, y, today, cache, candidates)) for v, y in programs]
+        for venue, year, task in tasks:
+            rows, warning = task.result()
+            if warning:
+                warnings.append(warning)
+            for title, level, url in rows:
+                match = candidates.get(title, {})
+                if len(match) != 1:
+                    continue
+                arxiv_id, paper = next(iter(match.items()))
+                if arxiv_id in eligible and LEVELS.index(eligible[arxiv_id]["award"]) <= LEVELS.index(level):
+                    continue
+                eligible[arxiv_id] = {
+                    "id": arxiv_id, "title": paper["t"], "authors": paper.get("au", ""),
+                    "venue": f"{venue} {year}", "award": level, "evidenceUrl": url,
+                    "ccfUrl": CCF, "radarUrl": f"https://embodied-ai-radar.com/search.html?q={arxiv_id}",
+                    "url": f"https://arxiv.org/abs/{arxiv_id}", "pdfUrl": f"https://arxiv.org/pdf/{arxiv_id}",
+                }
+    if not eligible and warnings:
+        raise RuntimeError("；".join(warnings))
+    items = []
+    # Modern arXiv serials increase with submission order within each YYMM.
+    ordered = sorted(eligible, key=lambda s: tuple(map(int, s.split("."))), reverse=True)
+    for arxiv_id in ordered[:5]:
+        paper = eligible[arxiv_id]
+        old = previous.get(arxiv_id, {})
+        paper["date"] = old.get("date") or submitted(arxiv_id)
+        paper["summary"] = old.get("summary", "")
+        paper["summaryStatus"] = "ready" if paper["summary"] else "pending"
+        items.append(paper)
+    return items, warnings
+
+
+def valid_summary(summary):
+    headings = list(re.finditer(
+        r'^##\s+(\d+)[.、．)）\s]+[^\n]+$', summary, re.M))
+    if [m[1] for m in headings] != [str(i) for i in range(1, 14)]:
+        return False
+    ends = [m.start() for m in headings[1:]] + [len(summary)]
+    return (all(len(summary[m.end():end].strip()) >= 20 for m, end in zip(headings, ends))
+            and len(set(re.findall(r'\]\(https?://[^) ]+\)', summary))) >= 2)
+
+
+def generate(paper):
+    with tempfile.TemporaryDirectory(prefix="research-paper-") as work:
+        work = Path(work)
+        pdf = get(paper["pdfUrl"])
+        if not pdf.startswith(b"%PDF"):
+            raise ValueError("arXiv 未返回 PDF")
+        (work / "paper.pdf").write_bytes(pdf)
+        subprocess.run(["pdftotext", "-layout", "paper.pdf", "paper.txt"], check=True,
+                       cwd=work, capture_output=True, timeout=120)
+        if (work / "paper.txt").stat().st_size < 1000:
+            raise ValueError("PDF 文本提取不完整")
+        prompt = (HERE / "prompt.md").read_text() + "\n待精读论文元数据\n" + json.dumps(
+            {k: paper[k] for k in ("id", "title", "url", "pdfUrl", "evidenceUrl")}, ensure_ascii=False)
+        with (work / "events.jsonl").open("w") as log:
+            result = subprocess.run(["codex", "--search", "exec", "--json", "--ephemeral",
+                                     "--skip-git-repo-check", "--sandbox", "read-only",
+                                     "--output-last-message", str(work / "summary.md"), "-"],
+                                    input=prompt, cwd=work, text=True, stdout=log,
+                                    stderr=subprocess.PIPE, timeout=1800)
+        if result.returncode:
+            if re.search("unauthoriz|sign in|log in|access token", result.stderr, re.I):
+                raise RuntimeError("Codex 登录失效，请在定时任务账户中重新登录")
+            raise RuntimeError(f"Codex 进程退出码 {result.returncode}，请检查 CLI 配置")
+        events = (work / "events.jsonl").read_text()
+        if not re.search(r'"type"\s*:\s*"web_search(?:_call)?"', events):
+            raise ValueError("Codex 未报告实时搜索操作")
+        summary = (work / "summary.md").read_text().strip()
+        if not valid_summary(summary):
+            raise ValueError("精读缺少完整的十三节或来源链接")
+        return summary
+
+
+def run(data, discover_only):
+    clock = dt.datetime.now(TZ)
+    target = data / "papers.json"
+    previous = read_json(target, {}) or read_json(HERE / "seed.json", {"items": []})
+    by_id = {p["id"]: p for p in previous["items"]}
+    cache = data / ".paper-cache"
+    try:
+        items, warnings = discover(clock.date(), cache, by_id)
+    except Exception as exc:
+        previous.update(status="error", message=f"本轮未完成，保留上次选单。{exc}",
+                        checkedAt=clock.isoformat())
+        write_json(target, previous)
+        return 1
+    if len(items) < 5:
+        warnings.append(f"当前官方资料仅核验 {len(items)} 篇")
+    def publish():
+        missing = sum(p["summaryStatus"] != "ready" for p in items)
+        messages = warnings + ([f"{missing} 篇精读待生成或重试"] if missing else [])
+        write_json(target, {"date": str(clock.date()), "updatedAt": dt.datetime.now(TZ).astimezone(
+            dt.timezone.utc).isoformat(), "status": "partial" if messages else "ok",
+            "message": "；".join(messages) or "已核对会议官网并完成精读", "items": items})
+
+    publish()
+    failed = False
+    for paper in items:
+        path = cache / "summaries" / (paper["id"] + ".json")
+        if not paper["summary"]:
+            paper["summary"] = read_json(path, {}).get("summary", "")
+        if not paper["summary"] and not discover_only:
+            try:
+                paper["summary"] = generate(paper)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                paper.update(summaryStatus="error", summaryError=str(exc))
+                print(f'{paper["id"]}: {exc}', flush=True)
+                failed = True
+        if paper["summary"]:
+            paper["summaryStatus"] = "ready"
+            write_json(path, {"summary": paper["summary"]})
+        publish()
+    return int(failed)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=Path(os.environ.get(
+        "RESEARCH_HUB_DATA_DIR", HERE.parent / "data")))
+    parser.add_argument("--discover-only", action="store_true", help="只核验选单，保留已有精读")
+    args = parser.parse_args()
+    args.data_dir.mkdir(parents=True, exist_ok=True)
+    with (args.data_dir / ".papers.lock").open("a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("已有论文刷新正在运行")
+            return 0
+        return run(args.data_dir, args.discover_only)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

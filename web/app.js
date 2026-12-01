@@ -607,7 +607,7 @@ function showSource(id) {
     openDetail(
       '论文雷达',
       '每日筛选与来源',
-      '<p>从 Embodied AI Radar 的最新论文中查找已获 CCF A 类会议 Spotlight、Highlight 或更高展示等级的研究。根据官方会议证据核验后按论文日期排序，每次最多收录五篇。</p>' +
+      '<p>按 arXiv 首发日期，从 Embodied AI Radar 收录、且会议官网已核验展示等级的研究中选最近五篇。当前覆盖近三个年份的 CCF A 类人工智能会议节目单，要求 Spotlight、Highlight、Oral 或论文奖。</p>' +
         metrics([
           ['筛选日期', f.date],
           ['上次检查', f.updatedAt ? fullTime(f.updatedAt) : '等待同步'],

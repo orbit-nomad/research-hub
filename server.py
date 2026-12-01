@@ -83,15 +83,16 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path == '/api/dashboard':
             result = dashboard()
-            checked_at = result.pop('updated_at')
-            content = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
-            etag = 'W/"' + hashlib.sha256(content).hexdigest() + '"'
+            # The response's check time changes even when the underlying records are identical.
+            stable = dict(result)
+            del stable['updated_at']
+            payload = json.dumps(stable, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+            etag = 'W/"' + hashlib.sha256(payload).hexdigest() + '"'
             if self.headers.get('If-None-Match') == etag:
                 self.send_response(304)
                 self.send_header('ETag', etag)
                 self.end_headers()
                 return
-            result['updated_at'] = checked_at
             body = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
             self.send_bytes(body, 'application/json; charset=utf-8', etag)
         elif path.startswith('/api/'):
