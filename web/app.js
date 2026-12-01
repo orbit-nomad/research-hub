@@ -88,6 +88,7 @@ let runFilter = 'all';
 let newsFilter = '全部';
 let lastSignature = '';
 let fetching = false;
+let dashboardTag = null;
 let activeLog = null;
 let fetchingLogs = false;
 let toastTimer;
@@ -495,11 +496,19 @@ async function sync() {
   const timeout = setTimeout(() => ctl.abort(), 12000);
   el('refresh').disabled = true;
   try {
-    const res = await fetch('/api/dashboard', { cache: 'no-store', signal: ctl.signal });
+    const headers = dashboardTag ? { 'If-None-Match': dashboardTag } : {};
+    const res = await fetch('/api/dashboard', { cache: 'no-store', headers, signal: ctl.signal });
+    if (res.status === 304 && state) {
+      connection(true, '同步于 ' + localClock(new Date()));
+      el('notice').hidden = true;
+      paint();
+      return;
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!['experiments', 'gpus', 'deadlines', 'news', 'papers'].every((k) => Array.isArray(data[k])))
       throw new Error('数据格式异常');
+    dashboardTag = res.headers.get('ETag');
     state = data;
     state.sources = state.sources || {};
     connection(true, '同步于 ' + localClock(data.updated_at || new Date()));

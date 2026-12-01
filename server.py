@@ -2,6 +2,7 @@
 import argparse
 import base64
 from datetime import datetime, timezone
+import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -60,8 +61,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'private, no-store')
         super().end_headers()
 
-    def send_bytes(self, data, mime):
+    def send_bytes(self, data, mime, etag=None):
         self.send_response(200)
+        if etag:
+            self.send_header('ETag', etag)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
@@ -79,8 +82,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
         path = unquote(urlsplit(self.path).path)
         if path == '/api/dashboard':
-            body = json.dumps(dashboard(), ensure_ascii=False, allow_nan=False).encode()
-            self.send_bytes(body, 'application/json; charset=utf-8')
+            result = dashboard()
+            checked_at = result.pop('updated_at')
+            content = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+            etag = 'W/"' + hashlib.sha256(content).hexdigest() + '"'
+            if self.headers.get('If-None-Match') == etag:
+                self.send_response(304)
+                self.send_header('ETag', etag)
+                self.end_headers()
+                return
+            result['updated_at'] = checked_at
+            body = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+            self.send_bytes(body, 'application/json; charset=utf-8', etag)
         elif path.startswith('/api/'):
             if not dispatch(self):
                 self.send_error(404)
