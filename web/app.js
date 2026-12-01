@@ -1,0 +1,860 @@
+'use strict';
+
+const icons = {
+  overview:
+    '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+  experiments: '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>',
+  gpus: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v3m6-3v3m-6 12v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/>',
+  deadlines: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-13 4h3"/>',
+  papers:
+    '<circle cx="12" cy="12" r="9"/><path d="M12 12 19 5m-3 8a4 4 0 1 1-5-5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  news: '<rect x="3" y="7" width="5" height="13" rx="1"/><path d="M8 7V4h13v14a2 2 0 0 1-2 2H6m5-12h7m-7 4h7m-7 4h4"/>',
+  refresh:
+    '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M19 10a7.5 7.5 0 0 0-12-5L4 8m1 6a7.5 7.5 0 0 0 12 5l3-3"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  external: '<path d="M13 4h7v7m0-7-10 10m-1-9H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>',
+  server:
+    '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 7.5h.1M7 17.5h.1m4-10h6m-6 10h6"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-8 9 8 5 8-5m-16 5 8 5 8-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  tune: '<path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  link: '<path d="m10 14 4-4m-5 6-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m0 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1"/>'
+};
+const icon = (name) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24" class="icon">' + (icons[name] || '') + '</svg>';
+const el = (id) => document.getElementById(id);
+const esc = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
+  );
+function safeUrl(raw) {
+  try {
+    const url = new URL(raw);
+    return ['https:', 'http:'].includes(url.protocol) ? esc(url.href) : '';
+  } catch {
+    return '';
+  }
+}
+function link(raw, label) {
+  const url = safeUrl(raw);
+  return url ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>' : '';
+}
+function formatDate(value, options) {
+  if (!value || Number.isNaN(new Date(value).valueOf())) return '时间未知';
+  return new Intl.DateTimeFormat('zh-CN', options).format(new Date(value));
+}
+const shortDate = (value) => formatDate(value, { month: 'short', day: 'numeric' });
+const fullTime = (value) =>
+  formatDate(value, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short'
+  });
+const localClock = (value) =>
+  formatDate(value, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const pages = {
+  overview: ['总览', '科研工作台'],
+  experiments: ['实验', '实验监控'],
+  deadlines: ['截稿', '会议截稿'],
+  papers: ['论文', '论文雷达'],
+  news: ['快讯', '科技快讯']
+};
+const titles = {
+  experiments: '实验监控',
+  gpus: 'GPU 节点',
+  deadlines: '会议截稿',
+  papers: '论文雷达',
+  news: '科技快讯'
+};
+const stateLabels = {
+  running: '运行中',
+  stale: '心跳中断',
+  succeeded: '已完成',
+  failed: '运行失败',
+  interrupted: '已中断'
+};
+const readPage = () => (Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'overview');
+const runCommand = 'python3 -m experiments.agent run --name baseline -- python3 -u train.py';
+const gpuCommand = 'python3 -m experiments.agent monitor';
+let state = null;
+let page = readPage();
+let runFilter = 'all';
+let newsFilter = '全部';
+let lastSignature = '';
+let fetching = false;
+let activeLog = null;
+let fetchingLogs = false;
+let toastTimer;
+const dialog = el('detail');
+document.querySelectorAll('[data-icon]').forEach((node) => {
+  node.innerHTML = icon(node.dataset.icon);
+});
+
+function renderHeader() {
+  el('navigation').innerHTML = Object.entries(pages)
+    .map(
+      ([key, [label]]) =>
+        '<a class="nav-link" href="#' +
+        key +
+        '" ' +
+        (page === key ? 'aria-current="page"' : '') +
+        '>' +
+        icon(key) +
+        label +
+        '</a>'
+    )
+    .join('');
+  el('crumb').textContent = pages[page][0];
+  el('page-title').textContent = pages[page][1];
+  document.title = pages[page][1] + ' · Research Hub';
+  el('local-date').textContent = formatDate(new Date(), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  });
+}
+function connection(ok, text) {
+  el('connection').innerHTML =
+    '<i class="dot ' + (ok ? 'good' : 'warn') + '"></i><span>' + esc(text) + '</span>';
+}
+function footer(note, label, action, id = '') {
+  return (
+    '<div class="panel-footer"><span class="source-note">' +
+    esc(note) +
+    '</span><button class="button-link" type="button" data-action="' +
+    action +
+    '" data-id="' +
+    esc(id) +
+    '">' +
+    esc(label) +
+    '</button></div>'
+  );
+}
+function panel(key, meta, contents) {
+  return (
+    '<section data-type="' +
+    key +
+    '" class="panel"><div class="panel-inner"><div class="panel-heading"><div class="panel-title"><span class="title-icon">' +
+    icon(key) +
+    '</span><h2>' +
+    titles[key] +
+    '</h2></div><span class="meta">' +
+    esc(meta) +
+    '</span></div>' +
+    contents +
+    '</div></section>'
+  );
+}
+function emptyRow(symbol, title, description) {
+  return (
+    '<div class="empty-row">' +
+    icon(symbol) +
+    '<div><strong>' +
+    esc(title) +
+    '</strong><p>' +
+    esc(description) +
+    '</p></div></div>'
+  );
+}
+function runCategory(r) {
+  if (r.status === 'running') return 'running';
+  if (r.status === 'succeeded') return 'succeeded';
+  return 'other';
+}
+function percent(value) {
+  return value != null && Number.isFinite(Number(value)) ? Math.min(100, Math.max(0, Number(value))) : null;
+}
+function progressBar(value, label) {
+  const val = percent(value);
+  return val === null
+    ? ''
+    : '<div class="meter" role="progressbar" aria-label="' +
+        esc(label) +
+        '" aria-valuenow="' +
+        val +
+        '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
+        val +
+        '%"></i></div>';
+}
+function experimentPanel(full = false) {
+  const all = state.experiments;
+  const counts = { running: 0, succeeded: 0, other: 0 };
+  all.forEach((run) => counts[runCategory(run)]++);
+  const stats = Object.entries({ running: '运行中', succeeded: '已完成', other: '异常' })
+    .map(
+      ([key, label]) =>
+        '<button type="button" data-action="run-filter" data-id="' +
+        key +
+        '" aria-pressed="' +
+        (runFilter === key) +
+        '"><strong class="stat-number">' +
+        counts[key] +
+        '</strong><span class="stat-label">' +
+        label +
+        '</span></button>'
+    )
+    .join('');
+  let content = '<div class="statline">' + stats + '</div>';
+  const list = all.filter((r) => runFilter === 'all' || runCategory(r) === runFilter);
+  if (all.length === 0) {
+    content +=
+      '<div class="console"><div class="console-bar">' +
+      icon('experiments') +
+      'experiment.log<span class="console-dots"><i></i><i></i><i></i></span></div><div class="console-body"><div class="code-comment"># 等待首个实验注册</div><div class="code-line"><span class="prompt">$ </span>' +
+      esc(runCommand) +
+      '</div><span class="cursor" aria-hidden="true"></span></div></div>';
+  } else if (!list.length) {
+    content += emptyRow('experiments', '暂无此状态的实验', '再次点选当前状态可以查看全部实验。');
+  } else {
+    content += list
+      .slice(0, full ? undefined : 3)
+      .map((r) => {
+        const value = percent(r.progress);
+        const logs = Array.isArray(r.logs) ? r.logs.slice(-2).join('\n') : '';
+        return (
+          '<button class="experiment" data-action="run" data-id="' +
+          esc(r.id) +
+          '"><span class="device-row"><strong>' +
+          esc(r.name) +
+          '</strong><span class="state">' +
+          esc(stateLabels[r.status] || r.status) +
+          '</span></span><span class="item-meta">' +
+          esc(r.host) +
+          (value !== null ? ' · ' + value.toFixed(1) + '%' : '') +
+          '</span>' +
+          progressBar(value, '实验进度') +
+          (logs ? '<pre class="log-excerpt">' + esc(logs) + '</pre>' : '') +
+          '</button>'
+        );
+      })
+      .join('');
+  }
+  content +=
+    !full && all.length > 3
+      ? footer(all.length + ' 个实验', '查看全部', 'page', 'experiments')
+      : footer('实验启动时自动注册', '接入实验', 'setup');
+  return panel('experiments', all.length + ' 个实验', content);
+}
+function gpuPanel() {
+  const hosts = state.gpus;
+  const online = hosts.filter((h) => h.online).length;
+  let content = hosts
+    .map(
+      (h) =>
+        '<div class="device"><div class="device-row"><strong>' +
+        esc(h.name || h.id) +
+        '</strong><span class="state"><i class="dot ' +
+        (h.online ? 'good' : '') +
+        '"></i>' +
+        (h.online ? '在线' : '离线') +
+        '</span></div>' +
+        (h.gpus || [])
+          .map((g) => {
+            const mem =
+              g.memory_total_mb > 0
+                ? Math.round((g.memory_used_mb / 1024) * 10) / 10 +
+                  ' / ' +
+                  Math.round((g.memory_total_mb / 1024) * 10) / 10 +
+                  ' GiB'
+                : '显存未知';
+            return (
+              '<div class="gpu-line">' +
+              esc(g.name) +
+              '<span class="item-meta">GPU ' +
+              esc(g.index) +
+              ' · 利用率 ' +
+              (g.utilization != null ? esc(g.utilization) + '%' : '未知') +
+              (g.temperature_c != null ? ' · ' + esc(g.temperature_c) + ' °C' : '') +
+              '</span>' +
+              progressBar(g.utilization, 'GPU 利用率') +
+              '<span class="item-meta">' +
+              esc(mem) +
+              '</span></div>'
+            );
+          })
+          .join('') +
+        (h.note ? '<p class="empty-message">' + esc(h.note) + '</p>' : '') +
+        '<span class="item-meta">心跳 ' +
+        esc(fullTime(h.updated_at)) +
+        '</span></div>'
+    )
+    .join('');
+  if (!hosts.length)
+    content = emptyRow('server', '等待 GPU 节点', '连接实验服务器后可查看显存、温度和利用率。');
+  return panel(
+    'gpus',
+    online + ' / ' + hosts.length + ' 在线',
+    content + footer('NVIDIA GPU 遥测', '节点接入', 'setup')
+  );
+}
+function dueLabel(ms) {
+  const hours = Math.ceil(ms / 3600000);
+  if (hours <= 0) return '已截止';
+  if (hours < 24) return hours + ' 小时内';
+  return '剩 ' + Math.ceil(hours / 24) + ' 天';
+}
+function deadlinePanel(full = false) {
+  const feed = state.sources.deadlines || {};
+  const entries = state.deadlines
+    .filter((d) => Date.parse(d.deadline) > Date.now())
+    .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+  let content =
+    '<div class="list">' +
+    entries
+      .slice(0, full ? undefined : 4)
+      .map((d) => {
+        const left = Date.parse(d.deadline) - Date.now();
+        return (
+          '<button class="list-item" type="button" data-action="deadline" data-id="' +
+          esc(d.id) +
+          '"><span class="date-tile"><small>' +
+          esc(formatDate(d.deadline, { month: 'short' })) +
+          '</small><b>' +
+          esc(new Date(d.deadline).getDate()) +
+          '</b></span><span class="item-content"><span class="item-title">' +
+          esc(d.title) +
+          '</span><span class="item-meta">' +
+          esc(d.category || 'CCF A') +
+          (d.round ? ' · ' + esc(d.round) : '') +
+          ' · ' +
+          esc(formatDate(d.deadline, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) +
+          '</span></span><span class="deadline-count ' +
+          (left < 7 * 86400000 ? 'urgent' : '') +
+          '">' +
+          esc(dueLabel(left)) +
+          '</span></button>'
+        );
+      })
+      .join('') +
+    '</div>';
+  if (!entries.length)
+    content = emptyRow('deadlines', '暂无待截稿会议', feed.message || '等待来源同步最新的 CCF A 会议信息。');
+  content += footer(
+    sourceTime(feed),
+    '查看' + (full ? '来源' : '全部 ' + entries.length + ' 项'),
+    full ? 'source' : 'page',
+    'deadlines'
+  );
+  return panel('deadlines', 'CCF A 类', content);
+}
+function sourceTime(feed = {}) {
+  if (feed.status && !['ok', 'ready'].includes(feed.status))
+    return (
+      { error: '同步失败', partial: '部分同步', pending: '等待同步', stale: '使用缓存' }[feed.status] ||
+      '检查来源'
+    );
+  const time = feed.updated_at || feed.updatedAt;
+  return time ? '更新于 ' + shortDate(time) : '等待同步';
+}
+function paperPanel(full = false) {
+  const feed = state.sources.papers || {};
+  let content =
+    '<div class="radar-cover"><div class="radar-art" aria-hidden="true"><i></i></div><span class="kicker" lang="en">EMBODIED AI RADAR</span><strong>具身智能每日精选</strong><span class="criteria">CCF A · Spotlight / Highlight 及以上</span></div>';
+  if (state.papers.length) {
+    content +=
+      '<div class="list">' +
+      state.papers
+        .slice(0, full ? undefined : 3)
+        .map(
+          (p) =>
+            '<button type="button" class="paper-entry" data-action="paper" data-id="' +
+            esc(p.id) +
+            '"><span class="tag">' +
+            esc(p.venue) +
+            '</span><span class="tag">' +
+            esc(p.award) +
+            '</span><strong>' +
+            esc(p.title) +
+            '</strong><span class="item-meta">' +
+            esc(p.date || '') +
+            ' · ' +
+            (p.summaryStatus === 'ready'
+              ? '阅读中文解读'
+              : p.summaryStatus === 'error'
+                ? '解读生成失败'
+                : '等待生成解读') +
+            '</span></button>'
+        )
+        .join('') +
+      '</div>';
+  } else {
+    content += emptyRow(
+      'layers',
+      feed.status === 'error' ? '论文来源同步失败' : '暂无已核验的入选论文',
+      feed.message || '每日核对会议展示等级，收录最多五篇。'
+    );
+  }
+  content +=
+    !full && state.papers.length > 3
+      ? footer(sourceTime(feed), '全部 ' + state.papers.length + ' 篇', 'page', 'papers')
+      : footer(sourceTime(feed), '筛选与来源', 'source', 'papers');
+  return panel('papers', state.papers.length + ' 篇入选', content);
+}
+function newsPanel(full = false) {
+  const sources = state.sources.news || [];
+  const filters = [...new Set(['全部', '机器之心', '在花科技圈', ...sources.map((s) => s.name)])];
+  const filtered = state.news.filter((n) => newsFilter === '全部' || newsFilter === n.source);
+  let content =
+    '<div class="pills" role="group" aria-label="筛选新闻来源">' +
+    filters
+      .map(
+        (source) =>
+          '<button class="chip" type="button" data-action="news-filter" data-id="' +
+          esc(source) +
+          '" aria-pressed="' +
+          (newsFilter === source) +
+          '">' +
+          esc(source) +
+          '</button>'
+      )
+      .join('') +
+    '</div>';
+  content +=
+    '<div class="list">' +
+    filtered
+      .slice(0, full ? undefined : 3)
+      .map(
+        (n) =>
+          '<button class="list-item" type="button" data-action="news-item" data-id="' +
+          esc(n.id) +
+          '"><span class="item-content"><span class="item-title">' +
+          esc(n.title) +
+          '</span><span class="item-meta">' +
+          esc(n.source) +
+          ' · ' +
+          esc(shortDate(n.published_at)) +
+          '</span></span></button>'
+      )
+      .join('') +
+    '</div>';
+  if (!filtered.length) content += emptyRow('news', '暂无文章', '此来源尚未同步到文章，详情可查看来源状态。');
+  const issues = sources.filter((s) => s.status !== 'ok').length;
+  content +=
+    !full && filtered.length > 3
+      ? footer(issues ? issues + ' 个来源待检查' : sources.length + ' 个来源', '全部快讯', 'page', 'news')
+      : footer(issues ? issues + ' 个来源待检查' : sources.length + ' 个来源', '来源状态', 'source', 'news');
+  return panel('news', filtered.length + ' 条', content);
+}
+function paint(force = false) {
+  if (!state) return;
+  const signature = JSON.stringify([
+    state.experiments,
+    state.gpus,
+    state.news,
+    state.papers,
+    state.deadlines,
+    state.sources,
+    page,
+    runFilter,
+    newsFilter,
+    Math.floor(Date.now() / 60000)
+  ]);
+  if (!force && signature === lastSignature) return;
+  lastSignature = signature;
+  const node = el('panels');
+  const focused = node.contains(document.activeElement)
+    ? [document.activeElement.dataset.action, document.activeElement.dataset.id]
+    : null;
+  node.className = page === 'overview' ? 'overview' : 'focused';
+  if (page === 'overview') {
+    node.innerHTML =
+      '<div class="column">' +
+      experimentPanel() +
+      gpuPanel() +
+      '</div><div class="column">' +
+      deadlinePanel() +
+      newsPanel() +
+      '</div><div class="column">' +
+      paperPanel() +
+      '</div>';
+  } else {
+    const panels = {
+      experiments: () => experimentPanel(true) + gpuPanel(),
+      deadlines: () => deadlinePanel(true),
+      papers: () => paperPanel(true),
+      news: () => newsPanel(true)
+    };
+    node.innerHTML = panels[page]();
+  }
+  if (focused)
+    Array.from(node.querySelectorAll('[data-action]'))
+      .find((b) => b.dataset.action === focused[0] && b.dataset.id === focused[1])
+      ?.focus({ preventScroll: true });
+}
+async function sync() {
+  if (fetching) return;
+  fetching = true;
+  const ctl = new AbortController();
+  const timeout = setTimeout(() => ctl.abort(), 12000);
+  el('refresh').disabled = true;
+  try {
+    const res = await fetch('/api/dashboard', { cache: 'no-store', signal: ctl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!['experiments', 'gpus', 'deadlines', 'news', 'papers'].every((k) => Array.isArray(data[k])))
+      throw new Error('数据格式异常');
+    state = data;
+    state.sources = state.sources || {};
+    connection(true, '同步于 ' + localClock(data.updated_at || new Date()));
+    el('notice').hidden = true;
+    paint();
+  } catch (err) {
+    connection(false, '连接中断');
+    el('notice').textContent =
+      '无法连接工作台服务（' +
+      String(err.message) +
+      '）。' +
+      (state ? '当前显示上次收到的数据。' : '请检查网络及服务地址。');
+    el('notice').hidden = false;
+    if (!state) el('panels').innerHTML = '';
+  } finally {
+    clearTimeout(timeout);
+    fetching = false;
+    el('refresh').disabled = false;
+  }
+}
+function openDetail(context, title, body) {
+  activeLog = null;
+  el('detail-context').textContent = context;
+  el('detail-title').textContent = title;
+  el('detail-body').innerHTML = body;
+  dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
+  document.body.classList.add('dialog-open');
+}
+function metrics(rows) {
+  return (
+    '<dl class="metrics">' +
+    rows
+      .filter(([, v]) => v != null && v !== '')
+      .map(([l, v]) => '<dt>' + esc(l) + '</dt><dd>' + esc(v) + '</dd>')
+      .join('') +
+    '</dl>'
+  );
+}
+function showSetup() {
+  const command = (code, label) =>
+    '<pre class="setup-code">' +
+    esc(code) +
+    '</pre><button class="chip" type="button" data-action="copy" data-id="' +
+    label +
+    '">' +
+    icon('copy') +
+    '复制命令</button>';
+  openDetail(
+    '实验与 GPU',
+    '接入实验服务器',
+    '<p>在 GPU 服务器上进入项目目录。先设置 <code>RESEARCH_HUB_URL</code> 为工作台的 HTTPS 地址，并设置与后台一致的 <code>RESEARCH_HUB_AGENT_TOKEN</code>。</p>' +
+      '<h3>启动并跟踪一次实验</h3><p>将示例中的实验名与训练命令替换为自己的任务。代理会注册实验并持续上报标准输出与错误日志。</p>' +
+      command(runCommand, 'run') +
+      '<h3>持续监控节点</h3><p>在需要监控的服务器上保持以下进程运行。GPU 指标由 NVIDIA 驱动提供。</p>' +
+      command(gpuCommand, 'gpu')
+  );
+}
+function showSource(id) {
+  if (id === 'news') {
+    const sources = state.sources.news || [];
+    openDetail(
+      '科技快讯',
+      '来源状态',
+      sources.length
+        ? sources
+            .map(
+              (s) =>
+                '<h3>' +
+                esc(s.name) +
+                '</h3>' +
+                metrics([
+                  ['状态', s.status === 'ok' ? '已同步' : s.message || s.status],
+                  ['上次更新', s.updated_at ? fullTime(s.updated_at) : '等待同步']
+                ]) +
+                link(s.url, '查看订阅来源')
+            )
+            .join('')
+        : '<p>等待首次订阅同步。</p>'
+    );
+  } else if (id === 'deadlines') {
+    const f = state.sources.deadlines || {};
+    openDetail(
+      '会议截稿',
+      '截稿来源与时区',
+      '<p>工作台按设备所在时区展示未来的 CCF A 类会议截稿。点开会议可查看原始时区和官方会议链接。</p>' +
+        metrics([
+          ['更新状态', sourceTime(f)],
+          ['上次检查', f.checked_at ? fullTime(f.checked_at) : '等待同步'],
+          ['来源消息', f.message]
+        ]) +
+        link(f.source, '查看截止日期数据源')
+    );
+  } else {
+    const f = state.sources.papers || {};
+    openDetail(
+      '论文雷达',
+      '每日筛选与来源',
+      '<p>从 Embodied AI Radar 的最新论文中查找已获 CCF A 类会议 Spotlight、Highlight 或更高展示等级的研究。根据官方会议证据核验后按论文日期排序，每次最多收录五篇。</p>' +
+        metrics([
+          ['筛选日期', f.date],
+          ['上次检查', f.updatedAt ? fullTime(f.updatedAt) : '等待同步'],
+          ['来源状态', sourceTime(f)],
+          ['筛选结果', f.message]
+        ]) +
+        link('https://embodied-ai-radar.com/', '打开 Embodied AI Radar')
+    );
+  }
+}
+async function updateLogs() {
+  const current = activeLog;
+  if (!current || fetchingLogs || !dialog.open) return;
+  fetchingLogs = true;
+  const ctl = new AbortController();
+  const timeout = setTimeout(() => ctl.abort(), 10000);
+  let more = false;
+  try {
+    const res = await fetch(
+      '/api/experiments/' + encodeURIComponent(current.id) + '/logs?after=' + current.next,
+      { cache: 'no-store', signal: ctl.signal }
+    );
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (activeLog !== current || !dialog.open) return;
+    const pre = el('run-logs');
+    const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 48;
+    const lines = Array.isArray(data.lines) ? data.lines : [];
+    if (lines.length) {
+      const next = Number(data.next ?? lines[lines.length - 1].seq);
+      if (next > current.next) {
+        current.next = next;
+        current.lines = current.lines.concat(lines.map((line) => String(line.text))).slice(-2000);
+        more = lines.length === 500;
+      }
+    }
+    pre.textContent = current.lines.length ? current.lines.join('\n') : '等待第一行日志…';
+    if (nearBottom) pre.scrollTop = pre.scrollHeight;
+    const run = state.experiments.find((r) => r.id === current.id);
+    el('log-status').textContent =
+      (run ? stateLabels[run.status] || run.status : '') + ' · 已显示 ' + current.lines.length + ' 行';
+  } catch (err) {
+    if (activeLog === current && dialog.open)
+      el('log-status').textContent = '日志连接失败，稍后重试（' + err.message + '）';
+  } finally {
+    clearTimeout(timeout);
+    fetchingLogs = false;
+    if (more) setTimeout(updateLogs, 50);
+  }
+}
+function showRun(id) {
+  const r = state.experiments.find((item) => item.id === id);
+  if (!r) return;
+  openDetail(
+    '实验监控 · 运行日志',
+    r.name,
+    metrics([
+      ['服务器', r.host],
+      ['开始时间', fullTime(r.started_at)],
+      ['结束时间', r.finished_at && fullTime(r.finished_at)],
+      ['退出码', r.exit_code]
+    ]) +
+      '<h3>实时日志</h3><p class="muted" id="log-status">正在连接日志…</p><pre class="log-view" id="run-logs">正在读取…</pre>'
+  );
+  activeLog = { id: r.id, next: 0, lines: [] };
+  updateLogs();
+}
+function showDeadline(id) {
+  const d = state.deadlines.find((item) => String(item.id) === id);
+  if (!d) return;
+  openDetail(
+    'CCF A 类会议 · ' + (d.category || '截稿'),
+    d.title,
+    (d.description ? '<p>' + esc(d.description) + '</p>' : '') +
+      metrics([
+        ['轮次', d.round],
+        ['截稿时间', fullTime(d.deadline)],
+        ['来源时区', [d.deadline_local, d.timezone].filter(Boolean).join(' ')],
+        ['摘要截稿', d.abstract_deadline && fullTime(d.abstract_deadline)],
+        ['距截稿', dueLabel(Date.parse(d.deadline) - Date.now())]
+      ]) +
+      '<p>' +
+      link(d.url, '查看会议官网') +
+      '</p>'
+  );
+}
+function showNews(id) {
+  const article = state.news.find((n) => String(n.id) === id);
+  if (!article) return;
+  openDetail(
+    article.source + ' · ' + fullTime(article.published_at),
+    article.title,
+    (article.excerpt ? '<p>' + esc(article.excerpt) + '</p>' : '') +
+      '<p>' +
+      link(article.url, '阅读原文') +
+      '</p>'
+  );
+}
+function loadScript(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('阅读组件加载失败'));
+    };
+    document.head.appendChild(script);
+  });
+}
+let readerPromise;
+function readerLibrary() {
+  if (!readerPromise)
+    readerPromise = Promise.all([
+      loadScript('/vendor/marked.js'),
+      loadScript('/vendor/purify.js'),
+      loadScript('/vendor/katex/katex.min.js')
+    ])
+      .then(() => loadScript('/reader.js'))
+      .catch((err) => {
+        readerPromise = null;
+        throw err;
+      });
+  return readerPromise;
+}
+async function showPaper(id) {
+  const p = state.papers.find((item) => String(item.id) === id);
+  if (!p) return;
+  openDetail(
+    [p.venue, p.award, p.date].filter(Boolean).join(' · '),
+    p.title,
+    (p.authors
+      ? '<p class="muted">' + esc(Array.isArray(p.authors) ? p.authors.join('、') : p.authors) + '</p>'
+      : '') +
+      '<div class="linkset">' +
+      [
+        link(p.url, 'arXiv'),
+        link(p.pdfUrl, '论文 PDF'),
+        link(p.evidenceUrl, '会议展示证据'),
+        link(p.ccfUrl, 'CCF 分级'),
+        link(p.radarUrl, 'Radar 来源')
+      ].join('') +
+      '</div><article class="reader" id="paper-reader"></article>'
+  );
+  const target = el('paper-reader');
+  if (!p.summary) {
+    target.textContent =
+      p.summaryStatus === 'error'
+        ? '解读生成失败。' + (p.summaryError || '')
+        : '已核验入选资格，等待 Codex 生成中文解读。';
+    return;
+  }
+  target.textContent = '正在加载论文解读…';
+  try {
+    await readerLibrary();
+    if (target.isConnected) window.renderResearchPaper(p.summary, target);
+  } catch {
+    target.textContent = p.summary;
+    target.style.whiteSpace = 'pre-wrap';
+  }
+}
+function toast(message) {
+  clearTimeout(toastTimer);
+  el('toast').textContent = message;
+  el('toast').hidden = false;
+  toastTimer = setTimeout(() => {
+    el('toast').hidden = true;
+  }, 2500);
+}
+document.addEventListener('click', async (ev) => {
+  const target = ev.target.closest('[data-action]');
+  if (!target) return;
+  const { action, id } = target.dataset;
+  switch (action) {
+    case 'page':
+      location.hash = id;
+      break;
+    case 'setup':
+      showSetup();
+      break;
+    case 'source':
+      showSource(id);
+      break;
+    case 'run':
+      showRun(id);
+      break;
+    case 'paper':
+      showPaper(id);
+      break;
+    case 'deadline':
+      showDeadline(id);
+      break;
+    case 'news-item':
+      showNews(id);
+      break;
+    case 'run-filter':
+      runFilter = runFilter === id ? 'all' : id;
+      paint(true);
+      break;
+    case 'news-filter':
+      newsFilter = id;
+      paint(true);
+      break;
+    case 'copy':
+      try {
+        await navigator.clipboard.writeText(id === 'gpu' ? gpuCommand : runCommand);
+        toast('已复制命令');
+      } catch {
+        toast('请长按或选中命令复制');
+      }
+      break;
+  }
+});
+el('close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  activeLog = null;
+  document.body.classList.remove('dialog-open');
+});
+dialog.addEventListener('click', (ev) => {
+  if (ev.target !== dialog) return;
+  const box = dialog.getBoundingClientRect();
+  if (ev.clientX < box.left || ev.clientX > box.right || ev.clientY < box.top || ev.clientY > box.bottom)
+    dialog.close();
+});
+el('refresh').addEventListener('click', sync);
+window.addEventListener('hashchange', () => {
+  if (dialog.open) dialog.close();
+  page = readPage();
+  renderHeader();
+  paint(true);
+  window.scrollTo(0, 0);
+});
+const tick = () => {
+  if (!document.hidden) {
+    renderHeader();
+    sync();
+    updateLogs();
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) tick();
+});
+window.addEventListener('online', tick);
+renderHeader();
+sync();
+setInterval(() => {
+  if (!document.hidden) {
+    sync();
+    updateLogs();
+  }
+}, 3000);
+setInterval(() => {
+  el('local-date').textContent = formatDate(new Date(), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  });
+}, 60000);

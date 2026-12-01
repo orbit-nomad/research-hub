@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#112e40" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="description"
+      content="Orbit Nomad 的科研工作台，集中查看 GPU 实验、会议截稿、论文解读和科技快讯。"
+    />
+    <title>Research Hub · Orbit Nomad</title>
+    <link rel="icon" href="/assets/orbit.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div class="landscape" aria-hidden="true"></div>
+    <a class="skip" href="#workspace">跳到工作台</a>
+    <header class="topbar">
+      <div class="bar-inner">
+        <a class="brand" href="#overview" aria-label="Research Hub 工作台首页"
+          ><img src="/assets/orbit.svg" alt="" /><span>Research <b>Hub</b></span></a
+        >
+        <nav class="primary" aria-label="工作台导航" id="navigation"></nav>
+        <div class="identity"><span class="avatar">ON</span><span>orbit-nomad</span></div>
+      </div>
+    </header>
+    <main id="workspace" tabindex="-1">
+      <div class="page-heading">
+        <div>
+          <div class="location">
+            <span class="workspace-symbol" aria-hidden="true">⌘</span> 个人空间 <span class="slash">/</span>
+            <span id="crumb">总览</span>
+          </div>
+          <h1 id="page-title">科研工作台</h1>
+          <p class="local-date" id="local-date"></p>
+        </div>
+        <div class="sync-control">
+          <span id="connection" role="status" class="sync-text"><i class="dot"></i><span>正在连接</span></span
+          ><button type="button" class="refresh" id="refresh"><span data-icon="refresh"></span>刷新</button>
+        </div>
+      </div>
+      <div id="notice" role="alert" hidden></div>
+      <div id="panels" class="overview" aria-live="off">
+        <section class="panel loading">正在读取工作台…</section>
+      </div>
+    </main>
+    <dialog id="detail" aria-labelledby="detail-title">
+      <div class="dialog-header">
+        <div>
+          <p class="dialog-context" id="detail-context"></p>
+          <h2 id="detail-title"></h2>
+        </div>
+        <button class="icon-button" id="close" type="button" aria-label="关闭">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-content" id="detail-body"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

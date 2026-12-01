@@ -1,0 +1,100 @@
+"""Refresh upcoming CCF A paper submission deadlines from the CCFDDL dataset."""
+
+import json
+import os
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+SOURCE = "https://ccfddl.com/conference/allconf.json"
+UTC = timezone.utc
+
+
+def iso_utc(value):
+    return value.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def submission_time(value, region):
+    if not isinstance(value, str) or not isinstance(region, str):
+        return None
+    try:
+        local = datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+        offset = re.fullmatch(r"UTC([+-])([0-9]{1,2})(?::([0-9]{2}))?", region)
+        if offset:
+            sign, hours, minutes = offset.groups()
+            delta = timedelta(hours=int(hours), minutes=int(minutes or 0))
+            zone = timezone(delta if sign == "+" else -delta)
+        elif region == "AoE":
+            zone = timezone(timedelta(hours=-12))
+        else:
+            zone = ZoneInfo("America/Los_Angeles" if region == "PT" else region)
+        return local.replace(tzinfo=zone).astimezone(UTC)
+    except (ValueError, ZoneInfoNotFoundError):
+        return None
+
+
+def upcoming(series_list, now):
+    items = []
+    if not isinstance(series_list, list) or not any(s.get("rank", {}).get("ccf") == "A" for s in series_list):
+        raise ValueError("CCFDDL data is missing ranked conference series")
+    for series in series_list:
+        if series["rank"].get("ccf") != "A":
+            continue
+        for edition in series["confs"]:
+            region = edition.get("timezone")
+            for idx, round_info in enumerate(edition["timeline"]):
+                expiry = submission_time(round_info.get("deadline"), region)
+                if expiry is None or expiry <= now:
+                    continue
+                abstract = submission_time(round_info.get("abstract_deadline"), region)
+                name = series["title"]
+                items.append({
+                    "id": f"{edition['id']}-{idx}",
+                    "conference": name,
+                    "title": f"{name} {edition['year']}",
+                    "description": series.get("description", ""),
+                    "year": edition["year"],
+                    "rank": "A",
+                    "category": series["sub"],
+                    "round": round_info.get("comment", ""),
+                    "deadline": iso_utc(expiry),
+                    "deadline_local": round_info["deadline"],
+                    "abstract_deadline": iso_utc(abstract) if abstract else None,
+                    "timezone": region,
+                    "url": edition["link"],
+                })
+    return sorted(items, key=lambda item: (item["deadline"], item["title"], item["id"]))
+
+
+def synchronize(data_dir: Path):
+    """Write one atomic snapshot and retain the last successful data on failure."""
+    target = Path(data_dir) / "deadlines.json"
+    now = datetime.now(UTC)
+    try:
+        req = Request(SOURCE, headers={"User-Agent": "research-hub/1.0"})
+        with urlopen(req, timeout=30) as response:
+            series = json.load(response)
+        result = {"status": "ok", "items": upcoming(series, now), "updated_at": iso_utc(now)}
+    except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+        result = {"items": [], "updated_at": None}
+        for candidate in (target, Path(__file__).parent / "seed" / "deadlines.json"):
+            try:
+                cached = json.loads(candidate.read_text(encoding="utf-8"))
+                if isinstance(cached.get("items"), list) and cached.get("updated_at"):
+                    result.update(cached)
+                    result["items"] = [item for item in cached["items"] if item["deadline"] > iso_utc(now)]
+                    break
+            except (OSError, ValueError, TypeError, AttributeError, KeyError):
+                continue
+        result.update(status="stale" if result["updated_at"] else "error", error=str(exc))
+    result.update(source=SOURCE, checked_at=iso_utc(now))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False) as tmp:
+        json.dump(result, tmp, ensure_ascii=False, indent=2)
+        tmp.write("\n")
+    os.replace(tmp.name, target)
+    return result
