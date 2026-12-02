@@ -1,4 +1,4 @@
-#if !os(watchOS)
+import AppKit
 import SwiftUI
 import WebKit
 
@@ -56,19 +56,12 @@ private final class HubWebDelegate: NSObject, WKNavigationDelegate, WKUIDelegate
             decisionHandler(action.targetFrame == nil ? .cancel : .allow)
         } else {
             if action.navigationType == .linkActivated {
-                #if os(macOS)
                 NSWorkspace.shared.open(url)
-                #else
-                UIApplication.shared.open(url)
-                #endif
             }
             decisionHandler(.cancel)
         }
     }
 }
-
-#if os(macOS)
-import AppKit
 
 private struct HubWebRepresentable: NSViewRepresentable {
     let connection: HubConnection
@@ -76,14 +69,3 @@ private struct HubWebRepresentable: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
     func updateNSView(_ view: WKWebView, context: Context) {}
 }
-#else
-import UIKit
-
-private struct HubWebRepresentable: UIViewRepresentable {
-    let connection: HubConnection
-    func makeCoordinator() -> HubWebDelegate { HubWebDelegate(connection: connection) }
-    func makeUIView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
-    func updateUIView(_ view: WKWebView, context: Context) {}
-}
-#endif
-#endif

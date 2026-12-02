@@ -1,4 +1,4 @@
-name: Apple apps
+name: macOS app
 on:
   workflow_dispatch:
   pull_request:
@@ -16,31 +16,20 @@ jobs:
           brew install xcodegen
           xcodegen generate
           xcodebuild -list -project ResearchHub.xcodeproj
-      - name: Build four independent apps without signing
+      - name: Build and validate the universal Mac app
         working-directory: Apple
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/hub-apps"
-          build_target() {
-            local scheme="$1" destination="$2" platform="$3"
-            shift 3
-            xcodebuild -project ResearchHub.xcodeproj -scheme "$scheme" -configuration Debug \
-              -destination "$destination" -derivedDataPath "$RUNNER_TEMP/hub-$scheme" \
-              CODE_SIGNING_ALLOWED=NO "$@" build
-            local bundle="$RUNNER_TEMP/hub-$scheme/Build/Products/$platform/$scheme.app"
-            if [ "$scheme" = ResearchHubMac ]; then
-              codesign --force --sign - "$bundle"
-              codesign --verify --strict "$bundle"
-            fi
-            ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/hub-apps/$scheme.zip"
-          }
-          build_target ResearchHubPhone 'generic/platform=iOS Simulator' Debug-iphonesimulator
-          build_target ResearchHubPad 'generic/platform=iOS Simulator' Debug-iphonesimulator
-          build_target ResearchHubWatch 'generic/platform=watchOS Simulator' Debug-watchsimulator
-          build_target ResearchHubMac 'platform=macOS' Debug ENABLE_DEBUG_DYLIB=NO ONLY_ACTIVE_ARCH=NO 'ARCHS=arm64 x86_64'
-      - name: Upload app archives
+          xcodebuild -project ResearchHub.xcodeproj -scheme ResearchHubMac -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/hub-macos" \
+            CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO ONLY_ACTIVE_ARCH=NO 'ARCHS=arm64 x86_64' build
+          bundle="$RUNNER_TEMP/hub-macos/Build/Products/Debug/ResearchHubMac.app"
+          codesign --force --sign - "$bundle"
+          codesign --verify --strict "$bundle"
+          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/ResearchHubMac"
+          ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/ResearchHubMac.zip"
+      - name: Upload the macOS app
         uses: actions/upload-artifact@v6
         with:
-          name: ResearchHub-Apple-apps
-          path: ${{ runner.temp }}/hub-apps/*.zip
+          name: ResearchHub-macOS
+          path: ${{ runner.temp }}/ResearchHubMac.zip
           if-no-files-found: error

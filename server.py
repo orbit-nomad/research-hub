@@ -18,6 +18,7 @@ from ideas import sync_papers, list_ideas, handle_save
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
+mimetypes.add_type('application/manifest+json', '.webmanifest')
 
 
 def read_feed(name):

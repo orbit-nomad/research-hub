@@ -13,6 +13,7 @@
   const preview = document.getElementById('hud-preview');
   const pin = document.getElementById('pin-workspace');
   const embedded = new URLSearchParams(location.search).get('embedded') === '1';
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const pinnedKey = 'research-hub.hud.pinned';
   let pinned = false;
   let hoverTimer;
@@ -56,7 +57,7 @@
     window.scrollTo(0, 0);
   }
   function wantsFullWorkspace() {
-    return embedded || pinned || pageIds.includes(location.hash.slice(1));
+    return embedded || standalone || pinned || pageIds.includes(location.hash.slice(1));
   }
   setPinned(pinned);
   if (wantsFullWorkspace()) openWorkspace(false);
