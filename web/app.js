@@ -97,6 +97,8 @@ let newsFilter = '全部';
 let newsPage = 1;
 const NEWS_PAGE_SIZE = 8;
 let deadlineFilter = 'AI';
+let quotaShowAll = false;
+let refreshingQuota = false;
 const deadlineCategoryOrder = ['AI', 'CG', 'DS', 'SE', 'DB', 'NW', 'SC', 'HI', 'CT', 'MX'];
 const deadlineCategoryLabels = {
   ALL: '全部领域',
@@ -664,6 +666,149 @@ function newsPanel(full = false) {
       : footer(issues ? issues + ' 个来源待检查' : sources.length + ' 个来源', '来源状态', 'source', 'news');
   return panel('news', filtered.length + ' 条', content);
 }
+const quotaWindowNames = {
+  primary: '主窗口',
+  secondary: '次窗口',
+  five_hour: '5h 窗口',
+  seven_day: '周窗口',
+  seven_day_opus: 'Opus 周',
+  seven_day_sonnet: 'Sonnet 周',
+  requests: '请求数',
+  tokens: 'Tokens',
+  'input-tokens': '输入 Token',
+  'output-tokens': '输出 Token',
+  'project-tokens': '项目 Token'
+};
+const quotaStatusText = {
+  observed: '实时观测',
+  stale: '已过期',
+  unknown: '待观测',
+  unconfigured: '未配置'
+};
+function resetCountdown(raw) {
+  if (!raw) return '';
+  const ms = Date.parse(raw) - Date.now();
+  if (Number.isNaN(ms)) return '';
+  if (ms <= 0) return '已重置';
+  const mins = Math.ceil(ms / 60000);
+  if (mins < 60) return mins + 'm 后重置';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 48) return hrs + 'h' + (mins % 60 ? ' ' + (mins % 60) + 'm' : '') + ' 后重置';
+  return Math.ceil(hrs / 24) + ' 天后重置';
+}
+function agentQuotaPanel() {
+  const all = Array.isArray(state.quota) ? state.quota : [];
+  const configured = all.filter((q) => q.configured);
+  const visible = quotaShowAll || !configured.length ? all : configured;
+  const observedCount = configured.filter((q) => q.status === 'observed').length;
+  const showRemaining = window.HubPreferences?.get?.().quota_display === 'remaining';
+  const cards = visible
+    .map((q) => {
+      const windows = Array.isArray(q.windows) ? q.windows : [];
+      const maxUsed = windows.reduce(
+        (acc, w) => (Number.isFinite(w.used_percent) ? Math.max(acc, w.used_percent) : acc),
+        -1
+      );
+      const pillClass = !q.configured
+        ? ''
+        : maxUsed >= 95
+          ? 'is-failed'
+          : maxUsed >= 75 || q.status === 'stale'
+            ? 'is-stale'
+            : q.status === 'observed'
+              ? 'is-running'
+              : 'is-succeeded';
+      const pillLabel = !q.configured
+        ? '未配置'
+        : maxUsed >= 95
+          ? '已耗尽'
+          : maxUsed >= 75
+            ? '偏高'
+            : quotaStatusText[q.status] || q.status;
+      const sub =
+        q.auth_mode === 'cli'
+          ? '官方账号登录'
+          : [q.account_label || '默认账户', q.base_url ? '中转' : '官方直连'].join(' · ');
+      const winHtml = windows.length
+        ? windows
+            .slice(0, 3)
+            .map((w) => {
+              const used = Number.isFinite(w.used_percent) ? Math.min(100, Math.max(0, w.used_percent)) : null;
+              const displayPct = used === null ? null : showRemaining ? 100 - used : used;
+              const barCls = used !== null && used >= 95 ? 'is-critical' : used !== null && used >= 75 ? 'is-high' : '';
+              const reset = resetCountdown(w.reset_at);
+              const valText =
+                displayPct !== null
+                  ? (showRemaining ? '剩 ' : '') + Math.round(displayPct) + '%'
+                  : w.remaining != null
+                    ? '剩 ' + w.remaining + (w.limit != null ? '/' + w.limit : '')
+                    : '未知';
+              return (
+                '<div class="agent-win-row"><div class="agent-win-meta"><span>' +
+                esc(quotaWindowNames[w.name] || w.name) +
+                '</span><b>' +
+                esc(valText) +
+                '</b></div>' +
+                (used !== null
+                  ? '<div class="meter ' +
+                    barCls +
+                    '"><i style="width:' +
+                    (showRemaining ? 100 - used : used).toFixed(1) +
+                    '%"></i></div>'
+                  : '') +
+                (reset ? '<span class="agent-win-reset">' + esc(reset) + '</span>' : '') +
+                '</div>'
+              );
+            })
+            .join('')
+        : '<p class="agent-win-empty">' +
+          esc(q.configured ? '已就绪 · 点击右上角「检测额度」或发起对话后更新' : q.auth_mode === 'cli' ? '未检测到本机 CLI 登录' : '前往设置配置 API Key / 中转站') +
+          '</p>';
+      return (
+        '<button type="button" class="agent-quota-card' +
+        (q.configured ? '' : ' is-unconfigured') +
+        '" data-action="open-quota-provider" data-id="' +
+        esc(q.id) +
+        '"><div class="agent-card-head"><strong class="agent-card-name">' +
+        esc(q.label.replace('（账号登录）', '')) +
+        '</strong><span class="status-pill ' +
+        pillClass +
+        '">' +
+        esc(pillLabel) +
+        '</span></div><span class="agent-card-sub">' +
+        esc(sub) +
+        '</span><div class="agent-win-list">' +
+        winHtml +
+        '</div></button>'
+      );
+    })
+    .join('');
+  return (
+    '<section class="panel agent-hud-panel" data-type="quota"><div class="panel-inner">' +
+    '<div class="panel-heading agent-hud-heading"><div class="panel-title"><span class="title-icon">' +
+    icon('spark') +
+    '</span><h2>AI Agent 实时额度</h2><span class="meta">' +
+    configured.length +
+    ' 个已连接' +
+    (observedCount ? ' · ' + observedCount + ' 个有读数' : '') +
+    '</span></div><div class="agent-hud-controls">' +
+    '<button type="button" class="chip" data-action="quota-toggle-all" aria-pressed="' +
+    quotaShowAll +
+    '">' +
+    (quotaShowAll ? '仅看已连接' : '全部 ' + all.length + ' 个渠道') +
+    '</button>' +
+    '<button type="button" class="chip is-primary" data-action="refresh-quota" ' +
+    (refreshingQuota ? 'disabled' : '') +
+    '>' +
+    icon('refresh') +
+    '<span>' +
+    (refreshingQuota ? '检测中…' : '检测额度') +
+    '</span></button></div></div>' +
+    '<div class="agent-quota-grid">' +
+    (cards || '<p class="muted">暂无 AI Agent 记录。</p>') +
+    '</div></div></section>'
+  );
+}
 function paint(force = false) {
   const panelsNode = el('panels');
   if (page === 'settings') {
@@ -689,11 +834,14 @@ function paint(force = false) {
     state.deadlines,
     state.sources,
     state.ideas,
+    state.quota,
     page,
     runFilter,
     newsFilter,
     newsPage,
     deadlineFilter,
+    quotaShowAll,
+    refreshingQuota,
     Math.floor(Date.now() / 60000)
   ]);
   if (!force && signature === lastSignature) return;
@@ -705,6 +853,7 @@ function paint(force = false) {
   node.className = page === 'overview' ? 'overview' : 'focused';
   if (page === 'overview') {
     node.innerHTML =
+      agentQuotaPanel() +
       experimentPanel() +
       deadlinePanel() +
       paperPanel() +
@@ -1257,6 +1406,39 @@ document.addEventListener('click', async (ev) => {
     case 'deadline-filter':
       deadlineFilter = id;
       paint(true);
+      break;
+    case 'quota-toggle-all':
+      quotaShowAll = !quotaShowAll;
+      paint(true);
+      break;
+    case 'open-quota-provider':
+      window.dispatchEvent(
+        new CustomEvent('researchhub:assistant', {
+          detail: { tab: 'quota', quotaProvider: id }
+        })
+      );
+      break;
+    case 'refresh-quota':
+      if (refreshingQuota) break;
+      refreshingQuota = true;
+      paint(true);
+      try {
+        const res = await fetch('/api/ai/quota/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Research-Hub': 'assistant' },
+          body: '{}',
+          signal: AbortSignal.timeout(25000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+        if (state && Array.isArray(data.providers)) state.quota = data.providers;
+        toast('已刷新本机 AI Agent 额度');
+      } catch (err) {
+        toast('额度检测失败：' + String(err.message));
+      } finally {
+        refreshingQuota = false;
+        paint(true);
+      }
       break;
     case 'copy':
       try {

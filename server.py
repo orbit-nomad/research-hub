@@ -14,6 +14,7 @@ from urllib.parse import urlsplit, unquote
 from experiments.backend import dispatch, snapshot
 from feeds.news import fetch_first_paragraph
 from updates import start_updates
+import ai_quota
 import assistant_api
 import workbench_settings
 from ideas import sync_papers, list_ideas, handle_save
@@ -51,6 +52,7 @@ def dashboard():
     return {
         'preferences': workbench_settings.preferences(),
         'ideas': list_ideas(directory),
+        'quota': ai_quota.snapshot().get('providers', []),
         'experiments': runs['runs'], 'gpus': runs['hosts'],
         'news': news.get('items', []), 'deadlines': deadlines.get('items', []),
         'papers': papers.get('items', []),

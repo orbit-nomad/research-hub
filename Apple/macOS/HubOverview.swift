@@ -295,29 +295,33 @@ struct HubOverview: View {
 
     private func quotaCard(_ services: [HubQuota]) -> some View {
         let connected = services.filter(\.configured)
-        let observed = connected.filter { $0.status == "observed" }
-        let rows = observed.flatMap { service in
-            service.windows.compactMap { window -> (String, Double)? in
-                guard let percent = window.usedPercent, percent.isFinite else { return nil }
-                return (service.label, min(max(percent, 0), 100))
-            }
-        }
-        return card("AI 额度", symbol: "gauge.medium", tint: .mint, detail: "\(connected.count) 已配置") {
-            if let busiest = rows.max(by: { $0.1 < $1.1 }) {
-                subject(busiest.0)
-                HStack(spacing: 6) {
-                    ProgressView(value: busiest.1, total: 100)
-                        .controlSize(.mini)
-                        .tint(busiest.1 >= 90 ? .red : busiest.1 >= 75 ? .orange : .mint)
-                    Text("\(Int(busiest.1.rounded()))%")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+        return card("AI 额度", symbol: "gauge.medium", tint: .mint, detail: "\(connected.count) 个已连接") {
+            if !connected.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    ForEach(connected.prefix(3)) { service in
+                        let maxPct = service.windows.compactMap(\.usedPercent).filter(\.isFinite).max()
+                        let shortName = service.label.replacingOccurrences(of: "（账号登录）", with: "")
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 4) {
+                                Text(shortName)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                Text(maxPct.map { "\(Int(min(max($0, 0), 100).rounded()))%" } ?? "待观测")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                            if let pct = maxPct {
+                                let clamped = min(max(pct, 0), 100)
+                                ProgressView(value: clamped, total: 100)
+                                    .controlSize(.mini)
+                                    .tint(clamped >= 90 ? .red : clamped >= 75 ? .orange : .mint)
+                            }
+                        }
+                    }
                 }
-            } else if let service = connected.first {
-                subject(service.label)
-                note("暂无已报告的用量比例")
             } else {
-                note("等待供应商额度记录")
+                note("等待供应商或本机 CLI 额度记录")
             }
         }
     }

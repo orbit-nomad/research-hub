@@ -459,6 +459,77 @@ html.is-resizing-ai * {
   accent-color: var(--accent);
 }
 
+.ai-quota-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0.6rem;
+}
+
+.ai-quota-head h3 {
+  margin: 0;
+}
+
+.ai-quota-head .ai-secondary {
+  min-height: 28px;
+  padding: 0.25rem 0.62rem;
+  font-size: 0.75rem;
+}
+
+.ai-quota-all {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 0.9rem;
+}
+
+.ai-quota-row {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 5px;
+  padding: 0.52rem 0.65rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hair);
+  background: var(--bg-surface-subtle);
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.ai-quota-row:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.ai-quota-row.is-selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.ai-quota-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-quota-row-top strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.ai-quota-row-top span {
+  color: var(--ink-secondary);
+  font-size: 0.74rem;
+}
+
+.ai-quota-row progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--accent);
+}
+
 .ai-window {
   border-top: 1px solid var(--border-hair);
   padding: 0.55rem 0;

@@ -51,6 +51,8 @@ def get(path, query):
 def post(path, body, papers):
     if path == '/api/ai/team':
         return {'job': research_team.launch(body, papers)}
+    if path == '/api/ai/quota/refresh':
+        return ai_quota.poll_now()
     provider = string(body, 'provider', 64)
     selected = provider_by_id(provider)
     if path == '/api/ai/key':

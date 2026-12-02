@@ -316,21 +316,43 @@ def _claude_usage(payload):
     return headers
 
 
-def poll_account(provider, command, reader):
+def poll_account(provider, command, reader, force=False):
     binary = shutil.which(command)
     if not binary:
-        return
+        return False
     with connection() as db:
         ensure(db, provider)
-        cutoff = iso(now() - timedelta(minutes=5))
-        changed = db.execute("UPDATE quotas SET last_poll=? WHERE provider=? AND "
-                             "(last_poll IS NULL OR last_poll<=?)", (iso(now()), provider, cutoff))
-        if not changed.rowcount:
-            return
+        if force:
+            db.execute("UPDATE quotas SET last_poll=? WHERE provider=?", (iso(now()), provider))
+        else:
+            cutoff = iso(now() - timedelta(minutes=5))
+            changed = db.execute("UPDATE quotas SET last_poll=? WHERE provider=? AND "
+                                 "(last_poll IS NULL OR last_poll<=?)", (iso(now()), provider, cutoff))
+            if not changed.rowcount:
+                return False
     try:
-        observe(provider, reader(binary))
+        headers = reader(binary)
+        observe(provider, headers)
+        return bool(headers)
     except (OSError, ValueError, TypeError, AttributeError):
-        pass
+        return False
+
+
+def poll_now():
+    """Actively query all installed local CLI agents in parallel for fresh quota windows."""
+    from concurrent.futures import ThreadPoolExecutor
+    from ai_providers import providers
+
+    listed = {p["id"]: p for p in providers() if p["configured"]}
+    jobs = []
+    if "codex-cli" in listed:
+        jobs.append(("codex-cli", "codex", _codex_headers))
+    if "claude-cli" in listed:
+        jobs.append(("claude-cli", "claude", _claude_headers))
+    if jobs:
+        with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+            list(pool.map(lambda item: poll_account(item[0], item[1], item[2], force=True), jobs))
+    return snapshot()
 
 
 def reserve(provider, stamp):

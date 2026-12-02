@@ -834,6 +834,11 @@ html[data-embedded] .desktop-window #workspace-frame {
   overflow: hidden;
 }
 
+.panel[data-type='quota'] {
+  --panel-accent: var(--status-running);
+  grid-column: 1 / -1;
+  height: auto;
+}
 .panel[data-type='experiments'] {
   --panel-accent: var(--status-running);
 }
@@ -947,6 +952,159 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .button-link:hover {
   background: var(--accent-soft);
+}
+
+/* ==========================================================================
+   AI Agent HUD — Simultaneous Multi-Agent Quota Monitor Strip
+   ========================================================================== */
+.agent-hud-panel .panel-inner {
+  padding: 13px var(--space-panel) 14px;
+}
+
+.agent-hud-heading {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.agent-hud-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.agent-hud-controls .chip {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+}
+
+.agent-hud-controls .chip .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.agent-hud-controls .chip.is-primary {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+  font-weight: 580;
+}
+
+.agent-hud-controls .chip.is-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.agent-quota-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.agent-quota-card {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sub);
+  border: 1px solid var(--border-hair);
+  border-top-color: var(--border-specular);
+  background: var(--bg-surface-subtle);
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
+  box-shadow: var(--shadow-sub);
+  transition:
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) ease;
+}
+
+.agent-quota-card:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.agent-quota-card:active {
+  transform: scale(0.99);
+}
+
+.agent-quota-card.is-unconfigured {
+  opacity: 0.68;
+}
+
+.agent-quota-card.is-unconfigured:hover {
+  opacity: 0.96;
+}
+
+.agent-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.agent-card-name {
+  font-size: 0.85rem;
+  font-weight: 620;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-card-sub {
+  font-size: 0.72rem;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-win-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 3px;
+}
+
+.agent-win-row {
+  display: grid;
+  gap: 3px;
+}
+
+.agent-win-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-win-meta span {
+  color: var(--ink-secondary);
+}
+
+.agent-win-meta b {
+  color: var(--ink-primary);
+  font-weight: 620;
+}
+
+.agent-win-reset {
+  font-size: 0.69rem;
+  color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-win-empty {
+  margin: 2px 0 0;
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
 }
 
 /* ==========================================================================
@@ -2668,6 +2826,7 @@ dialog::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
+  .panel[data-type='quota'] { order: -1; }
   .panel[data-type='experiments'] { order: 0; }
   .panel[data-type='gpus'] { order: 1; }
   .panel[data-type='deadlines'] { order: 2; }
@@ -2678,6 +2837,9 @@ dialog::backdrop {
 
 @container research-frame (max-width: 620px) {
   #panels.overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-quota-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -2840,12 +3002,22 @@ dialog::backdrop {
     display: contents;
   }
 
+  .panel[data-type='quota'] { order: -1; }
   .panel[data-type='experiments'] { order: 0; }
   .panel[data-type='gpus'] { order: 1; }
   .panel[data-type='deadlines'] { order: 2; }
   .panel[data-type='papers'] { order: 3; }
   .panel[data-type='news'] { order: 4; }
   .panel[data-type='ideas'] { order: 5; }
+
+  .agent-quota-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .agent-hud-controls .chip {
+    min-height: 34px;
+  }
 
   .gpu-metrics-grid {
     grid-template-columns: minmax(0, 1fr);
