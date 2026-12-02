@@ -6,7 +6,7 @@ import sqlite3
 from uuid import uuid4
 
 API_KEYS = {'openai': 'OPENAI_API_KEY', 'gemini': 'GEMINI_API_KEY',
-            'anthropic': 'ANTHROPIC_API_KEY', 'compatible': 'COMPATIBLE_API_KEY'}
+            'anthropic': 'ANTHROPIC_API_KEY', 'compatible': 'COMPATIBLE_API_KEY', 'deepseek-harness': 'DEEPSEEK_API_KEY'}
 
 
 @contextmanager

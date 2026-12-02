@@ -15,6 +15,6 @@ xcodegen generate
 open ResearchHub.xcodeproj
 ```
 
-在 Xcode 选择 `ResearchHubMac` Scheme。在应用的连接设置输入常开服务的 HTTPS 地址、用户名 `hub` 和服务端 `RESEARCH_HUB_PASSWORD`。密码通过 macOS 钥匙串保存，菜单栏图标提供连接设置、切换显示器和固定工作台命令。[服务端配置](../README.md#让-iphone-和-gpu-服务器访问)
+在 Xcode 选择 `ResearchHubMac` Scheme。在应用的连接设置输入常开服务的 HTTPS 地址、用户名 `hub` 和服务端 `RESEARCH_HUB_PASSWORD`。密码通过 macOS 钥匙串保存，菜单栏图标提供连接设置、切换显示器和固定工作台命令。连接设置还可复制 iPhone 入口，或启用登录时启动。当系统要求批准时，可在同一窗口打开 macOS 登录项设置。[服务端配置](../README.md#让-iphone-和-gpu-服务器访问)
 
 [Agent HUD 参考项目](https://github.com/jazzenchen/agent-hud-open)

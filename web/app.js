@@ -936,12 +936,22 @@ window.addEventListener('online', tick);
 renderHeader();
 paint();
 sync();
-setInterval(() => {
-  if (!document.hidden) {
-    sync();
-    updateLogs();
-  }
-}, 3000);
+let pollTimer;
+let pollSeconds;
+function schedulePoll() {
+  const seconds = window.HubPreferences.get().refresh_seconds;
+  if (seconds === pollSeconds) return;
+  pollSeconds = seconds;
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if (!document.hidden) {
+      sync();
+      updateLogs();
+    }
+  }, seconds * 1000);
+}
+window.addEventListener('researchhub:preferences', schedulePoll);
+schedulePoll();
 setInterval(() => {
   el('local-date').textContent = formatDate(new Date(), {
     year: 'numeric',

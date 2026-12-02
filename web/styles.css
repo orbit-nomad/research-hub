@@ -1954,3 +1954,9 @@ html[data-hub-less-motion] *::after {
 [data-theme='light'] :is(.radar-cover strong, .radar-cover .kicker, .radar-cover .criteria,
   .dialog-content a, #hide-preview, .hud-glance) { color: var(--ink); }
 [data-theme='light'] :is(button, a, select, summary):focus-visible { outline-color: #2d718a; }
+
+.settings-subheading { padding-top: 13px; border-top: 1px solid var(--hair); }
+html[data-density='compact'] .desktop-window .column { gap: 8px; }
+html[data-density='compact'] .desktop-window .panel-inner { padding: 10px; }
+html[data-density='compact'] .desktop-window .panel-heading { margin-bottom: 8px; }
+html[data-density='compact'] .desktop-window .list-item { padding-block: 6px; }

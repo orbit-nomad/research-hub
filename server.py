@@ -124,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             body = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
             self.send_bytes(body, 'application/json; charset=utf-8', etag)
+        elif path == '/api/connection':
+            self.json_response(workbench_settings.connection_status())
         elif path == '/api/settings':
             workbench_settings.handle(self, path, lambda: [])
         elif path.startswith('/api/ai/'):

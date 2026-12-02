@@ -18,12 +18,13 @@ from pathlib import Path
 UTC = timezone.utc
 PINGING = contextvars.ContextVar("quota_ping_in_progress", default=False)
 BASE = Path(__file__).resolve().parent
-PROVIDERS = {"openai", "anthropic", "gemini", "compatible", "codex-cli", "gemini-cli", "claude-cli"}
+PROVIDERS = {"openai", "anthropic", "gemini", "compatible", "codex-cli", "gemini-cli", "claude-cli", "deepseek-harness"}
 SCOPES = {
     "openai": "API 请求、Token 限速", "anthropic": "API 请求、Token 限速",
     "compatible": "接口返回的限速窗口", "gemini": "Gemini API 项目配额",
     "codex-cli": "Codex 账号限额", "claude-cli": "Claude Code 登录账号限额",
     "gemini-cli": "Gemini CLI 登录账号限额",
+    "deepseek-harness": "DeepSeek Harness API 账户",
 }
 
 

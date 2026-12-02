@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import research_team
 
-PROVIDERS = [{'id': 'fixture', 'configured': True}]
-PAYLOAD = {'provider': 'fixture', 'roles': {'analyst': 'fixture', 'reviewer': 'fixture'},
+PROVIDERS = [{'id': name, 'configured': True} for name in ('openai', 'deepseek-harness', 'anthropic')]
+PAYLOAD = {'provider': 'anthropic', 'roles': {'analyst': 'openai', 'reviewer': 'deepseek-harness'},
            'message': '检验假设', 'request_id': 'same-request'}
 
 
@@ -18,9 +18,10 @@ class ResearchTeamTest(unittest.TestCase):
         calls = []
 
         def generate(provider, messages, system):
-            calls.append(system)
+            calls.append(provider)
             prompt = messages[0]['content']
             if '综合负责人' in system:
+                self.assertEqual(provider, 'anthropic')
                 self.assertIn('独立分析', prompt)
                 self.assertIn('独立评审', prompt)
                 return {'text': '综合结果'}
@@ -40,5 +41,5 @@ class ResearchTeamTest(unittest.TestCase):
                 time.sleep(.05)
             self.assertEqual('completed', result['status'], result)
             self.assertEqual('综合结果', result['answer'])
-            self.assertEqual(3, len(calls))
+            self.assertCountEqual(calls, ['openai', 'deepseek-harness', 'anthropic'])
             self.assertEqual([result], research_team.recent(''))

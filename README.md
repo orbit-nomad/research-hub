@@ -19,11 +19,13 @@
 
 ## 设置与 Zotero
 
-「设置」页可选择深色、浅色或跟随系统，也可调整界面不透明度、背景模糊、动画和 AI 额度显示方式。每日精读默认 5 篇，可设为 1–20 篇，下次论文刷新时生效。Mac 和 iPhone 使用同一份服务端设置。
+「设置」页按通用、显示和远程连接组织。通用可选网页启动视图和数据刷新频率。显示可选三种主题、卡片密度、透明度、背景模糊、动画和额度显示方式。远程连接可诊断当前连接并复制 iPhone 入口。每日精读默认 5 篇，可设为 1–20 篇，下次论文刷新时生效。Mac 和 iPhone 使用同一份服务端设置。
 
 在「设置 → Zotero」配置具备个人文库读写权限的 Zotero API Key，可选填 8 位收藏夹键。连接后，在论文精读详情点「存入 Zotero」，会保存书目、arXiv 来源和 PDF 链接。重复点击会返回已有条目。Zotero 桌面端登录同一账号并同步后可看到条目。[创建 Zotero API Key](https://www.zotero.org/settings/keys)
 
-在「设置 → AI 提供商账户」可为同一个 API 供应商保存多个命名账户，并切换当前账户。账户切换会应用到新的对话、协作和精读调用。对话与额度按账户分别保存。Codex、Claude Code 和 Gemini CLI 保留服务器上的官方登录方式。[渠道配置](docs/providers.md) · [Orca 账户设置](https://github.com/stablyai/orca/tree/main/src/renderer/src/components/settings/accounts)
+在「设置 → AI 提供商账户」可为同一个 API 供应商保存多个命名账户，并切换当前账户。账户切换会应用到新的对话、协作和精读调用。对话与额度按账户分别保存。Codex、Claude Code 和 Gemini CLI 保留服务器上的官方登录方式。DeepSeek Harness 使用官方 SDK 和 DeepSeek API Key。[渠道配置](docs/providers.md) · [Orca 账户设置](https://github.com/stablyai/orca/tree/main/src/renderer/src/components/settings/accounts)
+
+Mac 原生连接设置可配置「登录 Mac 时启动」。部署后可选设置 `RESEARCH_HUB_PUBLIC_URL=https://hub.example.com`，让远程连接页复制统一的 iPhone HTTPS 地址。[Agent HUD 设置参考](https://github.com/jazzenchen/agent-hud-open/tree/main/src/packages/app/src/settings)
 
 Zotero 也支持 WebDAV 收件箱模式。论文先通过 WebDAV 传到 Mac，再由同步脚本导入桌面文库。[WebDAV 安装与使用](docs/zotero-webdav.md)
 

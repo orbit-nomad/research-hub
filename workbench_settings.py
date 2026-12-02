@@ -1,6 +1,8 @@
 """Shared Workbench preferences and same-origin settings endpoints."""
 import json
+import os
 import sqlite3
+from urllib.parse import urlsplit
 
 import ai_providers
 import hub_settings
@@ -10,6 +12,7 @@ import zotero_webdav
 DEFAULTS = {
     'opacity': 70, 'blur': True, 'reduce_motion': False,
     'quota_display': 'used', 'paper_count': 5, 'theme': 'system',
+    'start_view': 'hud', 'refresh_seconds': 3, 'density': 'comfortable',
 }
 PAPER_COUNT_MIN = 1
 PAPER_COUNT_MAX = 20
@@ -33,10 +36,17 @@ def save_preferences(payload):
         raise ValueError('请检查界面开关设置')
     if payload.get('quota_display') not in ('used', 'remaining'):
         raise ValueError('请选择额度百分比的显示方式')
-    theme = payload.get('theme', preferences()['theme'])
+    previous = preferences()
+    theme = payload.get('theme', previous['theme'])
     if theme not in ('system', 'light', 'dark'):
         raise ValueError('请选择跟随系统、浅色或深色')
-    saved = {key: payload.get(key, DEFAULTS[key]) for key in DEFAULTS}
+    saved = {key: payload.get(key, previous[key]) for key in DEFAULTS}
+    if saved['start_view'] not in ('hud', 'overview'):
+        raise ValueError('请选择有效的网页启动视图')
+    if saved['density'] not in ('comfortable', 'compact'):
+        raise ValueError('请选择有效的显示密度')
+    if type(saved['refresh_seconds']) is not int or saved['refresh_seconds'] not in (3, 10, 30, 60):
+        raise ValueError('请选择有效的数据刷新频率')
     saved['theme'] = theme
     hub_settings.put('workbench_preferences', json.dumps(saved))
     return saved
@@ -59,6 +69,19 @@ def zotero_status():
         webdav_configured = False
     return {**zotero_bridge.status(), 'mode': hub_settings.setting('zotero_mode', 'official'),
             'webdav_configured': webdav_configured}
+
+
+def connection_status():
+    public_url = os.environ.get('RESEARCH_HUB_PUBLIC_URL', '').strip()
+    try:
+        url = urlsplit(public_url)
+        valid = (url.scheme == 'https' and url.hostname and not url.username and not url.password
+                 and url.path in ('', '/') and not url.query and not url.fragment)
+    except ValueError:
+        valid = False
+    authentication = 'password' if os.getenv('RESEARCH_HUB_PASSWORD') else (
+        'proxy' if os.getenv('RESEARCH_HUB_TRUSTED_PROXY') == '1' else 'local')
+    return {'public_url': public_url.rstrip('/') if valid else '', 'authentication': authentication}
 
 
 def handle(handler, path, papers):

@@ -1,7 +1,9 @@
 'use strict';
 
 (() => {
-  let current = {opacity:70, blur:true, reduce_motion:false, quota_display:'used', paper_count:5, theme:'system'};
+  const defaults = {opacity:70, blur:true, reduce_motion:false, quota_display:'used', paper_count:5,
+    theme:'system', start_view:'hud', refresh_seconds:3, density:'comfortable'};
+  let current = {...defaults};
   let draftOpacity = null;
   let configured = false;
   let draftTheme = null;
@@ -13,6 +15,8 @@
     root.style.setProperty('--hub-opacity', (draftOpacity ?? current.opacity) / 100);
     root.toggleAttribute('data-hub-no-blur', !current.blur);
     root.toggleAttribute('data-hub-less-motion', current.reduce_motion);
+    root.dataset.density = current.density;
+    if (values) window.dispatchEvent(new CustomEvent('researchhub:preferences', {detail:current}));
     const theme = draftTheme ?? current.theme;
     root.dataset.theme = theme === 'system' ? (system.matches ? 'light' : 'dark') : theme;
     document.querySelector('meta[name=theme-color]').content = root.dataset.theme === 'light' ? '#dbeaf3' : '#112e40';
@@ -35,7 +39,16 @@
     root.innerHTML = `
       <div class="hub-settings">
         <form class="panel settings-card" id="hub-preferences">
-          <h2>外观与内容</h2>
+          <h2>通用</h2>
+          <label>网页启动视图<select id="hub-start-view"><option value="hud">紧凑横条</option>
+            <option value="overview">直接打开工作台</option></select></label>
+          <label>网页数据刷新频率<select id="hub-refresh-seconds"><option value="3">每 3 秒</option>
+            <option value="10">每 10 秒</option><option value="30">每 30 秒</option><option value="60">每分钟</option></select></label>
+          <label>每日精读篇数<input type="number" id="hub-paper-count" min="1" max="20" step="1" required></label>
+          <p class="muted">下一次论文刷新采用新篇数。</p>
+          <h2 class="settings-subheading">显示</h2>
+          <label>卡片密度<select id="hub-density"><option value="comfortable">舒适</option>
+            <option value="compact">紧凑</option></select></label>
           <label>颜色主题<select id="hub-theme"><option value="system">跟随系统</option>
             <option value="light">浅色</option><option value="dark">深色</option></select></label>
           <label for="hub-opacity">界面不透明度 <output id="hub-opacity-value">70%</output></label>
@@ -45,8 +58,6 @@
           <label>AI 额度进度条<select id="hub-quota-display">
             <option value="used">显示已用比例</option><option value="remaining">显示剩余比例</option>
           </select></label>
-          <label>每日精读篇数<input type="number" id="hub-paper-count" min="1" max="20" step="1" required></label>
-          <p class="muted">下一次论文刷新采用新篇数，最多收录符合条件的论文。</p>
           <div class="settings-actions"><button class="chip" type="submit" disabled>保存设置</button>
             <button class="chip" type="button" id="hub-defaults">恢复默认</button></div>
           <p class="settings-feedback" role="status" id="hub-settings-status"></p>
@@ -66,10 +77,21 @@
             <button class="chip" id="hub-zotero-disconnect" type="button" hidden>断开连接</button></div>
           <p class="settings-feedback" role="status" id="hub-zotero-status"></p>
         </form>
+        <section class="panel settings-card connection-settings">
+          <h2>远程连接</h2>
+          <p id="hub-connection-status" class="muted" role="status"></p>
+          <label>iPhone 工作台链接<input id="hub-mobile-url" readonly type="url"></label>
+          <div class="settings-actions">
+            <button class="chip" id="hub-connection-check" type="button">检查连接</button>
+            <button class="chip" id="hub-mobile-copy" type="button" disabled>复制链接</button>
+          </div>
+          <p class="muted">在 iPhone Safari 打开链接，登录后添加到主屏幕。iPhone 端继续使用已有的工作台身份验证。</p>
+        </section>
         <section class="panel settings-card account-settings" id="hub-accounts">
           <h2>AI 提供商账户</h2>
           <label>提供商<select id="hub-ai-provider"></select></label>
           <div class="account-status muted" id="hub-ai-current"></div>
+          <p>在科研助手的「多模型协作」中，可为分析、评审和综合分别选服务。</p>
           <div id="hub-ai-cli" hidden></div>
           <form id="hub-ai-profiles">
             <label>可用账户<select id="hub-ai-account"></select></label>
@@ -113,7 +135,7 @@
       accountForm.hidden = addForm.hidden = !selected.managed;
       remove.disabled = !account.value;
       get('hub-ai-current').textContent = selected.managed
-        ? '当前账户 · ' + (selected.account_label || '服务器默认账户') + (selected.configured ? '' : '（待配置）')
+        ? '当前账户 · ' + (selected.account_label || '服务器默认账户') + (selected.configured ? '' : (selected.runtime_ready === false ? '（待安装 Harness SDK）' : '（待配置）'))
         : (selected.configured ? '已检测到官方 CLI' : '尚未检测到官方 CLI');
       const help = get('hub-ai-cli');
       help.hidden = selected.managed;
@@ -150,7 +172,35 @@
       if (account.value && window.confirm('移除所选 AI 提供商账户？')) accountAction('remove');
     });
 
+    const remote = get('hub-connection-status'), mobileUrl = get('hub-mobile-url');
+    const check = get('hub-connection-check'), copy = get('hub-mobile-copy');
+    async function checkConnection() {
+      check.disabled = true;
+      remote.textContent = '正在检查…';
+      const start = performance.now();
+      try {
+        const result = await request('/api/connection');
+        const address = new URL('/#overview', result.public_url || location.origin);
+        const local = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(address.hostname);
+        const auth = {password:'工作台密码',proxy:'已配置身份代理',local:'本机访问'}[result.authentication];
+        remote.textContent = '已连接 · ' + Math.round(performance.now() - start) + ' ms · ' + auth +
+          (local ? ' · 本机地址，仅当前设备可用。' : address.protocol !== 'https:' ? ' · 安装 PWA 需要 HTTPS。' : ' · HTTPS');
+        mobileUrl.value = address.href;
+        copy.disabled = false;
+      } catch (err) { remote.textContent = err.message; }
+      finally { check.disabled = false; }
+    }
+    check.addEventListener('click', checkConnection);
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(mobileUrl.value); copy.textContent = '已复制'; }
+      catch { mobileUrl.select(); }
+    });
+    checkConnection();
+
     function fill(values) {
+      get('hub-density').value = values.density;
+      get('hub-start-view').value = values.start_view;
+      get('hub-refresh-seconds').value = values.refresh_seconds;
       themeMenu.value = values.theme;
       opacity.value = values.opacity;
       count.value = values.paper_count;
@@ -191,7 +241,7 @@
     });
     get('hub-defaults').addEventListener('click', () => {
       editing = true;
-      fill({opacity:70, blur:true, reduce_motion:false, quota_display:'used', paper_count:5, theme:'system'});
+      fill(defaults);
       draftTheme = themeMenu.value;
       draftOpacity = opacity.valueAsNumber;
       apply();
@@ -201,7 +251,8 @@
       event.preventDefault();
       settingsButton.disabled = true;
       const values = {
-        theme:themeMenu.value, opacity:opacity.valueAsNumber, paper_count:count.valueAsNumber, blur:get('hub-blur').checked,
+        density:get('hub-density').value, start_view:get('hub-start-view').value,
+        refresh_seconds:Number(get('hub-refresh-seconds').value), theme:themeMenu.value, opacity:opacity.valueAsNumber, paper_count:count.valueAsNumber, blur:get('hub-blur').checked,
         reduce_motion:get('hub-motion').checked, quota_display:get('hub-quota-display').value
       };
       try {

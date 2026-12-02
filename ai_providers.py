@@ -8,11 +8,13 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+import deepseek_runner
 from hub_settings import get_secret, provider_account
 
 
@@ -21,6 +23,7 @@ SPECS = {
     "openai": ("OpenAI API", "OPENAI_API_KEY", "OPENAI_MODEL", "gpt-5.4"),
     "gemini": ("Google Gemini API", "GEMINI_API_KEY", "GEMINI_MODEL", "gemini-2.5-flash"),
     "anthropic": ("Anthropic API", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "claude-sonnet-4-6"),
+    "deepseek-harness": ("DeepSeek Harness", "DEEPSEEK_API_KEY", "DEEPSEEK_HARNESS_MODEL", "deepseek-v4-flash"),
     "compatible": ("OpenAI 兼容 API", "COMPATIBLE_API_KEY", "COMPATIBLE_MODEL", ""),
     "codex-cli": ("Codex CLI", None, "CODEX_MODEL", ""),
     "gemini-cli": ("Gemini CLI", None, "GEMINI_CLI_MODEL", ""),
@@ -45,10 +48,12 @@ def providers():
         model = os.environ.get(model_env, default)
         account = provider_account(pid) if secret else None
         configured = bool(shutil.which(BINARIES[pid])) if pid in BINARIES else bool(account or get_secret(secret))
+        runtime_ready = pid != "deepseek-harness" or deepseek_runner.available()
+        configured = configured and runtime_ready
         if pid == "compatible":
             configured = bool(configured and model and os.getenv("COMPATIBLE_BASE_URL"))
         rows.append({"id": pid, "label": label, "configured": configured,
-                     "model": model or "default", "search": True,
+                     "model": model or "default", "search": True, "runtime_ready": runtime_ready,
                      "account_id": account["id"] if account else "",
                      "account_label": account["label"] if account else ""})
     return rows
@@ -341,6 +346,37 @@ def _cli(pid, model, messages, system, search):
     return text, sources, usage, _observe(pid, 200, headers), actual_model
 
 
+def _deepseek_harness(model, key, messages, system, search):
+    if not deepseek_runner.available():
+        raise ProviderError("请先在服务器安装固定版本的 DeepSeek Harness SDK", 503)
+    env = _cli_env()
+    # No SDK desktop profiles or other provider secrets are passed to this process.
+    env = {k: v for k, v in env.items() if k in (
+        "PATH", "LANG", "LC_ALL", "TMPDIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY",
+        "https_proxy", "http_proxy", "no_proxy", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS")}
+    env["DEEPSEEK_API_KEY"] = key
+    payload = json.dumps({"model": model, "messages": messages,
+                          "system": system or "你是科研助手，请回答最后一条用户消息。",
+                          "max_tokens": 14000 if search else 4096}, ensure_ascii=False)
+    with tempfile.TemporaryDirectory(prefix="hub-deepseek-") as cwd:
+        command = [sys.executable, str(Path(deepseek_runner.__file__).resolve())]
+        try:
+            with subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  start_new_session=True) as child:
+                try:
+                    output, _ = child.communicate(payload.encode(), timeout=1200 if search else 240)
+                except subprocess.TimeoutExpired:
+                    os.killpg(child.pid, signal.SIGKILL)
+                    child.communicate()
+                    raise ProviderError("DeepSeek Harness 请求超时", 504) from None
+        except OSError:
+            raise ProviderError("服务器无法启动 DeepSeek Harness", 503) from None
+    if child.returncode:
+        raise ProviderError("DeepSeek Harness 未完成请求，请检查 SDK 版本、API Key 与模型")
+    return json.loads(output)["text"], [], {}, {}, model
+
+
 def generate(provider, messages, *, model=None, search=False, system=None, research=None, account_id=None):
     if provider not in SPECS:
         raise ProviderError("未知 AI 渠道", 400)
@@ -366,13 +402,15 @@ def generate(provider, messages, *, model=None, search=False, system=None, resea
     if key_name and (not key or not selected):
         raise ProviderError("请先配置此渠道的 API Key 和模型", 503)
     evidence = []
-    if search and (provider in BINARIES or provider == "compatible"):
+    if search and (provider in BINARIES or provider in ("compatible", "deepseek-harness")):
         context, evidence = _research_context(research)
         messages = [*messages[:-1], {"role": messages[-1]["role"], "content": messages[-1]["content"] + "\n\n" + context}]
     scope = ACTIVE_REQUEST_ACCOUNT.set(account["id"] if account else "")
     try:
         if provider in BINARIES:
             result = _cli(provider, selected, messages, system, search)
+        elif provider == "deepseek-harness":
+            result = _deepseek_harness(selected, key, messages, system, search)
         elif provider == "compatible":
             result = _compatible(selected, key, messages, system)
         else:

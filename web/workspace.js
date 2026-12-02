@@ -61,6 +61,10 @@
   }
   setPinned(pinned);
   if (wantsFullWorkspace()) openWorkspace(false);
+  // Apply a saved launch preference only when the initial server state arrives.
+  window.addEventListener('researchhub:preferences', (event) => {
+    if (event.detail.start_view === 'overview' && root.dataset.hudView !== 'open') openWorkspace(false);
+  }, {once:true});
   pin.addEventListener('click', () => {
     setPinned(!pinned);
   });
