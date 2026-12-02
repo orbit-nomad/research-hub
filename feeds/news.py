@@ -36,18 +36,36 @@ def utc(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def first_paragraph(text, limit=320):
+    lines = [re.sub(r"\s+", " ", line).strip() for line in str(text or "").splitlines()]
+    for line in lines:
+        if line and "茶馆" not in line:
+            return line[:limit]
+    return ""
+
+
 def article(source, title, url, date, excerpt=""):
     return {
         "id": hashlib.sha256(url.encode()).hexdigest()[:20],
         "source": source, "title": title.strip()[:200], "url": url,
-        "published_at": utc(date), "excerpt": excerpt.strip()[:96],
+        "published_at": utc(date), "excerpt": first_paragraph(excerpt),
     }
 
 
 class PlainText(HTMLParser):
+    BLOCK_TAGS = {"p", "br", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"}
+
     def __init__(self):
         super().__init__()
         self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.BLOCK_TAGS:
+            self.parts.append("\n")
 
     def handle_data(self, data):
         self.parts.append(data)

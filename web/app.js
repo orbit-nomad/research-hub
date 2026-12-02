@@ -94,10 +94,12 @@ let state = null;
 let page = readPage();
 let runFilter = 'all';
 let newsFilter = '全部';
-let deadlineFilter = 'ALL';
+let newsPage = 1;
+const NEWS_PAGE_SIZE = 8;
+let deadlineFilter = 'AI';
 const deadlineCategoryOrder = ['AI', 'CG', 'DS', 'SE', 'DB', 'NW', 'SC', 'HI', 'CT', 'MX'];
 const deadlineCategoryLabels = {
-  ALL: '全部',
+  ALL: '全部领域',
   AI: 'AI 人工智能',
   CG: 'CG 图形/多媒体',
   DS: 'DS 系统/体系结构',
@@ -109,6 +111,13 @@ const deadlineCategoryLabels = {
   CT: 'CT 理论',
   MX: 'MX 交叉综合'
 };
+function firstParagraph(text) {
+  const lines = String(text || '')
+    .split(/\n+/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter((s) => s && !s.includes('茶馆'));
+  return lines[0] || '';
+}
 let lastSignature = '';
 let fetching = false;
 let dashboardTag = null;
@@ -285,11 +294,11 @@ function experimentPanel(full = false) {
   const list = all.filter((r) => runFilter === 'all' || runCategory(r) === runFilter);
   if (all.length === 0) {
     content +=
-      '<div class="console"><div class="console-bar">' +
-      icon('experiments') +
-      'experiment.log<span class="console-dots"><i></i><i></i><i></i></span></div><div class="console-body"><div class="code-comment"># 等待首个实验注册</div><div class="code-line"><span class="prompt">$ </span>' +
+      '<div class="console"><div class="console-bar"><span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="console-title">experiment.log</span><button type="button" class="console-copy" data-action="copy" data-id="run">' +
+      icon('copy') +
+      '复制</button></div><div class="console-body"><div class="code-comment"># 等待首个实验注册</div><div class="code-line"><span class="prompt">$ </span>' +
       esc(runCommand) +
-      '</div><span class="cursor" aria-hidden="true"></span></div></div>';
+      '</div></div></div>';
   } else if (!list.length) {
     content += emptyRow('experiments', '暂无此状态的实验', '再次点选当前状态可以查看全部实验。');
   } else {
@@ -437,28 +446,41 @@ function deadlinePanel(full = false) {
   });
   if (deadlineFilter !== 'ALL' && !counts[deadlineFilter]) deadlineFilter = 'ALL';
   const entries = allFuture.filter((d) => deadlineFilter === 'ALL' || (d.category || '其他') === deadlineFilter);
-  const filterBar = presentCats.length > 1
-    ? '<div class="pills deadline-pills" role="group" aria-label="按研究领域筛选会议">' +
-      ['ALL', ...presentCats]
-        .map((code) => {
-          const label = deadlineCategoryLabels[code] || code;
-          const count = code === 'ALL' ? allFuture.length : counts[code];
-          return (
-            '<button class="chip" type="button" data-action="deadline-filter" data-id="' +
-            esc(code) +
-            '" aria-pressed="' +
-            (deadlineFilter === code) +
-            '">' +
-            esc(label) +
-            ' <span class="chip-count">' +
-            count +
-            '</span></button>'
-          );
-        })
-        .join('') +
-      '</div>'
-    : '';
-  let content = filterBar;
+  const currentLabel = deadlineCategoryLabels[deadlineFilter] || deadlineFilter;
+  const currentCount = deadlineFilter === 'ALL' ? allFuture.length : counts[deadlineFilter] || 0;
+  const filterMenu =
+    presentCats.length > 0
+      ? '<div class="domain-filter-bar"><details class="domain-menu" id="deadline-domain-menu"><summary class="domain-trigger" aria-label="展开选择会议研究领域"><span class="domain-trigger-label">' +
+        esc(currentLabel) +
+        '</span><span class="domain-trigger-count">' +
+        currentCount +
+        '</span><span class="domain-chevron" aria-hidden="true"></span></summary><div class="domain-popover" role="menu" aria-label="选择研究领域">' +
+        ['AI', 'ALL', ...presentCats.filter((c) => c !== 'AI')]
+          .filter((code) => code === 'ALL' || counts[code])
+          .map((code) => {
+            const label = deadlineCategoryLabels[code] || code;
+            const count = code === 'ALL' ? allFuture.length : counts[code];
+            const active = deadlineFilter === code;
+            return (
+              '<button type="button" class="domain-option" role="menuitemradio" aria-checked="' +
+              active +
+              '" data-action="deadline-filter" data-id="' +
+              esc(code) +
+              '"><span class="domain-check" aria-hidden="true">' +
+              (active ? '✓' : '') +
+              '</span><span class="domain-option-label">' +
+              esc(label) +
+              '</span><span class="chip-count">' +
+              count +
+              '</span></button>'
+            );
+          })
+          .join('') +
+        '</div></details><span class="domain-summary-hint">共 ' +
+        allFuture.length +
+        ' 项 CCF A 截稿</span></div>'
+      : '';
+  let content = filterMenu;
   if (entries.length) {
     content +=
       '<div class="list">' +
@@ -497,10 +519,10 @@ function deadlinePanel(full = false) {
   } else {
     content += emptyRow('deadlines', '暂无待截稿会议', feed.message || '等待来源同步最新的 CCF A 会议信息。');
   }
-  const metaText = deadlineFilter === 'ALL' ? 'CCF A · ' + allFuture.length + ' 项' : (deadlineCategoryLabels[deadlineFilter] || deadlineFilter) + ' · ' + entries.length + ' 项';
+  const metaText = currentLabel + ' · ' + entries.length + ' 项';
   content += footer(
     sourceTime(feed),
-    '查看' + (full ? '来源' : '全部 ' + entries.length + ' 项'),
+    '查看' + (full ? '来源' : '全部 ' + allFuture.length + ' 项'),
     full ? 'source' : 'page',
     'deadlines'
   );
@@ -518,7 +540,7 @@ function sourceTime(feed = {}) {
 function paperPanel(full = false) {
   const feed = state.sources.papers || {};
   let content =
-    '<div class="radar-cover"><div class="radar-art" aria-hidden="true"><i></i></div><span class="kicker" lang="en">EMBODIED AI RADAR</span><strong>具身智能每日精选</strong><span class="criteria">CCF A · Spotlight / Highlight 及以上</span></div>';
+    '<div class="radar-strip"><span class="radar-dot" aria-hidden="true"></span><strong>具身智能每日精选</strong><span class="radar-criteria">CCF A · Spotlight / Oral</span></div>';
   if (state.papers.length) {
     content +=
       '<div class="list">' +
@@ -563,8 +585,14 @@ function newsPanel(full = false) {
   const sources = state.sources.news || [];
   const filters = [...new Set(['全部', '机器之心', '在花科技圈', ...sources.map((s) => s.name)])];
   const filtered = state.news.filter((n) => newsFilter === '全部' || newsFilter === n.source);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / NEWS_PAGE_SIZE));
+  if (newsPage > totalPages) newsPage = totalPages;
+  if (newsPage < 1) newsPage = 1;
+  const pageItems = full
+    ? filtered.slice((newsPage - 1) * NEWS_PAGE_SIZE, newsPage * NEWS_PAGE_SIZE)
+    : filtered.slice(0, 3);
   let content =
-    '<div class="pills" role="group" aria-label="筛选新闻来源">' +
+    '<div class="pills news-segment" role="group" aria-label="筛选新闻来源">' +
     filters
       .map(
         (source) =>
@@ -580,29 +608,53 @@ function newsPanel(full = false) {
     '</div>';
   content +=
     '<div class="list">' +
-    filtered
-      .slice(0, full ? undefined : 3)
-      .map(
-        (n) =>
-          '<button class="list-item" type="button" data-action="news-item" data-id="' +
+    pageItems
+      .map((n) => {
+        const para = firstParagraph(n.excerpt);
+        return (
+          '<button class="list-item news-item-row" type="button" data-action="news-item" data-id="' +
           esc(n.id) +
           '"><span class="item-content"><span class="item-title">' +
           esc(n.title) +
           '</span>' +
-          (full && n.excerpt ? '<span class="item-excerpt">' + esc(n.excerpt) + '</span>' : '') +
+          (para
+            ? '<span class="item-excerpt' + (full ? ' is-full' : '') + '">' + esc(para) + '</span>'
+            : '') +
           '<span class="item-meta">' +
           esc(n.source) +
           ' · ' +
           esc(shortDate(n.published_at)) +
           '</span></span></button>'
-      )
+        );
+      })
       .join('') +
     '</div>';
   if (!filtered.length) content += emptyRow('news', '暂无文章', '此来源尚未同步到文章，详情可查看来源状态。');
+  if (full && totalPages > 1) {
+    content +=
+      '<nav class="news-pagination" aria-label="快讯分页">' +
+      '<button type="button" class="chip" data-action="news-page" data-id="' +
+      (newsPage - 1) +
+      '" ' +
+      (newsPage <= 1 ? 'disabled' : '') +
+      '>‹ 上一页</button>' +
+      '<span class="news-page-indicator">第 ' +
+      newsPage +
+      ' / ' +
+      totalPages +
+      ' 页 · 共 ' +
+      filtered.length +
+      ' 条</span>' +
+      '<button type="button" class="chip" data-action="news-page" data-id="' +
+      (newsPage + 1) +
+      '" ' +
+      (newsPage >= totalPages ? 'disabled' : '') +
+      '>下一页 ›</button></nav>';
+  }
   const issues = sources.filter((s) => s.status !== 'ok').length;
   content +=
     !full && filtered.length > 3
-      ? footer(issues ? issues + ' 个来源待检查' : sources.length + ' 个来源', '全部快讯', 'page', 'news')
+      ? footer(issues ? issues + ' 个来源待检查' : sources.length + ' 个来源', '全部 ' + filtered.length + ' 条', 'page', 'news')
       : footer(issues ? issues + ' 个来源待检查' : sources.length + ' 个来源', '来源状态', 'source', 'news');
   return panel('news', filtered.length + ' 条', content);
 }
@@ -634,6 +686,7 @@ function paint(force = false) {
     page,
     runFilter,
     newsFilter,
+    newsPage,
     deadlineFilter,
     Math.floor(Date.now() / 60000)
   ]);
@@ -1107,7 +1160,13 @@ document.addEventListener('click', async (ev) => {
       break;
     case 'news-filter':
       newsFilter = id;
+      newsPage = 1;
       paint(true);
+      break;
+    case 'news-page':
+      newsPage = Math.max(1, Number(id) || 1);
+      paint(true);
+      el('page-surface').scrollTo({ top: 0, behavior: 'smooth' });
       break;
     case 'deadline-filter':
       deadlineFilter = id;
@@ -1124,6 +1183,17 @@ document.addEventListener('click', async (ev) => {
   }
 });
 el('close').addEventListener('click', () => dialog.close());
+document.addEventListener('pointerdown', (ev) => {
+  const menu = el('deadline-domain-menu');
+  if (menu?.open && !menu.contains(ev.target)) menu.open = false;
+});
+document.addEventListener('keydown', (ev) => {
+  const menu = el('deadline-domain-menu');
+  if (ev.key === 'Escape' && menu?.open) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
+});
 dialog.addEventListener('close', () => {
   activeLog = null;
   document.body.classList.remove('dialog-open');
