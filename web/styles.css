@@ -1608,133 +1608,6 @@ html[data-embedded] .desktop-window #workspace-frame {
   overflow: visible;
 }
 
-/* Collapsible Apple Pop-Up Domain Filter Menu (Deadlines) */
-.domain-filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 0 10px;
-}
-
-.domain-summary-hint {
-  font-size: 0.74rem;
-  color: var(--ink-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
-.domain-menu {
-  position: relative;
-}
-
-.domain-trigger {
-  list-style: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  min-height: 32px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface-subtle);
-  color: var(--ink-primary);
-  font-size: 0.81rem;
-  font-weight: 560;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.domain-trigger::-webkit-details-marker {
-  display: none;
-}
-
-.domain-trigger:hover,
-.domain-menu[open] .domain-trigger {
-  background: var(--bg-surface-hover);
-  border-color: var(--accent-border);
-}
-
-.domain-trigger-count {
-  padding: 1px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: 0.71rem;
-  font-weight: 620;
-  font-variant-numeric: tabular-nums;
-}
-
-.domain-chevron {
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid var(--ink-secondary);
-  border-bottom: 1.5px solid var(--ink-secondary);
-  transform: rotate(45deg);
-  margin-top: -2px;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.domain-menu[open] .domain-chevron {
-  transform: rotate(225deg);
-  margin-top: 2px;
-}
-
-.domain-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 30;
-  min-width: 215px;
-  max-height: 290px;
-  overflow-y: auto;
-  padding: 5px;
-  border-radius: 12px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  backdrop-filter: var(--blur-hud);
-  -webkit-backdrop-filter: var(--blur-hud);
-  box-shadow: var(--shadow-elevated);
-  display: grid;
-  gap: 2px;
-  transform-origin: top left;
-  animation: popover-in var(--dur-fast) var(--ease-out);
-}
-
-.domain-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 9px;
-  border-radius: 8px;
-  font-size: 0.81rem;
-  color: var(--ink-primary);
-  text-align: left;
-  transition: background var(--dur-fast) ease;
-}
-
-.domain-option:hover {
-  background: var(--bg-surface-hover);
-}
-
-.domain-option[aria-checked='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
-.domain-check {
-  width: 13px;
-  flex: none;
-  font-size: 0.78rem;
-  color: var(--accent);
-}
-
-.domain-option-label {
-  flex: 1;
-  min-width: 0;
-}
-
 /* News Pagination Bar */
 .news-segment {
   display: inline-flex;
@@ -2963,7 +2836,7 @@ dialog::backdrop {
   }
 }
 
-/* Mobile / iPhone PWA (<= 700px) */
+/* Mobile / iPhone Standalone PWA (<= 700px) — Native Apple iOS 26 Liquid Glass Experience */
 @media (max-width: 700px) {
   .desktop-window {
     width: 100%;
@@ -2992,13 +2865,17 @@ dialog::backdrop {
 
   .bar-inner,
   main {
-    width: calc(100% - 24px);
+    width: calc(100% - 26px);
   }
 
   .bar-inner {
-    min-height: 50px;
+    min-height: 48px;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .work-tools {
+    gap: 5px;
   }
 
   .desktop-window .primary,
@@ -3011,46 +2888,57 @@ dialog::backdrop {
     display: none !important;
   }
 
-  .cmd-trigger {
-    width: 36px;
-    height: 36px;
+  .cmd-trigger,
+  .mobile-only-tool {
+    display: grid !important;
+    place-items: center;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid var(--border-hair);
+    background: var(--bg-surface-subtle);
+    color: var(--ink-secondary);
+    box-shadow: var(--shadow-sub);
+  }
+
+  .cmd-trigger .icon,
+  .mobile-only-tool .icon {
+    width: 16px;
+    height: 16px;
   }
 
   .cmd-trigger kbd {
     display: none;
   }
 
-  .mobile-only-tool {
-    display: grid !important;
-    width: 38px;
-    height: 38px;
-  }
-
   .assistant-trigger {
-    min-height: 36px;
-    padding: 4px 10px;
-    font-size: 0.8rem;
+    min-height: 34px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
   }
 
   .brand {
-    font-size: 1rem;
+    font-size: 0.96rem;
+    gap: 6px;
   }
 
   .brand img {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
 
   main {
     flex: 1 1 auto;
-    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
   }
 
+  /* Native iOS Large Title Header */
   .page-heading {
-    margin: 12px 0 10px;
-    align-items: center;
+    margin: 14px 0 12px;
+    align-items: flex-end;
     gap: 10px;
   }
 
@@ -3058,16 +2946,27 @@ dialog::backdrop {
     display: none;
   }
 
+  .title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
   h1 {
-    font-size: 1.32rem;
+    font-size: 1.52rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
   }
 
   .local-date {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
+    color: var(--ink-secondary);
   }
 
   .sync-control {
     gap: 6px;
+    align-items: center;
   }
 
   .sync-text span {
@@ -3075,8 +2974,10 @@ dialog::backdrop {
   }
 
   .refresh {
-    min-height: 36px;
-    padding: 6px 10px;
+    min-height: 34px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.77rem;
   }
 
   #workspace-frame {
@@ -3095,6 +2996,14 @@ dialog::backdrop {
     gap: 12px;
   }
 
+  .panel {
+    border-radius: 18px;
+  }
+
+  .panel-inner {
+    padding: 14px;
+  }
+
   .column {
     display: contents;
   }
@@ -3107,30 +3016,65 @@ dialog::backdrop {
   .panel[data-type='news'] { order: 4; }
   .panel[data-type='ideas'] { order: 5; }
 
-  .agent-quota-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+  /* iOS 26 Horizontal Glanceable Snap-Scroll Agent Quota Carousel */
+  .agent-hud-panel .panel-inner {
+    padding: 12px 13px 13px;
+  }
+
+  .agent-hud-heading {
+    margin-bottom: 9px;
   }
 
   .agent-hud-controls .chip {
-    min-height: 34px;
+    min-height: 30px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+  }
+
+  .agent-quota-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 9px;
+    padding: 1px 1px 2px;
+  }
+
+  .agent-quota-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .agent-quota-card {
+    flex: 0 0 82%;
+    min-width: 240px;
+    scroll-snap-align: start;
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+
+  .agent-win-list.is-multi {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
 
   .gpu-metrics-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Native iOS-style Transparent Frosted Bottom Tab Bar */
+  /* Native iOS 26 Floating Liquid Glass Pill Tab Bar */
   .mobile-tabbar {
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 30;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 5px 6px;
-    border-radius: 22px;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 26px;
     background: var(--bg-hud);
     border: 1px solid var(--border-strong);
     border-top-color: var(--border-specular);
@@ -3144,57 +3088,82 @@ dialog::backdrop {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-height: 44px;
-    border-radius: var(--radius-control);
-    font-size: 0.68rem;
+    gap: 2px;
+    min-height: 46px;
+    border-radius: 21px;
+    font-size: 0.65rem;
     font-weight: 540;
     color: var(--ink-secondary);
-    transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
+    transition: color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
   }
 
   .mobile-tabbar a .icon {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
   }
 
   .mobile-tabbar a[aria-current='page'] {
-    color: var(--accent-strong);
-    font-weight: 620;
+    background: var(--bg-segment-active);
+    box-shadow: var(--shadow-segment);
+    color: var(--ink-primary);
+    font-weight: 640;
   }
 
   .mobile-tabbar a:active {
-    background: var(--bg-surface-hover);
+    transform: scale(0.95);
   }
 
-  /* Mobile Full-Width Modals */
-  dialog,
-  dialog.is-paper {
-    width: calc(100% - 16px);
-    max-height: 90dvh;
-    border-radius: 16px;
+  /* Native iOS Bottom Sheet Modals with Grabber Handle */
+  dialog#detail,
+  dialog#detail.is-paper {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
+    border-bottom: 0;
+  }
+
+  dialog#detail::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--ink-tertiary);
+    opacity: 0.4;
+    flex: none;
+  }
+
+  dialog.cmd-dialog {
+    width: calc(100% - 20px);
+    margin: max(14px, env(safe-area-inset-top)) auto auto;
+    border-radius: 18px;
   }
 
   .dialog-header {
-    padding: 14px 16px;
+    padding: 12px 16px;
   }
 
   .dialog-content {
-    padding: 14px 16px 22px;
+    padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
   }
 
   .dialog-header .icon-button {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
   }
 
   .chip,
   .button-link {
-    min-height: 38px;
+    min-height: 36px;
   }
 
   .toast {
-    bottom: calc(74px + env(safe-area-inset-bottom));
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    border-radius: 999px;
   }
 }
 
