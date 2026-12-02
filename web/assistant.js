@@ -575,7 +575,8 @@
   });
   window.addEventListener('researchhub:assistant', (e) => {
     const incomingPaper = e.detail?.paperId ? String(e.detail.paperId) : null;
-    if (isOpen() && !incomingPaper) {
+    const incomingPrompt = typeof e.detail?.prompt === 'string' ? e.detail.prompt : '';
+    if (isOpen() && !incomingPaper && !incomingPrompt) {
       closeSidebar();
       return;
     }
@@ -585,7 +586,13 @@
     settingsLoaded = false;
     showTab('chat'); note('正在连接工作台…');
     byId('ai-compose').querySelector('button').disabled = true;
-    initialize();
+    initialize().then(() => {
+      if (incomingPrompt && isOpen()) {
+        setDraft(pair(), incomingPrompt);
+        byId('ai-question').value = incomingPrompt;
+        byId('ai-question').focus();
+      }
+    });
   });
   setInterval(() => {
     if (!isOpen() || !settingsLoaded || document.hidden) return;

@@ -151,12 +151,17 @@ struct HubOverview: View {
         .padding(10)
         .background {
             let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+            let alphaScale = min(max((store.dashboard?.preferences?.opacity ?? 72) / 100.0, 0.30), 1.0)
+            let useBlur = (store.dashboard?.preferences?.blur ?? true) && !reduceTransparency
             if reduceTransparency {
                 shape.fill(Color(nsColor: .controlBackgroundColor))
+            } else if useBlur {
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color.primary.opacity((scheme == .dark ? 0.08 : 0.04) * alphaScale)))
             } else {
-                shape.fill(Color.primary.opacity(scheme == .dark ? 0.065 : 0.045))
+                shape.fill(Color(nsColor: .controlBackgroundColor).opacity(alphaScale))
             }
-            shape.strokeBorder(Color.primary.opacity(scheme == .dark ? 0.11 : 0.09), lineWidth: 0.65)
+            shape.strokeBorder(Color.primary.opacity(scheme == .dark ? 0.14 : 0.10), lineWidth: 0.65)
         }
         .accessibilityElement(children: .combine)
     }

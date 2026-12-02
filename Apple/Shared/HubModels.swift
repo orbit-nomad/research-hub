@@ -13,6 +13,8 @@ struct HubDashboard: Decodable {
 
 struct HubAppearance: Decodable {
     let theme: String?
+    let opacity: Double?
+    let blur: Bool?
 }
 
 struct HubPaper: Decodable, Identifiable {

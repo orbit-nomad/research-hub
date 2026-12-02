@@ -194,7 +194,7 @@ def discover(today, cache, previous, limit):
 def valid_summary(summary):
     headings = list(re.finditer(
         r'^##\s+(\d+)[.、．)）\s]+[^\n]+$', summary, re.M))
-    if [m[1] for m in headings] != [str(i) for i in range(1, 14)]:
+    if [m[1] for m in headings] != [str(i) for i in range(0, 14)]:
         return False
     ends = [m.start() for m in headings[1:]] + [len(summary)]
     return (all(len(summary[m.end():end].strip()) >= 20 for m, end in zip(headings, ends))
@@ -225,7 +225,7 @@ def generate(paper):
     # The shared adapter requires actual search evidence when search=True.
     summary = result["text"].strip()
     if not valid_summary(summary):
-        raise ValueError("精读缺少完整的十三节或来源链接")
+        raise ValueError("精读缺少完整的全局认知、十三节或来源链接")
     return {
         "summary": summary,
         "summaryProvider": result["provider"],

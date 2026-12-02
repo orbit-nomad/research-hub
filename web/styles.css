@@ -956,7 +956,11 @@ html[data-embedded] .desktop-window #workspace-frame {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--bg-surface-subtle);
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
   border: 1px solid var(--border-hair);
+  border-top-color: var(--border-specular);
+  box-shadow: var(--shadow-sub);
   border-radius: var(--radius-sub);
   margin: 0 0 12px;
   overflow: hidden;
@@ -1004,7 +1008,10 @@ html[data-embedded] .desktop-window #workspace-frame {
 .console {
   overflow: hidden;
   border: 1px solid var(--border-hair);
+  border-top-color: var(--border-specular);
   background: var(--bg-code);
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
   border-radius: var(--radius-sub);
 }
 
@@ -1235,7 +1242,11 @@ html[data-embedded] .desktop-window #workspace-frame {
   padding: 9px 10px;
   border-radius: var(--radius-control);
   background: var(--bg-surface-subtle);
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
   border: 1px solid var(--border-hair);
+  border-top-color: var(--border-specular);
+  box-shadow: var(--shadow-sub);
 }
 
 .gpu-header {
@@ -1730,6 +1741,8 @@ html[data-embedded] .desktop-window #workspace-frame {
   padding: 12px;
   border: 1px dashed var(--border-strong);
   background: var(--bg-surface-subtle);
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
   border-radius: var(--radius-sub);
 }
 
@@ -1886,7 +1899,10 @@ dialog {
   max-height: min(88dvh, 960px);
   padding: 0;
   border: 1px solid var(--border-strong);
+  border-top-color: var(--border-specular);
   background: var(--bg-elevated);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
   color: var(--ink-primary);
   border-radius: 18px;
   box-shadow: var(--shadow-elevated);
@@ -2182,6 +2198,53 @@ dialog::backdrop {
 }
 
 /* Scholarly Paper Reader Typography (Max Comfort) */
+/* Highlighted Mentor Global Cognition Card inside Paper Reader */
+.paper-global-cognition {
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--accent-border);
+  border-top-color: var(--border-specular);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 10%, var(--bg-surface-subtle)),
+    var(--bg-surface-subtle)
+  );
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
+  box-shadow: var(--shadow-sub);
+}
+
+.paper-global-cognition-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.73rem;
+  font-weight: 640;
+  color: var(--accent-strong);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  margin-bottom: 6px;
+}
+
+.paper-global-cognition > h2:first-of-type {
+  margin-top: 4px;
+  margin-bottom: 10px;
+  font-size: 1.15rem;
+}
+
+.paper-global-cognition ol,
+.paper-global-cognition ul {
+  padding-left: 1.25em;
+  margin: 8px 0;
+}
+
+.paper-global-cognition li {
+  margin: 8px 0;
+}
+
 .reader {
   max-width: 70ch;
   font-size: 0.98rem;
@@ -2346,7 +2409,11 @@ dialog::backdrop {
 .settings-group {
   border-radius: 12px;
   border: 1px solid var(--border-hair);
+  border-top-color: var(--border-specular);
   background: var(--bg-surface-subtle);
+  backdrop-filter: var(--blur-sub);
+  -webkit-backdrop-filter: var(--blur-sub);
+  box-shadow: var(--shadow-sub);
   overflow: hidden;
 }
 

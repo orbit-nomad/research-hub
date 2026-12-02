@@ -1030,6 +1030,41 @@ function readerLibrary() {
   return readerPromise;
 }
 window.HubReaderLibrary = readerLibrary;
+const GLOBAL_COGNITION_PROMPT = `请你扮演一位具有深厚学术背景和科研洞察力的导师，帮助我快速建立对这篇论文的全局认知。
+
+不要进行流水账式的全文概括，而是穿透技术细节，抓住论文的核心逻辑与思想本质，回答以下问题：
+
+1. 核心问题（Problem）：这篇论文究竟想解决什么问题？为什么这个问题重要？现有方法的根本瓶颈是什么？
+2. 核心思想（Insight）：作者发现了什么关键现象或规律？提出了什么解决思路？其核心创新的本质是什么？尽可能从第一性原理出发解释。
+3. 有效性（Evidence）：为什么这个方法能够解决上述问题？最关键的理论依据或实验证据是什么？这些证据是否足以支撑作者的结论？
+4. 科研启发（Inspiration）：抛开论文的具体任务与应用场景，有哪些值得迁移、借鉴或进一步研究的思想？对我自己的研究可能有什么启发？
+
+要求：精辟、凝练、直击本质；每个问题用 3～5 句话讲清楚；区分论文明确证实的结论与合理推测；最后用一句高度概括的话总结整篇论文的思想本质。`;
+
+function enhanceGlobalCognition(article) {
+  const firstHeading = article.querySelector('h2, h1');
+  if (!firstHeading) return false;
+  const titleText = firstHeading.textContent.trim();
+  if (!/^(?:0[.、．)）\s]+)?全局认知/.test(titleText)) return false;
+  const wrapper = document.createElement('section');
+  wrapper.className = 'paper-global-cognition';
+  const badge = document.createElement('div');
+  badge.className = 'paper-global-cognition-badge';
+  badge.textContent = '全局认知 · 3 分钟导师导读';
+  wrapper.append(badge);
+  let cursor = firstHeading;
+  const nodes = [];
+  while (cursor) {
+    const next = cursor.nextSibling;
+    if (cursor !== firstHeading && cursor.nodeType === 1 && /^H[12]$/.test(cursor.tagName)) break;
+    nodes.push(cursor);
+    cursor = next;
+  }
+  article.insertBefore(wrapper, firstHeading);
+  nodes.forEach((n) => wrapper.append(n));
+  return true;
+}
+
 function buildPaperTOC(article) {
   const headings = [...article.querySelectorAll('h1, h2, h3')];
   if (headings.length < 3) return;
@@ -1114,6 +1149,9 @@ async function showPaper(id) {
       '<button type="button" class="chip" data-action="save-zotero" data-id="' +
       esc(p.id) +
       '">存入 Zotero</button>' +
+      '<button type="button" class="chip" data-action="ask-cognition" data-id="' +
+      esc(p.id) +
+      '">全局认知问答</button>' +
       '<button type="button" class="chip is-primary" data-action="ask-paper" data-id="' +
       esc(p.id) +
       '">' +
@@ -1137,6 +1175,7 @@ async function showPaper(id) {
     await readerLibrary();
     if (target.isConnected) {
       window.renderResearchPaper(p.summary, target);
+      enhanceGlobalCognition(target);
       buildPaperTOC(target);
     }
   } catch {
@@ -1168,6 +1207,18 @@ document.addEventListener('click', async (ev) => {
       window.dispatchEvent(
         new CustomEvent('researchhub:assistant', {
           detail: { paperId: id, paperTitle: state.papers.find((p) => String(p.id) === id)?.title }
+        })
+      );
+      break;
+    case 'ask-cognition':
+      if (dialog.open) dialog.close();
+      window.dispatchEvent(
+        new CustomEvent('researchhub:assistant', {
+          detail: {
+            paperId: id,
+            paperTitle: state.papers.find((p) => String(p.id) === id)?.title,
+            prompt: GLOBAL_COGNITION_PROMPT
+          }
         })
       );
       break;
