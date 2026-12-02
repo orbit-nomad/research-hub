@@ -91,10 +91,15 @@ button:disabled {
 
 /* View State Visibility */
 html[data-hud-view='compact'] .desktop-window,
+html[data-hud-view='compact'] .mobile-tabbar,
 html[data-hud-view='open'] #research-hud,
 html[data-embedded] #pin-workspace,
 html[data-embedded] #collapse-workspace {
   display: none;
+}
+
+:root[data-theme='light'] :is(.brand img, #hud-trigger img) {
+  filter: brightness(0.42) saturate(1.45);
 }
 
 /* ==========================================================================
@@ -122,6 +127,10 @@ html[data-embedded] #collapse-workspace {
   width: min(420px, calc(100% - 28px));
   border-radius: 20px;
   background: var(--bg-hud-expanded);
+}
+
+#research-hud.is-expanded #hud-trigger {
+  border-radius: 19px 19px 0 0;
 }
 
 #hud-trigger {
@@ -1777,6 +1786,12 @@ dialog::backdrop {
 .paper-toc-list a:hover {
   background: var(--bg-surface-hover);
   color: var(--ink-primary);
+}
+
+.paper-toc-list a[aria-current='location'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
 }
 
 @media (min-width: 860px) {

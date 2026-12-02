@@ -15,7 +15,7 @@
 - 科研助手的多模型协作允许独立选择分析、评审和综合角色。前两个角色并行，各自提交报告后由第三个角色综合。任务和过程可在其他设备重新打开。协作按角色调用相应供应商，使用这些供应商各自的额度。[Orca 参考项目](https://github.com/stablyai/orca)
 - macOS 原生应用与普通浏览器初次打开时显示紧凑横条，悬停或点按展开摘要，随后可打开完整蓝色毛玻璃工作台。网页可记住展开状态。macOS 的原生应用可固定完整窗口并跨桌面显示。
 
-[macOS 构建与接入](Apple/README.md) · [iPhone PWA 安装](#在-iphone-上安装-pwa) · [AI 服务配置](docs/providers.md) · [额度监控](docs/quota.md)
+[macOS 构建与接入](Apple/README.md) · [iPhone PWA 安装](#在-iphone-上安装-pwa) · [AI 服务配置](docs/providers.md) · [额度监控](docs/quota.md) · [设计系统规范](DESIGN.md)
 
 ## 设置与 Zotero
 

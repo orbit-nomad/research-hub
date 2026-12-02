@@ -903,13 +903,18 @@ function buildPaperTOC(article) {
   const makeList = () => {
     const ul = document.createElement('ul');
     ul.className = 'paper-toc-list';
-    items.forEach(({ id, text }) => {
+    items.forEach(({ id, text }, idx) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.href = '#' + id;
       a.textContent = text;
+      if (idx === 0) a.setAttribute('aria-current', 'location');
       a.addEventListener('click', (ev) => {
         ev.preventDefault();
+        desktopToc.querySelectorAll('a[aria-current]').forEach((n) => n.removeAttribute('aria-current'));
+        mobileToc.querySelectorAll('a[aria-current]').forEach((n) => n.removeAttribute('aria-current'));
+        desktopToc.querySelector('a[href="#' + id + '"]')?.setAttribute('aria-current', 'location');
+        mobileToc.querySelector('a[href="#' + id + '"]')?.setAttribute('aria-current', 'location');
         el(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (mobileToc.open) mobileToc.open = false;
       });

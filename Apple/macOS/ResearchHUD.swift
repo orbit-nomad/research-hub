@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 private final class StatusPanel: NSPanel {
@@ -86,20 +87,22 @@ final class ResearchHUD {
         transition?.cancel()
         guard panel.isVisible, expand != expanded else { return }
         transition = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: expand ? 140_000_000 : 360_000_000)
-            guard !Task.isCancelled, let self,
-                  self.panel.frame.contains(NSEvent.mouseLocation) == expand else { return }
+            // Responsive 120ms enter, forgiving 320ms exit with hysteresis margin to prevent accidental collapse.
+            try? await Task.sleep(nanoseconds: expand ? 120_000_000 : 320_000_000)
+            guard !Task.isCancelled, let self else { return }
+            let hitRect = expand ? self.panel.frame : self.panel.frame.insetBy(dx: -10, dy: -10)
+            guard hitRect.contains(NSEvent.mouseLocation) == expand else { return }
             self.setExpanded(expand, animate: true)
         }
     }
 
     private func frame() -> NSRect {
         guard let screen = display else { return .zero }
-        let safe = screen.visibleFrame.insetBy(dx: 7, dy: 0)
-        // Avoid both the menu bar (including on external displays) and the camera housing.
-        let top = min(safe.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - 2
-        let height = min(expanded ? 350 : 29, safe.height - 8)
-        let width = min(expanded ? 692 : 174, safe.width)
+        let safe = screen.visibleFrame.insetBy(dx: 8, dy: 0)
+        // Respect both menu bar and notch camera housing across built-in and external displays.
+        let top = min(safe.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - 3
+        let height = min(expanded ? 364 : 30, safe.height - 8)
+        let width = min(expanded ? 700 : 212, safe.width)
         let x = min(max(screen.frame.midX - width / 2, safe.minX), safe.maxX - width)
         return NSRect(x: x, y: top - height, width: width, height: height).integral
     }
@@ -110,8 +113,10 @@ final class ResearchHUD {
         updateView()
         let target = frame()
         if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            NSAnimationContext.runAnimationGroup {
-                $0.duration = 0.16
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.24
+                ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+                ctx.allowsImplicitAnimation = true
                 panel.animator().setFrame(target, display: true)
             }
         } else {
@@ -120,14 +125,22 @@ final class ResearchHUD {
     }
 
     private func updateView() {
-        let radius: CGFloat = expanded ? 22 : 14
+        let radius: CGFloat = expanded ? 20 : 15
         let view = Group {
             if expanded {
                 HubOverview(store: store, onOpen: onOpen, onSettings: onSettings)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             } else {
                 CompactStatus(store: store) { [weak self] in self?.setExpanded(true, animate: true) }
+                    .transition(.opacity)
             }
         }
+        .animation(
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                ? nil
+                : .spring(response: 0.32, dampingFraction: 0.86),
+            value: expanded
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(HUDGlass(radius: radius))
         surface.rootView = AnyView(view)
@@ -137,21 +150,54 @@ final class ResearchHUD {
 private struct HUDGlass: ViewModifier {
     let radius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var scheme
+
     @ViewBuilder func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if reduceTransparency {
-            content.background(Color(nsColor: .windowBackgroundColor), in: shape).clipShape(shape)
+            content
+                .background(Color(nsColor: .windowBackgroundColor), in: shape)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.75))
         } else {
             #if compiler(>=6.2)
             if #available(macOS 26.0, *) {
                 content.glassEffect(.regular, in: shape)
             } else {
-                content.background(.ultraThinMaterial, in: shape).clipShape(shape)
-                    .overlay(shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.7))
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .clipShape(shape)
+                    .overlay(
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(scheme == .dark ? 0.24 : 0.72),
+                                    Color.primary.opacity(scheme == .dark ? 0.12 : 0.10)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 0.75
+                        )
+                    )
             }
             #else
-            content.background(.ultraThinMaterial, in: shape).clipShape(shape)
-                .overlay(shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.7))
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .clipShape(shape)
+                .overlay(
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(scheme == .dark ? 0.24 : 0.72),
+                                Color.primary.opacity(scheme == .dark ? 0.12 : 0.10)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.75
+                    )
+                )
             #endif
         }
     }
@@ -160,22 +206,48 @@ private struct HUDGlass: ViewModifier {
 private struct CompactStatus: View {
     @ObservedObject var store: HubStore
     let expand: () -> Void
+    @State private var hovering = false
+
     var body: some View {
-        let count = store.dashboard?.experiments.filter { $0.status == "running" }.count
-        let status = store.lastError != nil ? "离线" : count.map { "\($0) 运行" } ?? "待连接"
+        let running = store.dashboard?.experiments.filter { $0.status == "running" }.count
+        let gpuCount = store.dashboard?.gpus.filter(\.online).reduce(0) { $0 + $1.gpus.count } ?? 0
+        let status: String = {
+            if store.lastError != nil { return "离线" }
+            guard let running else { return "待连接" }
+            if running > 0 { return "\(running) 运行 · \(gpuCount) GPU" }
+            return gpuCount > 0 ? "\(gpuCount) GPU 在线" : "就绪"
+        }()
+        let dotColor: Color = {
+            if store.lastError != nil { return .orange }
+            guard let running else { return .secondary }
+            return running > 0 ? .green : .accentColor
+        }()
+
         Button(action: expand) {
-            HStack(spacing: 8) {
-                Image(systemName: "rectangle.3.group").font(.caption.weight(.medium))
-                Text("研究台").font(.caption.weight(.semibold))
-                Spacer(minLength: 2)
-                Circle().fill(store.lastError != nil ? .orange : count == nil ? .gray : .green)
-                    .frame(width: 5, height: 5)
-                Text(status).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-            }.padding(.horizontal, 12)
+            HStack(spacing: 7) {
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(dotColor)
+                Text("Research Hub")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 5.5, height: 5.5)
+                Text(status)
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.primary.opacity(hovering ? 0.06 : 0))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("展开研究工作台，\(status)")
+        .onHover { hovering = $0 }
+        .accessibilityLabel("展开科研工作台，\(status)")
     }
 }

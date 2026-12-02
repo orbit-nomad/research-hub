@@ -87,17 +87,48 @@ private struct WorkspaceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("科研工作台").font(.headline)
+            HStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(store.lastError != nil ? Color.orange : store.dashboard != nil ? Color.green : Color.secondary)
+                        .frame(width: 6.5, height: 6.5)
+                    Text("Research Hub")
+                        .font(.system(size: 13, weight: .semibold))
+                }
                 Spacer()
-                Button { pinChanged(!pinned) } label: {
-                    Label(pinned ? "已固定" : "固定到桌面", systemImage: pinned ? "pin.fill" : "pin")
+                Button {
+                    Task { await store.refresh() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .buttonStyle(.borderless)
+                .disabled(store.isLoading)
+                .help("刷新摘要数据")
+
+                Button {
+                    pinChanged(!pinned)
+                } label: {
+                    Label(pinned ? "已置顶" : "置顶", systemImage: pinned ? "pin.fill" : "pin")
+                        .font(.system(size: 11.5, weight: .medium))
                 }
                 .buttonStyle(.bordered)
+                .tint(pinned ? .accentColor : nil)
+                .controlSize(.small)
+                .help(pinned ? "取消窗口置顶与跨桌面显示" : "将工作台置顶并跨桌面显示")
             }
-            .padding(.leading, 74).padding(.trailing, 14).frame(height: 42)
-            if let connection = store.connection { HubWebView(connection: connection) }
-            else { HubConnectionView(store: store) }
+            .padding(.leading, 76)
+            .padding(.trailing, 14)
+            .frame(height: 40)
+            .background(.ultraThinMaterial)
+
+            Divider()
+
+            if let connection = store.connection {
+                HubWebView(connection: connection)
+            } else {
+                HubConnectionView(store: store)
+            }
         }
         .background(.regularMaterial)
     }

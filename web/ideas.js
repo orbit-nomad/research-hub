@@ -13,12 +13,19 @@
       ? '<button class="idea-paper-button" data-idea-id="' + escape(id) + '">编辑已收录想法</button>'
       : '';
   }
+  const plainExcerpt = (value) =>
+    String(value ?? '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/__(.+?)__/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^#+\s+/gm, '')
+      .trim();
   function panel(items, full) {
     observe(items);
     const rows = (full ? items : items.slice(0, 2)).map((item) =>
       '<button type="button" class="idea-row" data-idea-id="' + escape(item.id) + '"><span class="idea-row-meta">' +
       escape(item.venue || '论文精读') + ' · ' + (item.version > 1 ? '已编辑' : '源自第 13 节') +
-      '</span><strong>' + escape(item.title) + '</strong><span class="idea-row-excerpt">' + escape(item.body) + '</span></button>'
+      '</span><strong>' + escape(item.title) + '</strong><span class="idea-row-excerpt">' + escape(plainExcerpt(item.body)) + '</span></button>'
     ).join('');
     return '<section class="panel idea-panel" data-type="ideas"><div class="panel-inner"><div class="panel-heading">' +
       '<div class="panel-title"><span class="title-icon">' + bulb + '</span><h2>Idea Bank</h2></div><span class="meta">' +
