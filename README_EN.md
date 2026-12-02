@@ -17,14 +17,15 @@
   <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-2c2c2e?style=flat-square&logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/iPhone%20%2F%20iPad-Standalone%20PWA-2c2c2e?style=flat-square&logo=safari&logoColor=white" alt="iPhone PWA" />
   <img src="https://img.shields.io/badge/Backend-Python%203.10%2B%20%7C%20SQLite-2c2c2e?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Frontend-Zero--Build%20HTML%2FCSS%2FJS-2c2c2e?style=flat-square" alt="Zero-Build" />
-  <img src="https://img.shields.io/badge/Design-Apple%20Liquid%20Glass%20%C3%97%20Linear-2c2c2e?style=flat-square" alt="Design System" />
+  <img src="https://img.shields.io/badge/Frontend-Zero--Build%20Web-2c2c2e?style=flat-square" alt="Zero-Build" />
+  <img src="https://img.shields.io/badge/Design-Colorless%20Liquid%20Glass-2c2c2e?style=flat-square" alt="Design System" />
 </p>
 
 <p>
+  <a href="#system-architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#key-features">Features</a> &nbsp;·&nbsp;
   <a href="#visual-tour">Visual Tour</a> &nbsp;·&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#platform-matrix">Platforms</a> &nbsp;·&nbsp;
   <a href="#30-second-quick-start">Quick Start</a> &nbsp;·&nbsp;
   <a href="#deployment-recipes">Deployment</a> &nbsp;·&nbsp;
   <a href="#documentation">Docs</a>
@@ -38,57 +39,120 @@
   <img src="docs/preview-dark.png" alt="Research Hub Overview" width="100%" />
 </picture>
 
-<sub><i>Automatically adapts to your GitHub color scheme · Pure colorless Liquid Glass workbench</i></sub>
+<br />
+<sub><i>Automatically adapts to your GitHub theme · Pure colorless Liquid Glass research workbench</i></sub>
+
+<br /><br />
+
+<table>
+  <tr>
+    <td align="center" width="25%"><strong>Zero Build Deps</strong><br /><sub>Pure Python + native Web, run instantly</sub></td>
+    <td align="center" width="25%"><strong>14-Section Paper Reader</strong><br /><sub>Mentor Global Cognition + KaTeX math</sub></td>
+    <td align="center" width="25%"><strong>Multi-Agent Quota HUD</strong><br /><sub>Live local CLIs &amp; API relays side by side</sub></td>
+    <td align="center" width="25%"><strong>Unified Multi-Device</strong><br /><sub>Native macOS · iPhone PWA · Desktop</sub></td>
+  </tr>
+</table>
 
 </div>
 
 <br />
 
 > [!NOTE]
-> Built for researchers working on embodied AI, world models, video generation, and deep learning, **Research Hub** unifies **live multi-Agent AI quota monitoring, GPU & experiment telemetry, CCF-A deadlines, 14-section verified paper digests, tech news, Idea Bank, and a split-view multi-model assistant** in one zero-build, local-first workbench.
+> Built for researchers working on embodied AI, world models, video generation, and deep learning, **Research Hub** unifies **live multi-Agent AI quota monitoring, GPU & experiment telemetry, CCF-A deadlines, 14-section verified paper digests, tech news, Idea Bank, and a split-view multi-model assistant** in one local-first, zero-build command center.
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
+## System Architecture
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.jpg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/architecture-light.jpg" />
+    <img src="docs/architecture-dark.jpg" alt="Research Hub System Architecture" width="100%" />
+  </picture>
+  <br />
+  <sub><i>Adaptive Dark/Light architecture illustration · Every client shares one lightweight Python backend</i></sub>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="33.3%" valign="top">
+      <strong>① Multi-Platform Clients</strong>
+      <p>Native macOS app (SwiftUI + AppKit + Notch HUD), iPhone / iPad Standalone PWA, and desktop Web browsers sync against the same backend over HTTPS or Tailscale.</p>
+    </td>
+    <td width="33.3%" valign="top">
+      <strong>② Lightweight Python Core</strong>
+      <p>Single-node <code>server.py</code> handles REST APIs, ETag conditional sync, and auth; SQLite + atomic JSON snapshots store runs, quotas, chats, and ideas; built-in parallel 3-role synthesis engine.</p>
+    </td>
+    <td width="33.3%" valign="top">
+      <strong>③ Infrastructure &amp; Feeds</strong>
+      <p>GPU servers stream telemetry through a crash-safe SQLite offline spool; concurrent probing reads Codex / Claude CLI &amp; API relay quotas; scheduled sync ingests CCFDDL, news, top-venue papers, and exports to Zotero.</p>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
 ## Key Features
 
 <table>
   <tr>
     <td width="33.3%" valign="top">
-      <h3>Colorless Liquid Glass</h3>
-      <p>Persistent Dark / Light / System themes with zero blue cast. A single opacity slider and blur toggle propagate smoothly across the window shell, every module panel, and every sub-card.</p>
-      <p><sub>See <a href="DESIGN.md">DESIGN.md</a></sub></p>
+      <h4>Colorless Liquid Glass System</h4>
+      <p>Persistent Dark / Light / System themes with zero blue cast. One opacity slider and blur toggle propagate smoothly across the window shell, every module panel, and every sub-card.</p>
+      <sub>→ <a href="DESIGN.md">Design System Specification (DESIGN.md)</a></sub>
     </td>
     <td width="33.3%" valign="top">
-      <h3>Live Multi-Agent Quota HUD</h3>
-      <p>Monitor all locally connected AI Agents (Codex CLI, Claude Code CLI, Gemini CLI, and API accounts) side-by-side at the top of Overview with multi-window bars, reset countdowns, one-click concurrent probing, and optional auto-<code>hi</code> triggers.</p>
-      <p><sub>See <a href="docs/quota.md">docs/quota.md</a></sub></p>
+      <h4>Live Multi-Agent Quota HUD</h4>
+      <p>Compact top strip monitors every locally connected AI Agent (Codex CLI, Claude Code CLI, Gemini CLI, and API accounts) side-by-side with multi-window bars, reset countdowns, and one-click concurrent probing.</p>
+      <sub>→ <a href="docs/quota.md">Quota HUD &amp; Auto-Reset Guide</a></sub>
     </td>
     <td width="33.3%" valign="top">
-      <h3>Global Cognition Paper Reader</h3>
-      <p>Cross-checks Embodied AI Radar with official CCF-A programs. Each digest features mentor-grade <b>Section 0: Global Cognition</b> (Problem, First-Principles Insight, Evidence, Research Inspiration), sticky TOC, KaTeX math, and one-click Zotero export.</p>
-      <p><sub>See <a href="papers/prompt.md">papers/prompt.md</a></sub></p>
+      <h4>Global Cognition Paper Reader</h4>
+      <p>Cross-verifies Embodied AI Radar with official CCF-A programs. Features mentor-grade <b>Section 0: Global Cognition</b> (Problem, First-Principles Insight, Evidence, Inspiration), sticky TOC, KaTeX math, and Zotero export.</p>
+      <sub>→ <a href="papers/prompt.md">14-Section Digest Prompt</a></sub>
     </td>
   </tr>
   <tr>
     <td width="33.3%" valign="top">
-      <h3>Resizable Split-View AI Sidebar</h3>
-      <p>Docks cleanly beside the workbench with a draggable width handle. Supports paper-grounded chat, parallel 3-role collaboration (Analyst + Independent Reviewer → Synthesis Editor), official CLI logins, and multi-account API relays.</p>
-      <p><sub>See <a href="docs/providers.md">docs/providers.md</a></sub></p>
+      <h4>Resizable Split-View AI Sidebar</h4>
+      <p>Docks cleanly beside the workbench with a draggable width handle; supports paper-grounded Q&amp;A, parallel 3-role collaboration (Analyst + Reviewer → Editor), official CLI logins, and multi-account API relays.</p>
+      <sub>→ <a href="docs/providers.md">Providers &amp; Relays Guide</a></sub>
     </td>
     <td width="33.3%" valign="top">
-      <h3>Experiment &amp; GPU Telemetry</h3>
-      <p>Wrap any training command or Slurm script to stream logs, progress, and multi-host NVIDIA GPU utilization, VRAM, and temperature. Backed by a crash-safe SQLite offline spool queue that replays events in order after outages.</p>
-      <p><sub>See <a href="experiments/README.md">experiments/README.md</a></sub></p>
+      <h4>Experiment &amp; GPU Telemetry</h4>
+      <p>Wrap any training command or Slurm script to stream logs, progress, and multi-host NVIDIA GPU utilization, VRAM, and temperature via a crash-safe SQLite offline spool queue.</p>
+      <sub>→ <a href="experiments/README.md">Experiment &amp; GPU Setup</a></sub>
     </td>
     <td width="33.3%" valign="top">
-      <h3>Deadlines, News, Ideas &amp; ⌘K</h3>
-      <p>Collapsible CCF-A domain filter (defaults to AI); paginated tech news with full first-paragraph lead capture; automatic Idea Bank archiving from Section 13; and a Spotlight-style <code>⌘K</code> command palette anywhere.</p>
-      <p><sub>See <a href="feeds/README.md">feeds/README.md</a></sub></p>
+      <h4>Deadlines, News, Ideas &amp; ⌘K</h4>
+      <p>Collapsible CCF-A domain filter (defaults to AI); paginated tech news with complete first-paragraph lead capture; Idea Bank auto-archiving from Section 13; Spotlight-style <code>⌘K</code> command palette anywhere.</p>
+      <sub>→ <a href="feeds/README.md">Feed Sources &amp; Sync</a></sub>
     </td>
   </tr>
 </table>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
 ## Visual Tour
 
@@ -111,16 +175,16 @@
 
 <table>
   <tr>
-    <td width="62%" align="center">
+    <td width="63%" align="center">
       <img src="docs/preview-sidebar.png" alt="Split-View AI Sidebar and All-Agents Quota List" />
     </td>
-    <td width="38%" valign="middle">
-      <h4>Non-Blocking Side-by-Side Workflow</h4>
+    <td width="37%" valign="middle">
+      <h4>Non-Blocking Side-by-Side Research Flow</h4>
       <ul>
         <li><b>Draggable Width Handle</b>: Subtle left-edge resize grip; double-click resets to default width.</li>
         <li><b>Single-Line Segmented Tabs</b>: Crisp Apple-style 4-tab switcher with zero wrapping.</li>
         <li><b>All-Agents Quota Glance</b>: Click any Agent card on Overview to jump straight to its windows and reset schedule.</li>
-        <li><b>Unified Semantic Meters</b>: Green healthy, amber warning (≥75%), red critical (≥95%).</li>
+        <li><b>Unified Semantic Meters</b>: Green healthy · amber warning (≥75%) · red critical (≥95%).</li>
       </ul>
     </td>
   </tr>
@@ -132,7 +196,7 @@
   <tr>
     <td width="66%" align="center">
       <img src="docs/preview-cmdk.png" alt="Spotlight-Style ⌘K Command Palette" />
-      <br /><sub><b>⌘K Command Palette</b> · Search papers, deadlines, news &amp; ideas, switch themes, or probe quotas</sub>
+      <br /><sub><b>⌘K Command Palette</b> · Search papers, deadlines, news &amp; ideas, toggle themes, or probe quotas</sub>
     </td>
     <td width="34%" align="center">
       <img src="docs/preview-mobile.png" alt="iPhone Standalone PWA" width="228" />
@@ -141,48 +205,37 @@
   </tr>
 </table>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
-## Architecture
+## Platform Matrix
 
-```mermaid
-flowchart LR
-    subgraph Clients["Multi-Platform Clients"]
-        direction TB
-        MAC["Native macOS App\nSwiftUI + AppKit + Notch HUD"]
-        IOS["iPhone / iPad\nStandalone PWA"]
-        WEB["Desktop Browser\nZero-Build Liquid Glass"]
-    end
+| Capability | Native macOS App | iPhone / iPad PWA | Desktop Browser |
+| --- | :---: | :---: | :---: |
+| Pure Colorless Liquid Glass (Dark / Light / System) | ✅ | ✅ | ✅ |
+| Notch HUD (Hover Expand / Always-on-Top / All Spaces) | ✅ | — | Web Pill HUD |
+| Live Multi-Agent Quota HUD & One-Click Probe | ✅ | ✅ | ✅ |
+| Resizable Split-View AI Sidebar & 3-Role Team | ✅ | Full-Screen Glass Sheet | ✅ |
+| 14-Section Paper Reader (Global Cognition + KaTeX + Zotero) | ✅ | ✅ | ✅ |
+| Spotlight `⌘K` Command Palette | ✅ | Search Trigger | ✅ |
+| Zero Paid Apple Developer Account (Free Local Ad-hoc) | ✅ | ✅ | ✅ |
 
-    subgraph Core["Research Hub Core (Python 3.10+)"]
-        direction TB
-        API["server.py\nHTTP / ETag / Auth"]
-        DB[("SQLite + Atomic JSON\nRuns / Quotas / Chats / Ideas")]
-        TEAM["Multi-Agent Team Engine\nAnalyst + Reviewer → Editor"]
-        API --- DB
-        API --- TEAM
-    end
-
-    subgraph Integrations["Research Infrastructure"]
-        direction TB
-        GPU["GPU Training Servers\nexperiments.agent + Offline Spool"]
-        CLI["Local CLIs & API Relays\nCodex / Claude / Gemini / DeepSeek"]
-        FEEDS["Public Feeds\nCCFDDL / News / Embodied Radar"]
-        ZOT["Zotero Library\nDirect API / WebDAV Sync"]
-    end
-
-    MAC & IOS & WEB -->|HTTPS / Tailscale| API
-    GPU -->|Bearer Token| API
-    TEAM <--> CLI
-    API <--> FEEDS
-    API --> ZOT
-```
-
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
 ## 30-Second Quick Start
 
-Requires **Python 3.10+** on macOS or Linux. Frontend assets, verified paper snapshots, and offline KaTeX fonts ship inside the repository—**no npm build step, no database server, and no API keys needed to get started**.
+Requires **Python 3.10+** on macOS or Linux. Frontend assets, verified paper snapshots, and offline KaTeX fonts ship inside the repository—**no npm build step, no database server, and no API keys needed to explore**.
 
 ```bash
 git clone https://github.com/orbit-nomad/research-hub.git
@@ -193,7 +246,7 @@ python3 server.py
 Open **http://127.0.0.1:3000** in your browser.
 
 > [!TIP]
-> By default, news and deadlines sync every 30 minutes and the paper radar refreshes daily at `08:00` CST (UTC+8). To browse bundled snapshots offline without triggering network refreshes, run `python3 server.py --no-updates`.
+> By default, news and deadlines sync every 30 minutes and the paper radar refreshes daily at `08:00` CST (UTC+8). To browse bundled snapshots offline without network refreshes, run `python3 server.py --no-updates`.
 
 ### Keyboard Shortcuts
 
@@ -204,7 +257,13 @@ Open **http://127.0.0.1:3000** in your browser.
 | `Esc` | Dismiss command palette, paper reader modal, or AI sidebar |
 | Drag sidebar edge / Double-click | Resize AI sidebar smoothly / reset to default width |
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
 ## Deployment Recipes
 
@@ -222,8 +281,6 @@ export RESEARCH_HUB_PASSWORD RESEARCH_HUB_AGENT_TOKEN
 export RESEARCH_HUB_PUBLIC_URL="https://hub.example.com" # Optional: one-click iPhone URL copy
 python3 server.py
 ```
-
-Example Caddyfile:
 
 ```caddyfile
 hub.example.com {
@@ -264,11 +321,11 @@ See [experiments/README.md](experiments/README.md) for details.
 </details>
 
 <details>
-<summary><b>4. Native macOS App (Notch HUD + Always-on-Top Workbench)</b></summary>
+<summary><b>4. Native macOS App Build (Notch HUD + Free Local Ad-hoc Signing)</b></summary>
 
 <br />
 
-Pure native **SwiftUI + AppKit + WKWebView** with a hover-expandable Notch HUD, window pinning, cross-Space persistence, launch-at-login, and free local Ad-hoc signing (no paid Apple Developer account required). See [Apple/README.md](Apple/README.md).
+Pure native **SwiftUI + AppKit + WKWebView** with a hover-expandable Notch HUD, window pinning, cross-Space persistence, launch-at-login, and free local Ad-hoc signing. See [Apple/README.md](Apple/README.md).
 
 </details>
 
@@ -285,7 +342,7 @@ python3 papers/refresh.py --discover-only
 python3 papers/refresh.py
 ```
 
-Host persistently on Linux with the bundled systemd user unit (runtime state lives in gitignored `data/`, configurable via `RESEARCH_HUB_DATA_DIR`):
+Host persistently on Linux with the bundled systemd user unit (runtime state lives in `data/`, configurable via `RESEARCH_HUB_DATA_DIR`):
 
 ```bash
 install -d -m 700 ~/.config/research-hub
@@ -298,7 +355,13 @@ systemctl --user enable --now research-hub.service
 
 </details>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
 ## Documentation
 
@@ -309,7 +372,7 @@ systemctl --user enable --now research-hub.service
 | **Research Pipelines** | [experiments/README.md (GPU &amp; Run Tracking)](experiments/README.md) · [feeds/README.md (News &amp; Deadlines)](feeds/README.md) |
 | **Papers &amp; Zotero** | [papers/README.md (Selection Pipeline)](papers/README.md) · [papers/prompt.md (14-Section Digest Prompt)](papers/prompt.md) · [docs/zotero-webdav.md (Zotero Sync)](docs/zotero-webdav.md) |
 
----
+<br />
 
 <div align="center">
   <sub>Crafted for deep research focus · Built by <a href="https://github.com/orbit-nomad">orbit-nomad</a> · Inspired by Apple HIG, Linear, <a href="https://github.com/jazzenchen/agent-hud-open">Agent HUD</a> &amp; <a href="https://github.com/stablyai/orca">Orca</a></sub>
