@@ -113,7 +113,7 @@
   <tr>
     <td width="33.3%" valign="top">
       <h4>Colorless Liquid Glass System</h4>
-      <p>Persistent Dark / Light / System themes with zero blue cast. One opacity slider and blur toggle propagate smoothly across the window shell, every module panel, and every sub-card.</p>
+      <p>Persistent Dark / Light / System themes with zero blue cast. The window shell, module panels, and cards share opacity and blur controls. The glass treatment follows macOS menus and popovers. Text uses system fonts, including SF Pro and PingFang SC on Apple devices, while data uses monospace. In desktop settings, the Zotero and Remote Connection cards stack alongside the Appearance card with aligned top and bottom edges.</p>
       <sub>→ <a href="DESIGN.md">Design System Specification (DESIGN.md)</a></sub>
     </td>
     <td width="33.3%" valign="top">
