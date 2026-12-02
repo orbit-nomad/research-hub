@@ -22,9 +22,17 @@ final class HubAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hud: ResearchHUD!
     private var workspace: WorkspaceController!
     private var preferences: NSWindow?
+    private var themeSubscription: AnyCancellable?
     private var refreshTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        themeSubscription = store.$dashboard.map { $0?.preferences?.theme }.removeDuplicates().sink { theme in
+            switch theme {
+            case "light": NSApp.appearance = NSAppearance(named: .aqua)
+            case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+            default: NSApp.appearance = nil
+            }
+        }
         workspace = WorkspaceController(store: store)
         hud = ResearchHUD(store: store,
                           open: { [weak self] in self?.showWorkspace() },

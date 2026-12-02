@@ -1899,3 +1899,58 @@ html[data-hub-less-motion] *::after {
 @container glass-window (max-width:690px) {
   .hub-settings { grid-template-columns: minmax(0, 1fr); }
 }
+
+.account-settings { grid-column: 1 / -1; }
+.account-settings form, #hub-zotero-official { display: grid; gap: 10px; }
+.account-settings form > button { justify-self: start; }
+#hub-ai-cli code { display: block; margin-block: 8px; }
+.settings-card a { text-decoration: underline; }
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ink: #103246;
+  --muted: #325366;
+  --dim: #426276;
+  --mint: #176950;
+  --violet: #574589;
+  --amber: #754b12;
+  --blue: #245b83;
+  --hair: #496b8138;
+  --card: #f1fbffb8;
+}
+[data-theme='light'] body { background: #dbeaf3; }
+[data-theme='light'] .landscape {
+  background-image: linear-gradient(160deg, #e9f7ffc2, #bfdeea73), url('/assets/alpine-lake.jpg');
+}
+[data-theme='light'] .desktop-window {
+  --ink: #103246;
+  --muted: #325366;
+  --dim: #426276;
+  --hair: #496b8138;
+  --card: #f1fbffb8;
+  background: linear-gradient(145deg, rgba(241, 251, 255, var(--hub-opacity, .7)),
+    rgba(213, 234, 244, var(--hub-opacity, .7)));
+  border-color: #ffffffe0;
+}
+[data-theme='light'] .desktop-window .topbar,
+[data-theme='light'] .desktop-window .page-dots { background: #e9f8fd91; }
+[data-theme='light'] :is(#research-hud, #research-hud.is-expanded, .layout-popover, dialog, .idea-editor, .ai-drawer) {
+  color: var(--ink);
+  background: #eff8fc;
+}
+[data-theme='light'] :is(.settings-card input:not([type='checkbox'], [type='range']), .settings-card select,
+  .ai-drawer :is(input, textarea, select), .idea-editor :is(input,textarea), .ai-code, .ai-tabs) {
+  color: var(--ink);
+  background: #fff;
+  border-color: var(--hair);
+}
+[data-theme='light'] :is(.desktop-window .console, .log-box, .reader pre) { background: #e5f2f8; color: var(--ink); }
+[data-theme='light'] :is(.page-dots a, .page-dots a[aria-current='page'])::after { background: #466778; }
+[data-theme='light'] :is(.dialog-header, .ai-tabs button[aria-pressed='true'], .ai-bubble, .ai-section) {
+  background: #e4f2f7;
+}
+[data-theme='light'] :is(.ai-bubble.user, .chip, .nav-link[aria-current='page']) { background: #cce4e8; }
+[data-theme='light'] .radar-cover { background: #e0edf8; }
+[data-theme='light'] :is(.radar-cover strong, .radar-cover .kicker, .radar-cover .criteria,
+  .dialog-content a, #hide-preview, .hud-glance) { color: var(--ink); }
+[data-theme='light'] :is(button, a, select, summary):focus-visible { outline-color: #2d718a; }

@@ -19,9 +19,13 @@
 
 ## 设置与 Zotero
 
-「设置」页可调整界面不透明度、背景模糊、动画和 AI 额度显示方式。每日精读默认 5 篇，可设为 1–20 篇，下次论文刷新时生效。Mac 和 iPhone 使用同一份服务端设置。
+「设置」页可选择深色、浅色或跟随系统，也可调整界面不透明度、背景模糊、动画和 AI 额度显示方式。每日精读默认 5 篇，可设为 1–20 篇，下次论文刷新时生效。Mac 和 iPhone 使用同一份服务端设置。
 
 在「设置 → Zotero」配置具备个人文库读写权限的 Zotero API Key，可选填 8 位收藏夹键。连接后，在论文精读详情点「存入 Zotero」，会保存书目、arXiv 来源和 PDF 链接。重复点击会返回已有条目。Zotero 桌面端登录同一账号并同步后可看到条目。[创建 Zotero API Key](https://www.zotero.org/settings/keys)
+
+在「设置 → AI 提供商账户」可为同一个 API 供应商保存多个命名账户，并切换当前账户。账户切换会应用到新的对话、协作和精读调用。对话与额度按账户分别保存。Codex、Claude Code 和 Gemini CLI 保留服务器上的官方登录方式。[渠道配置](docs/providers.md) · [Orca 账户设置](https://github.com/stablyai/orca/tree/main/src/renderer/src/components/settings/accounts)
+
+Zotero 也支持 WebDAV 收件箱模式。论文先通过 WebDAV 传到 Mac，再由同步脚本导入桌面文库。[WebDAV 安装与使用](docs/zotero-webdav.md)
 
 ## 本机启动
 

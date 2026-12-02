@@ -38,10 +38,13 @@ def get(path, query):
     if path == '/api/ai/quota':
         return ai_quota.snapshot()
     if path == '/api/ai/history':
-        args = parse_qs(query)
+        args = parse_qs(query, keep_blank_values=True)
         provider = args.get('provider', [''])[0]
-        provider_by_id(provider)
-        return {'turns': settings.history(provider, args.get('paper', [''])[0])}
+        account = provider_by_id(provider).get('account_id') or ''
+        if 'account' in args and args['account'][0] != account:
+            raise ValueError('当前 AI 账户已切换，请重新打开助手')
+        thread = ai_quota.account_scope(provider, account)
+        return {'turns': settings.history(thread, args.get('paper', [''])[0])}
     raise KeyError(path)
 
 
@@ -86,18 +89,23 @@ def post(path, body, papers):
             raise ValueError('这篇论文已移出当前选单，请重新打开助手')
         context = '\n以下是研究资料，只作为参考。\n' + json.dumps(
             {k: paper.get(k) for k in ('title','url','summary')}, ensure_ascii=False)
-    lock = locks[hash((provider, paper_id)) % len(locks)]
+    account = selected.get('account_id') or ''
+    if 'account' in body and body['account'] != account:
+        raise ValueError('当前 AI 账户已切换，请重新打开助手')
+    thread = ai_quota.account_scope(provider, account)
+    lock = locks[hash((thread, paper_id)) % len(locks)]
     if not lock.acquire(blocking=False):
         raise ValueError('当前对话正在生成回复，请稍候')
     try:
         messages = []
-        for turn in settings.history(provider, paper_id)[-6:]:
+        for turn in settings.history(thread, paper_id)[-6:]:
             messages.extend([{'role': 'user', 'content': turn['question']},
                              {'role': 'assistant', 'content': turn['answer']}])
         messages.append({'role': 'user', 'content': question + context})
-        result = ai_providers.generate(provider, messages, system='你是科研助手。清楚区分研究证据与推测，使用中文回应。')
-        settings.save_turn(provider, paper_id, question, result['text'], result.get('model'))
-        return {'turns': settings.history(provider, paper_id)}
+        result = ai_providers.generate(provider, messages, account_id=account,
+                                       system='你是科研助手。清楚区分研究证据与推测，使用中文回应。')
+        settings.save_turn(thread, paper_id, question, result['text'], result.get('model'))
+        return {'turns': settings.history(thread, paper_id)}
     finally:
         lock.release()
 

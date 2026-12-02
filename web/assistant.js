@@ -47,8 +47,9 @@
   let teamEpoch = 0, jobId = '', jobs = [], teamPosting = false;
   let settingsLoaded = false, selectedDaily = '', historyEpoch = 0, openEpoch = 0, quotaEpoch = 0;
   const choose = (items, id) => items.find((entry) => entry.id === id);
-  const pair = () => JSON.stringify([provider, paper]);
-  const desc = (p) => p.label + (p.model && p.model !== 'default' ? ' · ' + p.model : '');
+  const accountId = () => choose(providers, provider)?.account_id || '';
+  const pair = () => JSON.stringify(accountId() ? [provider, paper, accountId()] : [provider, paper]);
+  const desc = (p) => p.label + (p.account_label ? ' · ' + p.account_label : '') + (p.model && p.model !== 'default' ? ' · ' + p.model : '');
   const dateText = (x) => x ? new Date(x).toLocaleString('zh-CN', { hour12: false }) : '未报告';
   const clientStorage = {
     get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
@@ -150,7 +151,7 @@
     if (!provider || waiting.has(pair())) return;
     const key = pair(), ticket = ++historyEpoch;
     try {
-      const query = new URLSearchParams({ provider, paper });
+      const query = new URLSearchParams({ provider, paper, account:accountId() });
       const result = await request('/api/ai/history?' + query);
       if (ticket !== historyEpoch || key !== pair() || !dialog.open) return;
       const turns = result.turns || [];
@@ -183,6 +184,13 @@
       refresh.type = 'button'; refresh.className = 'ai-secondary'; refresh.textContent = '重新检查连接';
       refresh.addEventListener('click', () => initialize());
       root.append(code, extra, refresh);
+    } else if (entry.account_id) {
+      msg.textContent = '当前账户 · ' + entry.account_label + '。';
+      const settings = document.createElement('a');
+      settings.href = '#settings';
+      settings.textContent = '管理 AI 提供商账户';
+      settings.addEventListener('click', () => dialog.close());
+      root.append(settings);
     } else {
       msg.textContent = entry.configured ? '此服务已配置。可以在这里更新服务器保存的密钥。' : '输入此服务的 API 密钥，将它保存在工作台服务器。';
       if (entry.id === 'compatible') msg.textContent += '服务器还需设置 COMPATIBLE_BASE_URL 和 COMPATIBLE_MODEL。';
@@ -408,7 +416,7 @@
     if (!question.trim() || waiting.has(key) || !choose(providers, provider)?.configured) return;
     waiting.add(key); historyEpoch++; chatState(); note('');
     try {
-      const result = await request('/api/ai/chat', {provider, paper, message:question});
+      const result = await request('/api/ai/chat', {provider, paper, account:accountId(), message:question});
       histories.set(key, result.turns);
       if (draft(key) === question) setDraft(key, '');
       if (key === pair() && dialog.open) { byId('ai-question').value = draft(key); writeHistory(result.turns, true); }

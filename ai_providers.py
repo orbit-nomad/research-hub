@@ -1,4 +1,5 @@
 """Server-side text generation and source attribution for Research Hub."""
+from contextvars import ContextVar
 import json
 import os
 from datetime import datetime, timezone
@@ -12,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from hub_settings import get_secret
+from hub_settings import get_secret, provider_account
 
 
 # ID, label, API secret, model override, default API model (CLIs choose their own).
@@ -28,6 +29,9 @@ SPECS = {
 BINARIES = {"codex-cli": "codex", "gemini-cli": "gemini", "claude-cli": "claude"}
 
 
+ACTIVE_REQUEST_ACCOUNT = ContextVar("research_hub_request_account", default="")
+
+
 class ProviderError(RuntimeError):
     def __init__(self, message, status=502, quota=None):
         super().__init__(message)
@@ -39,11 +43,14 @@ def providers():
     rows = []
     for pid, (label, secret, model_env, default) in SPECS.items():
         model = os.environ.get(model_env, default)
-        configured = bool(shutil.which(BINARIES[pid])) if pid in BINARIES else bool(get_secret(secret))
+        account = provider_account(pid) if secret else None
+        configured = bool(shutil.which(BINARIES[pid])) if pid in BINARIES else bool(account or get_secret(secret))
         if pid == "compatible":
             configured = bool(configured and model and os.getenv("COMPATIBLE_BASE_URL"))
         rows.append({"id": pid, "label": label, "configured": configured,
-                     "model": model or "default", "search": True})
+                     "model": model or "default", "search": True,
+                     "account_id": account["id"] if account else "",
+                     "account_label": account["label"] if account else ""})
     return rows
 
 
@@ -58,7 +65,9 @@ def _observe(pid, status, headers):
            or k.lower() == "retry-after"}
     stamp = datetime.now(timezone.utc).isoformat()
     from ai_quota import observe
-    observe(pid, raw, status=status, observed_at=stamp)
+    account = ACTIVE_REQUEST_ACCOUNT.get()
+    identity = {"account_id": account} if account else {}
+    observe(pid, raw, status=status, observed_at=stamp, **identity)
     return {"headers": raw, "observed_at": stamp, "status": status}
 
 
@@ -332,7 +341,7 @@ def _cli(pid, model, messages, system, search):
     return text, sources, usage, _observe(pid, 200, headers), actual_model
 
 
-def generate(provider, messages, *, model=None, search=False, system=None, research=None):
+def generate(provider, messages, *, model=None, search=False, system=None, research=None, account_id=None):
     if provider not in SPECS:
         raise ProviderError("未知 AI 渠道", 400)
     if not isinstance(messages, list) or not messages or any(
@@ -349,13 +358,18 @@ def generate(provider, messages, *, model=None, search=False, system=None, resea
     selected = model if model and model != "default" else os.getenv(model_env, default)
     if selected and (not isinstance(selected, str) or not re.fullmatch(r"[\w][\w.:/+@-]{0,199}", selected)):
         raise ProviderError("无效的模型标识", 400)
-    key = get_secret(key_name) if key_name else None
+    try:
+        account = provider_account(provider, account_id) if key_name else None
+    except ValueError as exc:
+        raise ProviderError(str(exc), 409) from None
+    key = account["secret"] if account else get_secret(key_name) if key_name else None
     if key_name and (not key or not selected):
         raise ProviderError("请先配置此渠道的 API Key 和模型", 503)
     evidence = []
     if search and (provider in BINARIES or provider == "compatible"):
         context, evidence = _research_context(research)
         messages = [*messages[:-1], {"role": messages[-1]["role"], "content": messages[-1]["content"] + "\n\n" + context}]
+    scope = ACTIVE_REQUEST_ACCOUNT.set(account["id"] if account else "")
     try:
         if provider in BINARIES:
             result = _cli(provider, selected, messages, system, search)
@@ -375,3 +389,5 @@ def generate(provider, messages, *, model=None, search=False, system=None, resea
                 "sources":sources, "quota":quota, "usage":usage}
     except (KeyError, TypeError, IndexError, AttributeError, ValueError):
         raise ProviderError("供应商响应格式异常，请核对 CLI 版本或 API 配置") from None
+    finally:
+        ACTIVE_REQUEST_ACCOUNT.reset(scope)

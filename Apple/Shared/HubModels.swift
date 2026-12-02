@@ -8,6 +8,11 @@ struct HubDashboard: Decodable {
     var deadlines: [HubDeadline]
     var ideas: [HubIdea]
     var updatedAt: String
+    var preferences: HubAppearance?
+}
+
+struct HubAppearance: Decodable {
+    let theme: String?
 }
 
 struct HubPaper: Decodable, Identifiable {

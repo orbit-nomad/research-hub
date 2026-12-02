@@ -66,7 +66,7 @@ def connection():
 
 
 def ensure(db, provider):
-    if provider not in PROVIDERS:
+    if provider.partition(":")[0] not in PROVIDERS:
         raise ValueError("未知的 AI 供应商")
     db.execute("INSERT OR IGNORE INTO quotas(provider) VALUES(?)", (provider,))
 
@@ -93,7 +93,7 @@ def reset_time(value, at):
         return None
 
 
-def observe(provider, headers, status=200, observed_at=None):
+def observe(provider, headers, status=200, observed_at=None, account_id=""):
     """Store whitelisted metrics. Retry-After and token charges alone do not identify quota windows."""
     if not headers or provider not in PROVIDERS:
         return
@@ -128,6 +128,7 @@ def observe(provider, headers, status=200, observed_at=None):
     due = max((w["reset_at"] for w in exhausted if w["reset_at"] and w["reset_at"] >= observed), default=None)
     for w in windows:
         w["observed_at"] = observed
+    provider = account_scope(provider, account_id)
     with connection() as db:
         ensure(db, provider)
         old = db.execute("SELECT windows,observed_reset FROM quotas WHERE provider=?", (provider,)).fetchone()
@@ -143,7 +144,14 @@ def observe(provider, headers, status=200, observed_at=None):
                    (json.dumps(windows), pending, provider))
 
 
+def account_scope(provider, account_id):
+    return f"{provider}:{account_id}" if account_id else provider
+
+
 def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None):
+    from hub_settings import provider_account
+    account = provider_account(provider)
+    provider = account_scope(provider, account["id"] if account else "")
     if not isinstance(auto_hi, bool):
         raise ValueError("auto_hi 需要布尔值")
     try:
@@ -173,11 +181,12 @@ def snapshot():
         result = []
         for entry in listed:
             pid = entry["id"]
-            ensure(db, pid)
-            row = db.execute("SELECT * FROM quotas WHERE provider=?", (pid,)).fetchone()
+            scope = account_scope(pid, entry.get("account_id"))
+            ensure(db, scope)
+            row = db.execute("SELECT * FROM quotas WHERE provider=?", (scope,)).fetchone()
             windows = json.loads(row["windows"])
             last = db.execute("SELECT at,status,source,reset_at FROM resets WHERE provider=? ORDER BY at DESC,rowid DESC LIMIT 1",
-                              (pid,)).fetchone()
+                              (scope,)).fetchone()
             auto = bool(row["auto_hi"])
             due = row["manual_reset"] or row["observed_reset"]
             status = "unknown"
@@ -353,18 +362,21 @@ def reserve(provider, stamp):
 
 def tick():
     from ai_providers import generate, providers
-    listed = [p["id"] for p in providers() if p["configured"]]
+    listed = {p["id"]: p for p in providers() if p["configured"]}
     if "codex-cli" in listed:
         poll_account("codex-cli", "codex", _codex_headers)
     if "claude-cli" in listed:
         poll_account("claude-cli", "claude", _claude_headers)
-    for pid in listed:
-        due = reserve(pid, iso(now()))
+    for pid, entry in listed.items():
+        identity = entry.get("account_id")
+        scope = account_scope(pid, identity)
+        due = reserve(scope, iso(now()))
         if not due:
             continue
         context = PINGING.set(True)
         try:
-            generate(pid, [{"role": "user", "content": "hi"}])
+            options = {"account_id": identity} if identity is not None and not pid.endswith("-cli") else {}
+            generate(pid, [{"role": "user", "content": "hi"}], **options)
             status = "sent"
         except Exception:
             status = "failed"
@@ -372,4 +384,4 @@ def tick():
             PINGING.reset(context)
         with connection() as db:
             db.execute("UPDATE resets SET status=?, at=? WHERE provider=? AND reset_at=?",
-                       (status, iso(now()), pid, due))
+                       (status, iso(now()), scope, due))

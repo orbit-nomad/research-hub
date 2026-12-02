@@ -140,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path in ('/api/settings', '/api/settings/zotero', '/api/papers/zotero'):
+        if path in ('/api/settings', '/api/settings/accounts', '/api/settings/zotero', '/api/papers/zotero'):
             if self.authenticated():
                 workbench_settings.handle(self, path, lambda: read_feed('papers').get('items', []))
         elif path.startswith('/api/ai/') or path == '/api/ideas/save':

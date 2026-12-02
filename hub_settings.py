@@ -3,6 +3,7 @@ from contextlib import closing, contextmanager
 import os
 from pathlib import Path
 import sqlite3
+from uuid import uuid4
 
 API_KEYS = {'openai': 'OPENAI_API_KEY', 'gemini': 'GEMINI_API_KEY',
             'anthropic': 'ANTHROPIC_API_KEY', 'compatible': 'COMPATIBLE_API_KEY'}
@@ -21,6 +22,12 @@ def database():
             CREATE TABLE IF NOT EXISTS turns(
                 seq INTEGER PRIMARY KEY, provider TEXT NOT NULL, paper TEXT NOT NULL,
                 question TEXT NOT NULL, answer TEXT NOT NULL, model TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS provider_accounts(
+                id TEXT PRIMARY KEY, provider TEXT NOT NULL, label TEXT NOT NULL, secret TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS active_provider_accounts(
+                provider TEXT PRIMARY KEY, account_id TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS conversation ON turns(provider, paper, seq);
         ''')
@@ -41,6 +48,59 @@ def put(key, value):
 
 def get_secret(env_name):
     return os.environ.get(env_name) or setting(env_name)
+
+
+def provider_account(provider, account_id=None):
+    """Resolve once per request. An empty explicit ID selects the server default."""
+    if provider not in API_KEYS:
+        return None
+    with database() as conn:
+        conn.execute('BEGIN')
+        if account_id is None:
+            row = conn.execute("SELECT account_id FROM active_provider_accounts WHERE provider=?",
+                               (provider,)).fetchone()
+            account_id = row['account_id'] if row else ''
+        if not account_id:
+            return None
+        row = conn.execute("SELECT id,label,secret FROM provider_accounts WHERE provider=? AND id=?",
+                           (provider, account_id)).fetchone()
+        if not row:
+            raise ValueError('该 AI 账户已移除，请重新选择')
+        return dict(row)
+
+
+def accounts(provider):
+    with database() as conn:
+        rows = conn.execute("SELECT id,label FROM provider_accounts WHERE provider=? ORDER BY rowid", (provider,))
+        return [dict(row) for row in rows]
+
+
+def update_account(provider, action, account_id='', label='', secret=''):
+    if provider not in API_KEYS:
+        raise ValueError('请选择一个 API 提供商')
+    with database() as conn:
+        if action == 'add':
+            if not isinstance(label, str) or not 1 <= len(label.strip()) <= 60:
+                raise ValueError('账户名称须为 1–60 个字符')
+            if (not isinstance(secret, str) or not 1 <= len(secret) <= 4096
+                    or not secret.isascii() or any(c.isspace() or ord(c) < 33 for c in secret)):
+                raise ValueError('请填写有效的 API Key')
+            account_id = uuid4().hex
+            conn.execute("INSERT INTO provider_accounts VALUES(?,?,?,?)", (account_id, provider, label.strip(), secret))
+            return
+        if action not in ('activate', 'remove') or not isinstance(account_id, str):
+            raise ValueError('账户操作无效')
+        if account_id and not conn.execute("SELECT 1 FROM provider_accounts WHERE provider=? AND id=?",
+                                           (provider, account_id)).fetchone():
+            raise ValueError('未找到该账户')
+        if action == 'activate':
+            conn.execute("INSERT INTO active_provider_accounts VALUES(?,?) ON CONFLICT(provider) "
+                         "DO UPDATE SET account_id=excluded.account_id", (provider, account_id))
+        elif account_id:
+            conn.execute("DELETE FROM active_provider_accounts WHERE provider=? AND account_id=?", (provider, account_id))
+            conn.execute("DELETE FROM provider_accounts WHERE provider=? AND id=?", (provider, account_id))
+        else:
+            raise ValueError('服务器默认账户在部署配置中管理')
 
 
 def paper_provider():
