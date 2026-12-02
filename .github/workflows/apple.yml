@@ -25,7 +25,7 @@ jobs:
           bundle="$RUNNER_TEMP/hub-macos/Build/Products/Debug/ResearchHubMac.app"
           codesign --force --sign - "$bundle"
           codesign --verify --strict "$bundle"
-          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/ResearchHubMac"
+          lipo "$bundle/Contents/MacOS/ResearchHubMac" -verify_arch arm64 x86_64
           ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/ResearchHubMac.zip"
       - name: Upload the macOS app
         uses: actions/upload-artifact@v6

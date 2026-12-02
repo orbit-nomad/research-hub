@@ -18,7 +18,10 @@
     <main>
       <h1>暂时无法连接工作台</h1>
       <p>网络恢复后，重新连接即可继续查看最新的科研数据。</p>
-      <form action="/#overview" method="get"><button type="submit">重新连接</button></form>
+      <button id="reconnect" type="button">重新连接</button>
     </main>
+    <script>
+      document.getElementById('reconnect').addEventListener('click', () => location.reload());
+    </script>
   </body>
 </html>
