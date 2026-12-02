@@ -163,6 +163,7 @@ if __name__ == '__main__':
         parser.error('Set RESEARCH_HUB_PASSWORD, or use an authenticated private proxy and set RESEARCH_HUB_TRUSTED_PROXY=1')
     os.environ.setdefault('RESEARCH_HUB_DATA_DIR', str(ROOT / 'data'))
     server = ThreadingHTTPServer((args.host, args.port), Handler)
+    assistant_api.research_team.recover()
     if not args.no_updates:
         start_updates()
     server.serve_forever()

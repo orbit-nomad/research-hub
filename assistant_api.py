@@ -6,6 +6,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import ai_providers
 import ai_quota
+import research_team
 import hub_settings as settings
 
 # Concurrent requests for one conversation must see its previous completed turn.
@@ -27,6 +28,11 @@ def provider_by_id(key):
 
 
 def get(path, query):
+    if path == '/api/ai/team':
+        args = parse_qs(query)
+        if 'id' in args:
+            return {'job': research_team.read(args['id'][0])}
+        return {'jobs': research_team.recent(args.get('paper', [''])[0])}
     if path == '/api/ai/settings':
         return {'providers': ai_providers.providers(), 'paper_provider': settings.paper_provider()}
     if path == '/api/ai/quota':
@@ -40,6 +46,8 @@ def get(path, query):
 
 
 def post(path, body, papers):
+    if path == '/api/ai/team':
+        return {'job': research_team.launch(body, papers)}
     provider = string(body, 'provider', 64)
     selected = provider_by_id(provider)
     if path == '/api/ai/key':

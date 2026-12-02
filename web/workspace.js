@@ -7,6 +7,102 @@
   const settings = document.getElementById('layout-settings');
   const links = [...document.querySelectorAll('#navigation a')];
   const pageIds = links.map((link) => link.hash.slice(1));
+  const root = document.documentElement;
+  const hud = document.getElementById('research-hud');
+  const trigger = document.getElementById('hud-trigger');
+  const preview = document.getElementById('hud-preview');
+  const pin = document.getElementById('pin-workspace');
+  const embedded = new URLSearchParams(location.search).get('embedded') === '1';
+  const pinnedKey = 'research-hub.hud.pinned';
+  let pinned = false;
+  let hoverTimer;
+  let restoringFocus = false;
+  try {
+    pinned = localStorage.getItem(pinnedKey) === '1';
+  } catch {}
+  root.toggleAttribute('data-embedded', embedded);
+  function setPreview(expanded) {
+    preview.hidden = !expanded;
+    trigger.setAttribute('aria-expanded', String(expanded));
+    hud.classList.toggle('is-expanded', expanded);
+  }
+  const collapse = document.getElementById('collapse-workspace');
+  function setPinned(value) {
+    pinned = value;
+    pin.setAttribute('aria-pressed', String(value));
+    collapse.disabled = value;
+    collapse.title = value ? '先取消固定即可收起' : '收起到 HUD 横条';
+    pin.title = value ? '取消固定，下次访问显示横条' : '固定展开，下次访问直接打开';
+    try {
+      localStorage.setItem(pinnedKey, value ? '1' : '0');
+    } catch {}
+  }
+  function openWorkspace(moveFocus) {
+    clearTimeout(hoverTimer);
+    root.dataset.hudView = 'open';
+    setPreview(false);
+    measureFrameTop();
+    if (moveFocus) document.getElementById('workspace').focus({ preventScroll: true });
+  }
+  function closeWorkspace() {
+    if (embedded || pinned) return;
+    if (pageIds.includes(location.hash.slice(1)))
+      history.replaceState(history.state, '', location.pathname + location.search);
+    root.dataset.hudView = 'compact';
+    setPreview(false);
+    restoringFocus = true;
+    trigger.focus({ preventScroll: true });
+    restoringFocus = false;
+    window.scrollTo(0, 0);
+  }
+  function wantsFullWorkspace() {
+    return embedded || pinned || pageIds.includes(location.hash.slice(1));
+  }
+  setPinned(pinned);
+  if (wantsFullWorkspace()) openWorkspace(false);
+  pin.addEventListener('click', () => {
+    setPinned(!pinned);
+  });
+  collapse.addEventListener('click', closeWorkspace);
+  document.getElementById('open-workspace').addEventListener('click', () => openWorkspace(true));
+  function hidePreview() {
+    restoringFocus = true;
+    trigger.focus({ preventScroll: true });
+    restoringFocus = false;
+    setPreview(false);
+  }
+  document.getElementById('hide-preview').addEventListener('click', hidePreview);
+  trigger.addEventListener('click', () => setPreview(true));
+  hud.addEventListener('pointerenter', (e) => {
+    clearTimeout(hoverTimer);
+    if (e.pointerType === 'mouse' || e.pointerType === 'pen') setPreview(true);
+  });
+  hud.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
+    hoverTimer = setTimeout(() => {
+      if (!hud.querySelector(':focus-visible')) setPreview(false);
+    }, 150);
+  });
+  hud.addEventListener('focusin', () => {
+    clearTimeout(hoverTimer);
+    if (!restoringFocus) setPreview(true);
+  });
+  hud.addEventListener('focusout', (e) => {
+    if (!hud.contains(e.relatedTarget)) setPreview(false);
+  });
+  hud.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hidePreview();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!preview.hidden && !hud.contains(e.target)) setPreview(false);
+  });
+  // Handle a same-hash shortcut as well as navigation from the URL bar.
+  preview.addEventListener('click', (e) => {
+    if (e.target.closest('a[href^="#"]')) openWorkspace(true);
+  });
+  window.addEventListener('hashchange', () => {
+    if (pageIds.includes(location.hash.slice(1))) openWorkspace(false);
+  });
   const dimensions = ['width', 'height'];
   const storageKey = 'research-hub.workspace.v1';
   const preferences = { width: 100, height: 100 };
@@ -33,6 +129,7 @@
       document.getElementById(dimension + '-value').value = value + '%';
     }
     frame.style.setProperty('--frame-width', preferences.width + '%');
+    root.style.setProperty('--desktop-width-ratio', String(preferences.width / 100));
     frame.style.setProperty('--frame-height-ratio', String(preferences.height / 100));
     if (persist) {
       try {
@@ -100,6 +197,7 @@
   window.addEventListener('researchhub:page', markPage);
   document.addEventListener('keydown', (event) => {
     if (
+      root.dataset.hudView !== 'open' ||
       event.defaultPrevented ||
       event.altKey ||
       event.ctrlKey ||

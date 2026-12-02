@@ -10,6 +10,7 @@ import select
 import shutil
 import sqlite3
 import subprocess
+import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -100,7 +101,7 @@ def observe(provider, headers, status=200, observed_at=None):
     h = {str(k).lower(): v for k, v in headers.items()}
     windows = []
     if provider.endswith("-cli"):
-        for name in ("primary", "secondary"):
+        for name in ("primary", "secondary", "five_hour", "seven_day", "seven_day_opus", "seven_day_sonnet"):
             prefix = f"x-hub-quota-{name}-"
             pct = number(h.get(prefix + "used-percent"))
             reset = reset_time(h.get(prefix + "reset"), at)
@@ -121,7 +122,8 @@ def observe(provider, headers, status=200, observed_at=None):
                                 used_percent=pct, reset_at=reset_time(reset, at)))
     if not windows:
         return
-    exhausted = [w for w in windows if w["remaining"] == 0 or w["used_percent"] == 100]
+    exhausted = [w for w in windows if w["name"] not in ("seven_day_opus", "seven_day_sonnet")
+                 and (w["remaining"] == 0 or w["used_percent"] == 100)]
     observed = iso(at)
     due = max((w["reset_at"] for w in exhausted if w["reset_at"] and w["reset_at"] >= observed), default=None)
     for w in windows:
@@ -247,21 +249,77 @@ def _codex_headers(executable):
         p.stdout.close()
 
 
-def poll_codex():
-    binary = shutil.which("codex")
+def _claude_headers(executable):
+    """Read Claude Code's own usage control response without sending a prompt."""
+    from ai_providers import _cli_env
+
+    args = [executable, "--print", "--input-format", "stream-json", "--output-format", "stream-json",
+            "--verbose", "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+            "--setting-sources", "", "--settings", '{"disableAllHooks":true}', "--no-session-persistence"]
+    with tempfile.TemporaryDirectory(prefix="hub-quota-") as working:
+        p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             cwd=working, env=_cli_env())
+        deadline = time.monotonic() + 16
+        pending = b""
+        try:
+            request = {"type": "control_request", "request_id": "hub-usage",
+                       "request": {"subtype": "get_usage", "skip_behaviors": True}}
+            p.stdin.write(json.dumps(request).encode() + b"\n")
+            p.stdin.flush()
+            while time.monotonic() < deadline:
+                if not select.select([p.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+                    break
+                chunk = os.read(p.stdout.fileno(), 16384)
+                if not chunk or len(pending) + len(chunk) > 2_000_000:
+                    break
+                pending += chunk
+                while b"\n" in pending:
+                    line, pending = pending.split(b"\n", 1)
+                    if not line.strip():
+                        continue
+                    event = json.loads(line)
+                    response = event.get("response", {})
+                    if event.get("type") == "control_response" and response.get("request_id") == "hub-usage":
+                        return _claude_usage(response.get("response") or {})
+            return {}
+        finally:
+            p.terminate()
+            try:
+                p.wait(2)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+            p.stdin.close()
+            p.stdout.close()
+
+
+def _claude_usage(payload):
+    limits = payload.get("rate_limits") if payload.get("rate_limits_available") is True else None
+    if not isinstance(limits, dict):
+        return {}
+    headers = {}
+    for name in ("five_hour", "seven_day", "seven_day_opus", "seven_day_sonnet"):
+        window = limits.get(name)
+        if isinstance(window, dict) and type(window.get("utilization")) in (int, float):
+            headers[f"x-hub-quota-{name}-used-percent"] = window["utilization"]
+            headers[f"x-hub-quota-{name}-reset"] = window.get("resets_at")
+    return headers
+
+
+def poll_account(provider, command, reader):
+    binary = shutil.which(command)
     if not binary:
         return
     with connection() as db:
-        ensure(db, "codex-cli")
-        # This compare-and-set also bounds probes across concurrent workers.
+        ensure(db, provider)
         cutoff = iso(now() - timedelta(minutes=5))
-        changed = db.execute("UPDATE quotas SET last_poll=? WHERE provider='codex-cli' AND "
-                             "(last_poll IS NULL OR last_poll<=?)", (iso(now()), cutoff))
+        changed = db.execute("UPDATE quotas SET last_poll=? WHERE provider=? AND "
+                             "(last_poll IS NULL OR last_poll<=?)", (iso(now()), provider, cutoff))
         if not changed.rowcount:
             return
     try:
-        observe("codex-cli", _codex_headers(binary))
-    except (OSError, ValueError, TypeError):
+        observe(provider, reader(binary))
+    except (OSError, ValueError, TypeError, AttributeError):
         pass
 
 
@@ -297,7 +355,9 @@ def tick():
     from ai_providers import generate, providers
     listed = [p["id"] for p in providers() if p["configured"]]
     if "codex-cli" in listed:
-        poll_codex()
+        poll_account("codex-cli", "codex", _codex_headers)
+    if "claude-cli" in listed:
+        poll_account("claude-cli", "claude", _claude_headers)
     for pid in listed:
         due = reserve(pid, iso(now()))
         if not due:

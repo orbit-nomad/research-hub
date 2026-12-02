@@ -6,3 +6,6 @@ __pycache__/
 *.log
 node_modules/
 .DS_Store
+
+/Apple/ResearchHub.xcodeproj/
+/Apple/DerivedData/

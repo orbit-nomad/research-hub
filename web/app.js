@@ -1,6 +1,8 @@
 'use strict';
 
 const icons = {
+  pin: '<path d="m9 3 10 3-2 2-.8 5.5 1.6 2.5-4.7-1.4-3 6.8 1-7.4L6 12.5l2.6-1.4 2.3-5L9 3Z"/>',
+  minimize: '<path d="M5 12h14"/>',
   ideas:
     '<path d="M8 15a6 6 0 1 1 8 0c-1 .9-1.4 1.5-1.5 3h-5c-.1-1.5-.6-2.2-1.5-3Z"/><path d="M10 21h4m-2-5v-5m-2 1 2-1 2 1"/>',
   spark: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/>',
@@ -126,6 +128,23 @@ function renderHeader() {
   });
 }
 function connection(ok, text) {
+  // This compact view stays useful while the full workbench is closed.
+  const running = state?.experiments.filter((r) => r.status === 'running').length;
+  el('hud-dot').className = 'dot ' + (ok ? 'good' : 'warn');
+  el('hud-status').textContent = ok && running != null ? running + ' 个实验运行中' : text;
+  if (state) {
+    el('hud-running').textContent = running;
+    el('hud-gpus').textContent = state.gpus
+      .filter((h) => h.online)
+      .reduce((sum, host) => sum + (host.gpus?.length || 0), 0);
+    el('hud-papers').textContent = state.papers.length;
+    const next = state.deadlines
+      .filter((item) => Date.parse(item.deadline) > Date.now())
+      .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline))[0];
+    el('hud-next-due').textContent = next
+      ? [next.title, shortDate(next.deadline), dueLabel(Date.parse(next.deadline) - Date.now())].join(' · ')
+      : '暂无待截稿会议';
+  }
   el('connection').innerHTML =
     '<i class="dot ' + (ok ? 'good' : 'warn') + '"></i><span>' + esc(text) + '</span>';
 }

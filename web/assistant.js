@@ -5,13 +5,22 @@
   dialog.innerHTML = `
     <header class="ai-header"><div class="ai-heading"><span aria-hidden="true" class="ai-mark">✦</span><h2 id="ai-title">科研助手</h2></div>
       <button type="button" class="ai-close" aria-label="关闭科研助手">×</button></header>
-    <nav class="ai-tabs" aria-label="助手功能"><button data-tab="chat">对话</button><button data-tab="connect">连接与精读</button><button data-tab="quota">额度</button></nav>
+    <nav class="ai-tabs" aria-label="助手功能"><button data-tab="chat">对话</button><button data-tab="team">多模型协作</button><button data-tab="connect">连接与精读</button><button data-tab="quota">额度</button></nav>
     <section class="ai-pane" data-pane="chat"><div class="ai-context-form"><label>对话模型<select id="ai-model"></select></label>
       <label>对话上下文<select id="ai-paper"><option value="">通用对话</option></select></label></div>
       <div id="ai-history" class="ai-history" role="log" aria-label="对话历史" aria-live="off"></div>
       <form id="ai-compose" class="ai-compose"><label for="ai-question" class="ai-label">你的问题</label>
         <textarea id="ai-question" maxlength="12000" rows="3" placeholder="输入研究问题…" required></textarea>
         <div class="ai-compose-foot"><span id="ai-connection"></span><button class="ai-main" type="submit">发送</button></div></form></section>
+    <section class="ai-pane ai-settings" data-pane="team" hidden>
+      <form class="ai-section" id="ai-team-form"><h3>协作研究</h3><label>研究资料<select id="ai-team-paper"></select></label>
+        <div class="ai-team-grid"><label>分析员<select id="ai-analyst"></select></label><label>评审员<select id="ai-reviewer"></select></label>
+        <label>主笔<select id="ai-editor"></select></label></div>
+        <label>研究问题<textarea id="ai-team-question" maxlength="12000" rows="3" required></textarea></label>
+        <p>分析员先作答，评审员审查证据和漏洞，主笔再综合两者。每轮会向所选服务分别发起请求。</p>
+        <button class="ai-main">开始协作</button></form>
+      <div class="ai-section"><h3>协作记录</h3><label>当前资料下的任务<select id="ai-team-list"></select></label>
+        <div id="ai-team-report" aria-live="off"></div></div></section>
     <section class="ai-pane ai-settings" data-pane="connect" hidden>
       <div class="ai-section"><h3>模型连接</h3><label>服务<select id="ai-service"></select></label><div id="ai-setup"></div></div>
       <form class="ai-section" id="ai-paper-settings"><h3>每日论文精读</h3><label>具备检索能力的模型<select id="ai-daily"></select></label>
@@ -34,6 +43,8 @@
   const draftMap = new Map(), waiting = new Set();
   const histories = new Map();
   let providers = [], papers = [], quota = [], paper = '', provider = '', active = 'chat';
+  let teamRequest = null;
+  let teamEpoch = 0, jobId = '', jobs = [], teamPosting = false;
   let settingsLoaded = false, selectedDaily = '', historyEpoch = 0, openEpoch = 0, quotaEpoch = 0;
   const choose = (items, id) => items.find((entry) => entry.id === id);
   const pair = () => JSON.stringify([provider, paper]);
@@ -68,6 +79,7 @@
     if (!settingsLoaded) return;
     if (name === 'quota') loadQuota(true);
     if (name === 'chat') loadHistory();
+    if (name === 'team') loadJobs();
   }
   function modelSelectors() {
     fields.forEach((id) => {
@@ -82,6 +94,20 @@
     byId('ai-paper').replaceChildren(opt('', '通用对话'), ...papers.map((p) => opt(p.id, p.title)));
     if (paper && !choose(papers, paper)) byId('ai-paper').add(opt(paper, '论文 ' + paper));
     byId('ai-paper').value = paper;
+    byId('ai-team-paper').replaceChildren(...Array.from(byId('ai-paper').options, (o) => opt(o.value, o.textContent)));
+    byId('ai-team-paper').value = paper;
+    ['analyst','reviewer','editor'].forEach((role) => {
+      const node = byId('ai-' + role);
+      const prior = node.value || clientStorage.get('hub-ai-team-' + role);
+      node.replaceChildren(...providers.map((entry) => {
+        const option = opt(entry.id, desc(entry) + (entry.configured ? '' : '（待连接）'));
+        option.disabled = !entry.configured;
+        return option;
+      }));
+      node.value = providers.find((entry) => entry.id === prior && entry.configured)?.id ||
+        providers.find((entry) => entry.configured)?.id || '';
+    });
+    restoreTeamDraft();
   }
   function writeHistory(turns, forceEnd = false) {
     const root = byId('ai-history');
@@ -196,7 +222,7 @@
     const entry = choose(quota, byId('ai-quota-provider').value);
     if (!entry) return;
     const root = byId('ai-quota-state');
-    const names = {primary:'主要窗口',secondary:'次要窗口',requests:'请求数',tokens:'Token 数','input-tokens':'输入 Token','output-tokens':'输出 Token','project-tokens':'项目 Token'};
+    const names = {primary:'主要窗口',secondary:'次要窗口',five_hour:'5 小时窗口',seven_day:'每周窗口',seven_day_opus:'Opus 每周窗口',seven_day_sonnet:'Sonnet 每周窗口',requests:'请求数',tokens:'Token 数','input-tokens':'输入 Token','output-tokens':'输出 Token','project-tokens':'项目 Token'};
     const labels = {unconfigured:'待连接',unknown:'尚未收到额度数据',observed:'已观测',stale:'上次观测已过期'};
     root.replaceChildren();
     const p = document.createElement('p');
@@ -254,10 +280,113 @@
         || providers.find((p) => p.configured)?.id || providers[0]?.id || '';
       papers = d.papers || [];
       settingsLoaded = true;
-      modelSelectors(); connectionSetup(); changeThread(true);
+      modelSelectors(); connectionSetup(); changeThread(true); note('');
+      if (active === 'team') await loadJobs();
       if (active === 'quota') await loadQuota(true);
     } catch (error) { if (epoch === openEpoch && dialog.open) note(error.message, true); }
   }
+  const jobStatus = {waiting:'等待中',queued:'已排队',running:'进行中',completed:'已完成',failed:'失败',skipped:'已跳过'};
+  const roles = {analyst:'分析', reviewer:'评审与质疑', editor:'综合'};
+  function teamKey() { return 'team:' + paper; }
+  function restoreTeamDraft() {
+    byId('ai-team-question').value = draft(teamKey());
+    $('#ai-team-form button').disabled = teamPosting || !providers.some((p) => p.configured);
+  }
+  function renderReport(job) {
+    const root = byId('ai-team-report');
+    const expanded = new Set(Array.from(root.querySelectorAll('details[open]'),(node)=>node.dataset.role));
+    const same = root.dataset.job === job?.id;
+    root.dataset.job = job?.id || '';
+    root.replaceChildren();
+    const msg = document.createElement('p');
+    msg.textContent = job ? '任务状态 · ' + (jobStatus[job.status] || job.status) : '当前资料尚无协作记录。';
+    root.append(msg);
+    if (!job) return;
+    const requestTitle = document.createElement('h4');
+    requestTitle.textContent = job.message;
+    root.append(requestTitle);
+    (job.steps || []).forEach((s) => {
+      const row = document.createElement('details'); row.className = 'ai-step'; row.dataset.role = s.role;
+      row.open = same ? expanded.has(s.role) : s.status === 'failed';
+      const heading = document.createElement('summary');
+      heading.textContent = (roles[s.role] || s.role) + ' · ' + (jobStatus[s.status] || s.status);
+      const model = document.createElement('small');
+      model.textContent = '　' + (choose(providers,s.provider)?.label || s.provider || '');
+      heading.append(model);
+      const output = document.createElement('div');
+      output.className = 'ai-team-output';
+      output.textContent = s.text || s.error || (s.status === 'running' ? '正在生成…' : '等待角色输出');
+      row.append(heading, output);
+      root.append(row);
+    });
+    if (job.answer || job.error) {
+      const heading = document.createElement('h4'); heading.textContent = job.answer ? '综合结论' : '任务中断';
+      const answer = document.createElement('div'); answer.className = 'ai-team-output ai-team-result';
+      answer.textContent = job.answer || job.error;
+      root.append(heading, answer);
+    }
+  }
+  function displayJobs() {
+    const menu = byId('ai-team-list');
+    menu.replaceChildren(...jobs.map((j) => opt(j.id, (jobStatus[j.status] || j.status) + ' · ' + j.message)));
+    if (!jobs.length) menu.add(opt('','暂无任务'));
+    menu.disabled = !jobs.length;
+    if (!choose(jobs,jobId)) jobId = jobs[0]?.id || '';
+    menu.value = jobId;
+    renderReport(choose(jobs, jobId));
+  }
+  async function loadJobs() {
+    const ticket = ++teamEpoch, scope = paper;
+    try {
+      const result = await request('/api/ai/team?' + new URLSearchParams({paper:scope}));
+      if (!dialog.open || ticket !== teamEpoch || scope !== paper || active !== 'team') return;
+      jobs = result.jobs || []; displayJobs();
+    } catch (error) { if (ticket === teamEpoch && active === 'team') note(error.message, true); }
+  }
+  async function pollJob() {
+    if (!dialog.open || !settingsLoaded || active !== 'team' || document.hidden) return;
+    const job = choose(jobs, jobId);
+    if (!job || !['running','waiting','queued'].includes(job.status)) return;
+    const id = job.id, scope = paper, ticket = teamEpoch;
+    try {
+      const {job:updated} = await request('/api/ai/team?' + new URLSearchParams({id}));
+      if (ticket !== teamEpoch || id !== jobId || scope !== paper || !dialog.open || active !== 'team') return;
+      if (updated && JSON.stringify(job) !== JSON.stringify(updated)) {
+        jobs = jobs.map((j) => j.id === id ? updated : j); displayJobs();
+      }
+    } catch (error) { if (ticket === teamEpoch && active === 'team') note(error.message,true); }
+  }
+  byId('ai-team-list').addEventListener('change', (e) => { teamEpoch++; jobId = e.target.value; renderReport(choose(jobs,jobId)); });
+  byId('ai-team-paper').addEventListener('change', (e) => {
+    paper=e.target.value; jobId=''; jobs=[]; displayJobs(); restoreTeamDraft();
+    byId('ai-paper').value=paper; changeThread(true); note(''); loadJobs();
+  });
+  byId('ai-team-question').addEventListener('input', (e) => setDraft(teamKey(),e.target.value));
+  Object.keys(roles).forEach((role) => byId('ai-'+role).addEventListener('change', (e) => clientStorage.set('hub-ai-team-'+role,e.target.value)));
+  byId('ai-team-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = byId('ai-team-question').value, scope = paper, key = teamKey();
+    if (!message.trim() || teamPosting) return;
+    const payload = {message,paper:scope,provider:byId('ai-editor').value,
+      roles:{analyst:byId('ai-analyst').value,reviewer:byId('ai-reviewer').value}};
+    const fingerprint = JSON.stringify(payload);
+    if (teamRequest?.fingerprint !== fingerprint) teamRequest = {fingerprint, id:Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')};
+    teamPosting = true; $('#ai-team-form button').disabled = true; note('正在创建协作任务…');
+    try {
+      const {job} = await request('/api/ai/team', {...payload,request_id:teamRequest.id});
+      if (!job?.id) throw new Error('任务编号缺失，请查看协作记录。');
+      teamRequest = null;
+      if (draft(key) === message) setDraft(key,'');
+      if (scope === paper && active === 'team' && dialog.open) {
+        teamEpoch++; jobId=job.id; jobs=[job,...jobs.filter((j)=>j.id!==job.id)];
+        byId('ai-team-question').value = draft(key);
+        displayJobs(); note('任务已创建，可关闭助手，稍后从协作记录查看。');
+      }
+    } catch (error) { if (scope === paper) note(error.message); }
+    finally { teamPosting=false; $('#ai-team-form button').disabled=!providers.some((p)=>p.configured); }
+  });
+  setInterval(pollJob,3500);
+
   tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
   byId('ai-retry').addEventListener('click', () => { note(''); initialize(); });
   $('.ai-close').addEventListener('click', () => dialog.close());
@@ -267,7 +396,7 @@
     clientStorage.set('hub-ai-provider', provider);
     note(''); changeThread(true);
   });
-  byId('ai-paper').addEventListener('change', (e) => { paper=e.target.value; note(''); changeThread(true); });
+  byId('ai-paper').addEventListener('change', (e) => { paper=e.target.value; jobId=''; teamEpoch++; byId('ai-team-paper').value=paper; restoreTeamDraft(); note(''); changeThread(true); });
   byId('ai-service').addEventListener('change', () => { note(''); connectionSetup(); });
   byId('ai-quota-provider').addEventListener('change', () => { note(''); quotaDisplay(true); });
   byId('ai-frequency').addEventListener('change', frequencyFields);
@@ -306,12 +435,12 @@
     finally { btn.disabled = false; }
   });
   dialog.addEventListener('close', () => {
-    openEpoch++; historyEpoch++; quotaEpoch++;
+    openEpoch++; historyEpoch++; quotaEpoch++; teamEpoch++;
     const key = $('#ai-setup input[type=password]');
     if (key) key.value = '';
   });
   window.addEventListener('researchhub:assistant', (e) => {
-    paper = String(e.detail?.paperId || '');
+    paper = String(e.detail?.paperId || ''); jobId='';
     if (!dialog.open) dialog.showModal();
     settingsLoaded = false;
     showTab('chat'); note('正在连接工作台…');
