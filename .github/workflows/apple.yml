@@ -1,0 +1,31 @@
+name: Apple apps
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['Apple/**', '.github/workflows/apple.yml']
+  push:
+    paths: ['Apple/**', '.github/workflows/apple.yml']
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the project
+        working-directory: Apple
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -list -project ResearchHub.xcodeproj
+      - name: Build four independent apps without signing
+        working-directory: Apple
+        run: |
+          set -euo pipefail
+          build_target() {
+            xcodebuild -project ResearchHub.xcodeproj -scheme "$1" -configuration Debug \
+              -destination "$2" -derivedDataPath "$RUNNER_TEMP/hub-$1" \
+              CODE_SIGNING_ALLOWED=NO build
+          }
+          build_target ResearchHubPhone 'generic/platform=iOS Simulator'
+          build_target ResearchHubPad 'generic/platform=iOS Simulator'
+          build_target ResearchHubWatch 'generic/platform=watchOS Simulator'
+          build_target ResearchHubMac 'platform=macOS'
