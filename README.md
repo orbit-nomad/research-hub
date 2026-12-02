@@ -1,23 +1,241 @@
 <div align="center">
 
-<img src="Apple/Assets.xcassets/AppIcon.appiconset/Orbit-128.png" width="68" height="68" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
+  <img src="docs/hero-dark.svg" alt="Research Hub · 个人全平台 AI 科研工作台" width="100%" />
+</picture>
 
-<h1>Research Hub</h1>
+<br /><br />
 
-<p>在 Mac 上看训练日志、读今天的论文，出门后用 iPhone 继续查看同一组实验和研究想法。</p>
-<p><a href="#快速启动">快速启动</a> &nbsp;·&nbsp; <a href="#工作台">工作台</a> &nbsp;·&nbsp; <a href="#连接设备">连接设备</a></p>
-<p><sub><b>简体中文</b> · <a href="README_EN.md" lang="en">English</a></sub></p>
+<p>
+  <a href="README.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-%E5%BD%93%E5%89%8D-1d1d1f?style=for-the-badge" alt="简体中文" /></a>
+  <a href="README_EN.md"><img src="https://img.shields.io/badge/English-Switch-e5e5ea?style=for-the-badge&logoColor=1d1d1f" alt="Switch to English" /></a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-2c2c2e?style=flat-square&logo=apple&logoColor=white" alt="macOS" />
+  <img src="https://img.shields.io/badge/iPhone%20%2F%20iPad-Standalone%20PWA-2c2c2e?style=flat-square&logo=safari&logoColor=white" alt="iPhone PWA" />
+  <img src="https://img.shields.io/badge/Backend-Python%203.10%2B%20%7C%20SQLite-2c2c2e?style=flat-square&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Frontend-Zero--Build%20Web-2c2c2e?style=flat-square" alt="Zero-Build" />
+  <img src="https://img.shields.io/badge/Design-Colorless%20Liquid%20Glass-2c2c2e?style=flat-square" alt="Design System" />
+</p>
+
+<p>
+  <a href="#系统架构">系统架构</a> &nbsp;·&nbsp;
+  <a href="#核心能力">核心能力</a> &nbsp;·&nbsp;
+  <a href="#视觉预览">视觉预览</a> &nbsp;·&nbsp;
+  <a href="#跨端能力矩阵">跨端体验</a> &nbsp;·&nbsp;
+  <a href="#30-秒快速启动">快速启动</a> &nbsp;·&nbsp;
+  <a href="#进阶部署指南">部署指南</a> &nbsp;·&nbsp;
+  <a href="#文档索引">文档索引</a>
+</p>
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/preview-light.png" />
+  <img src="docs/preview-dark.png" alt="Research Hub 科研工作台总览" width="100%" />
+</picture>
+
+<br />
+<sub><i>随 GitHub 外观自动切换深浅预览 · 零蓝偏纯无色 Liquid Glass 科研工作台</i></sub>
+
+<br /><br />
+
+<table>
+  <tr>
+    <td align="center" width="25%"><strong>0 构建依赖</strong><br /><sub>纯 Python + 原生 Web，开箱即用</sub></td>
+    <td align="center" width="25%"><strong>14 节论文精读</strong><br /><sub>含导师级「0. 全局认知」与 KaTeX</sub></td>
+    <td align="center" width="25%"><strong>多 Agent 额度 HUD</strong><br /><sub>本机 CLI + API 中转同时实时监控</sub></td>
+    <td align="center" width="25%"><strong>全平台统一同步</strong><br /><sub>macOS 原生 · iPhone PWA · 浏览器</sub></td>
+  </tr>
+</table>
 
 </div>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png">
-  <img src="docs/preview-light.png" alt="工作台总览，含实验进度、GPU 和 AI 额度" width="100%">
-</picture>
+<br />
 
-## 快速启动
+> [!NOTE]
+> **Research Hub** 专为具身智能、世界模型、视频生成与深度学习研究者打造，将 **AI Agent 实时额度监控、GPU 与训练实验遥测、CCF A 会议截稿、顶会论文 14 节精读、科技快讯、Idea Bank 与分屏多模型科研助手** 收敛于一套本地优先、极简克制的个人科研操作中心。
 
-在装有 **Python 3.10+** 的 Mac 或 Linux 主机上运行以下命令。前端和内置论文快照随仓库提供。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
+## 系统架构
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.jpg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/architecture-light.jpg" />
+    <img src="docs/architecture-dark.jpg" alt="Research Hub 系统架构图" width="100%" />
+  </picture>
+  <br />
+  <sub><i>系统架构图随 GitHub 深浅主题自动适配 · 三端共享单节点轻量 Python 后端</i></sub>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="33.3%" valign="top">
+      <strong>① 多端统一客户端（Clients）</strong>
+      <p>macOS 原生客户端（SwiftUI + AppKit + 刘海悬浮 HUD）、iPhone / iPad 独立全屏 PWA 与桌面浏览器通过 HTTPS 或 Tailscale 访问同一套后端状态。</p>
+    </td>
+    <td width="33.3%" valign="top">
+      <strong>② 轻量核心引擎（Core）</strong>
+      <p>单文件 <code>scripts/server.py</code> 承担 API、ETag 增量同步与鉴权；SQLite + 原子替换 JSON 持久化实验、额度、对话与灵感；内置三角色并行协作引擎。</p>
+    </td>
+    <td width="33.3%" valign="top">
+      <strong>③ 基础设施桥接（Infra &amp; Feeds）</strong>
+      <p>GPU 节点通过离线 Spool 队列可靠上报训练日志；并发探测本机 Codex / Claude CLI 与 API 中转额度；定时同步 CCFDDL、科技快讯、顶会节目单并直写 Zotero。</p>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
+## 核心能力
+
+<table>
+  <tr>
+    <td width="33.3%" valign="top">
+      <h4>纯无色 Liquid Glass 设计系统</h4>
+      <p>深色 / 浅色 / 跟随系统三态持久化锁定，零蓝紫偏色；外层窗口、模块面板与子卡片共用透明度和模糊设置。毛玻璃效果以 macOS 原生菜单和弹出面板为参考，正文与数据分别使用系统字体和等宽字体，Apple 设备上优先采用 SF Pro 与苹方。桌面设置页将 Zotero 和远程连接卡片堆叠在外观卡片旁，两列上下对齐。</p>
+      <sub>→ <a href="DESIGN.md">设计系统规范（DESIGN.md）</a></sub>
+    </td>
+    <td width="33.3%" valign="top">
+      <h4>多 AI Agent 实时额度 HUD</h4>
+      <p>总览顶部紧凑横条同时展示本机全部已连接 AI Agent（Codex CLI、Claude Code CLI、Gemini CLI 及 API 账户）的多窗口用量、重置倒计时与一键并发检测。</p>
+      <sub>→ <a href="docs/quota.md">额度监控与自动重置</a></sub>
+    </td>
+    <td width="33.3%" valign="top">
+      <h4>全局认知 × 14 节论文精读</h4>
+      <p>交叉核验 Embodied AI Radar 与 CCF A 主会官方节目单；新增导师级「<b>0. 全局认知</b>」（问题 / 第一性原理思想 / 证据 / 启发）、粘性目录、KaTeX 公式与 Zotero 归档。</p>
+      <sub>→ <a href="scripts/papers/prompt.md">14 节精读提示词</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33.3%" valign="top">
+      <h4>可调宽分屏 AI 科研助手</h4>
+      <p>右侧不遮挡分屏展开并支持拖拽调宽；支持单模型论文精读问答与三角色多模型协作（分析员 + 独立评审并行 → 综合主笔裁决），兼容官方 CLI 与中转站多账户。</p>
+      <sub>→ <a href="docs/providers.md">AI 渠道与中转配置</a></sub>
+    </td>
+    <td width="33.3%" valign="top">
+      <h4>实验监控 &amp; SQLite 离线 Spool</h4>
+      <p>一行包装训练命令或 Slurm 作业脚本即可追踪进度、stdout/stderr 与多机 NVIDIA GPU 指标；断网自动暂存本地队列，恢复连接后按序补传不丢日志。</p>
+      <sub>→ <a href="scripts/experiments/README.md">实验与 GPU 接入指南</a></sub>
+    </td>
+    <td width="33.3%" valign="top">
+      <h4>截稿、快讯、Idea Bank 与 ⌘K</h4>
+      <p>CCF A 截稿精准聚焦具身智能、世界模型、视频生成与深度学习顶会（CVPR / ICCV / NeurIPS / ICML / ICLR / AAAI / IJCAI / ACL / SIGGRAPH / ACM MM）；快讯分页并抓取首段；自动沉淀灵感到 Idea Bank；按 <code>⌘K</code> 秒搜全站。</p>
+      <sub>→ <a href="scripts/feeds/README.md">数据源与同步说明</a></sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
+## 视觉预览
+
+### 深浅双色无色毛玻璃
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/preview-dark.png" alt="深色无色烟熏毛玻璃" />
+      <br /><sub><b>Dark Mode</b> · 纯中性黑灰烟熏玻璃 × 3×2 严格对齐总览</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/preview-light.png" alt="浅色无色晶透毛玻璃" />
+      <br /><sub><b>Light Mode</b> · 纯白晶透玻璃 × 语义色克制表达</sub>
+    </td>
+  </tr>
+</table>
+
+### AI Agent 额度监控与不遮挡分屏侧边栏
+
+<table>
+  <tr>
+    <td width="63%" align="center">
+      <img src="docs/preview-sidebar.png" alt="分屏 AI 侧边栏与全部 Agent 额度一览" />
+    </td>
+    <td width="37%" valign="middle">
+      <h4>专为桌面深度阅读与并行协作设计</h4>
+      <ul>
+        <li><b>无级拖拽调宽</b>：左侧边缘常驻微妙拖拽把手，双击还原默认宽度。</li>
+        <li><b>Apple 单行分段控件</b>：<code>对话 | 协作 | 模型 | 额度</code> 零折行清晰切换。</li>
+        <li><b>全部 Agent 额度一览</b>：点总览任意 Agent 卡片直达对应渠道详情与自动重置设置。</li>
+        <li><b>统一语义色进度条</b>：正常绿 · ≥75% 琥珀预警 · ≥95% 红色告警。</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+### Spotlight `⌘K` 命令面板 & iPhone Standalone PWA
+
+<table>
+  <tr>
+    <td width="66%" align="center">
+      <img src="docs/preview-cmdk.png" alt="Spotlight 风格 ⌘K 命令面板" />
+      <br /><sub><b>⌘K 全局命令面板</b> · 秒搜论文 / 截稿 / 快讯 / 灵感，一键切换外观与检测额度</sub>
+    </td>
+    <td width="34%" align="center">
+      <img src="docs/preview-mobile.png" alt="iPhone Standalone PWA" width="228" />
+      <br /><sub><b>iPhone PWA</b> · 独立全屏、灵动岛安全区与原生底部 Tab Bar</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
+## 跨端能力矩阵
+
+| 能力特性 | macOS 原生客户端 | iPhone / iPad PWA | 桌面浏览器 |
+| --- | :---: | :---: | :---: |
+| 纯无色 Liquid Glass（深色 / 浅色 / 跟随系统） | ✅ | ✅ | ✅ |
+| 刘海悬浮 HUD（悬停展开 / 窗口置顶 / 跨 Space） | ✅ | — | 网页横条 HUD |
+| 多 AI Agent 实时额度总览 & 一键检测 | ✅ | ✅ | ✅ |
+| 可拖拽调宽分屏 AI 助手 & 三角色协作 | ✅ | 全屏毛玻璃抽屉 | ✅ |
+| 14 节论文精读（全局认知 + KaTeX + Zotero） | ✅ | ✅ | ✅ |
+| `⌘K` 全局命令面板 & 键盘导航 | ✅ | 搜索按钮唤起 | ✅ |
+| 零付费苹果开发者账号（免签名费 / 本地 Ad-hoc） | ✅ | ✅ | ✅ |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
+## 30 秒快速启动
+
+仅需 **Python 3.10+**（macOS / Linux 均可直接运行）。前端样式、已核验中文论文快照与离线 KaTeX 字体均随仓库提供，**无需 Node 打包、无需数据库服务、无需先配置模型 API Key**。
 
 ```bash
 git clone https://github.com/orbit-nomad/research-hub.git
@@ -25,29 +243,12 @@ cd research-hub
 python3 -m scripts.server
 ```
 
-打开 [本机工作台](http://127.0.0.1:3000)。首次试用只想浏览内置数据时，可用 `python3 -m scripts.server --no-updates` 启动。正常运行时，服务每 30 分钟刷新快讯与截稿，每天北京时间 08:00 更新论文选单。
+访问 **http://127.0.0.1:3000** 即可进入完整工作台。
 
-## 工作台
+> [!TIP]
+> 默认启动后立即同步一次，随后每 30 分钟更新快讯与截稿、每天北京时间 `08:00` 更新论文雷达。如果只想离线快速浏览仓库内置快照，运行 `python3 -m scripts.server --no-updates`。
 
-| 研究任务 | 在工作台里怎么做 |
-| --- | --- |
-| 跟踪训练 | 给训练命令加上实验包装器，即可从桌面或手机看日志、进度和 GPU 显存。断网时，上报队列保存在训练机上。[实验接入](scripts/experiments/README.md) |
-| 读论文、留下想法 | 从 Embodied AI Radar 中筛选经会议官网核验的论文，每日选单默认最多 5 篇，可调为 1–20 篇。精读共 14 节，从核心问题讲到最小复现实验，最后的研究想法会归入 Idea Bank，论文可导入 Zotero。[筛选规则](scripts/papers/README.md) · [精读提纲](scripts/papers/prompt.md) · [WebDAV 导入](docs/zotero-webdav.md) |
-| 请模型交叉评审 | 在论文旁打开助手，让分析员和评审并行作答，再由主笔综合。可为各角色选择模型，并查看渠道报告的额度窗口与重置时间。[模型接入](docs/providers.md) · [额度说明](docs/quota.md) |
-| 安排投稿、追踪动态 | 查看 CCF A 会议截稿及原始时区，浏览机器之心与在花科技圈的更新，点击条目回到原文。[数据来源](scripts/feeds/README.md) |
-
-<details>
-<summary><b>分屏助手与 iPhone 工作台</b></summary>
-
-<p align="center">
-  <img src="docs/preview-sidebar.png" width="69%" alt="论文旁的 AI 助手">
-  <img src="docs/preview-mobile.png" width="20%" alt="iPhone 主屏幕应用">
-</p>
-
-</details>
-
-<details>
-<summary><b>命令面板与快捷键</b></summary>
+### 效率快捷键
 
 | 快捷键 | 动作 |
 | --- | --- |
@@ -56,18 +257,20 @@ python3 -m scripts.server
 | `Esc` | 关闭命令面板、论文精读弹窗或右侧 AI 侧边栏 |
 | 拖拽侧边栏左边缘 / 双击 | 无级调节 AI 侧边栏宽度 / 恢复默认宽度 |
 
-![⌘K](docs/preview-cmdk.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
-</details>
-
-## 连接设备
-
-在常开主机运行服务，让 Mac 与 iPhone 连接同一个 HTTPS 地址。Mac 客户端支持悬停展开和桌面固定，iPhone 可从 Safari 添加到主屏幕。
-
-<a id="让-iphone-和-gpu-服务器访问"></a>
+## 进阶部署指南
 
 <details>
-<summary><b>远程 HTTPS / Tailscale 部署（供 iPhone 与多设备共享）</b></summary>
+<summary><b>1. 远程 HTTPS / Tailscale 部署（供 iPhone 与多设备共享）</b></summary>
+
+<br />
 
 在常开主机设置阅读密码（默认用户名 `hub`）与采集令牌，再用 Caddy / Nginx 或 Tailscale Serve 反代至 `127.0.0.1:3000`：
 
@@ -87,10 +290,10 @@ hub.example.com {
 
 </details>
 
-<a id="在-iphone-上安装-pwa"></a>
-
 <details>
-<summary><b>在 iPhone 上安装为独立全屏 App（Standalone PWA）</b></summary>
+<summary><b>2. 在 iPhone 上安装为独立全屏 App（Standalone PWA）</b></summary>
+
+<br />
 
 1. 在 iPhone Safari 打开你的 HTTPS 地址并登录（用户名 `hub` + 阅读密码）。
 2. 点击底部 **分享 → 添加到主屏幕**（确认开启「作为网页 App 打开」）。
@@ -99,7 +302,9 @@ hub.example.com {
 </details>
 
 <details>
-<summary><b>接入 GPU 训练服务器（支持 Slurm 与断网自动续传）</b></summary>
+<summary><b>3. 接入 GPU 训练服务器（支持 Slurm 与断网自动续传）</b></summary>
+
+<br />
 
 在 GPU 服务器检出本仓库，配置 `RESEARCH_HUB_URL` 与一致的 `RESEARCH_HUB_AGENT_TOKEN`：
 
@@ -111,19 +316,23 @@ python3 -m scripts.experiments.agent run --name baseline -- python3 -u train.py
 python3 -m scripts.experiments.agent monitor
 ```
 
-详见 [GPU 接入指南](scripts/experiments/README.md)。
+详见 [experiments/README.md](scripts/experiments/README.md)。
 
 </details>
 
 <details>
-<summary><b>macOS 原生客户端构建（刘海 HUD + 免费 Ad-hoc 签名）</b></summary>
+<summary><b>4. macOS 原生客户端构建（刘海 HUD + 免费 Ad-hoc 签名）</b></summary>
+
+<br />
 
 原生 **SwiftUI + AppKit + WKWebView** 实现，支持刘海悬浮横条、窗口置顶、跨桌面显示与登录自启，无需付费苹果开发者账号。详见 [Apple/README.md](Apple/README.md)。
 
 </details>
 
 <details>
-<summary><b>手动同步数据源 &amp; Linux systemd 常驻托管</b></summary>
+<summary><b>5. 手动同步数据源 &amp; Linux systemd 常驻托管</b></summary>
+
+<br />
 
 手动触发刷新（生成新精读需安装 Poppler `pdftotext` 并配置至少一个 AI 渠道）：
 
@@ -146,18 +355,25 @@ systemctl --user enable --now research-hub.service
 
 </details>
 
-<details>
-<summary><b>系统架构与设计</b></summary>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
 
-浏览器、Mac 客户端和 iPhone PWA 共用 Python 服务。SQLite 保存实验、对话和想法，JSON 快照保存新闻、截稿和论文选单。外观支持浅色、深色和跟随系统，可调整透明度。[设计说明](DESIGN.md)
+## 文档索引
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.jpg">
-  <img src="docs/architecture-light.jpg" alt="系统架构与设计" width="100%">
-</picture>
+| 类别 | 文档链接 |
+| --- | --- |
+| **设计与原生端** | [DESIGN.md（统一设计系统规范）](DESIGN.md) · [Apple/README.md（macOS 原生构建与接入）](Apple/README.md) |
+| **AI 助手与额度** | [docs/providers.md（多渠道 / 中转站 / CLI 账户）](docs/providers.md) · [docs/quota.md（额度监控与自动重置）](docs/quota.md) |
+| **实验与数据源** | [experiments/README.md（实验与 GPU 接入）](scripts/experiments/README.md) · [feeds/README.md（快讯与截稿来源）](scripts/feeds/README.md) |
+| **论文与文献库** | [papers/README.md（顶会筛选机制）](scripts/papers/README.md) · [papers/prompt.md（14 节精读提示词）](scripts/papers/prompt.md) · [docs/zotero-webdav.md（Zotero 同步）](docs/zotero-webdav.md) |
 
-</details>
+<br />
 
----
-
-由 [orbit-nomad](https://github.com/orbit-nomad) 维护。交互设计参考 Apple HIG、Linear、[Agent HUD](https://github.com/jazzenchen/agent-hud-open) 和 [Orca](https://github.com/stablyai/orca)。
+<div align="center">
+  <sub>Crafted for deep research focus · Built by <a href="https://github.com/orbit-nomad">orbit-nomad</a> · Inspired by Apple HIG, Linear, <a href="https://github.com/jazzenchen/agent-hud-open">Agent HUD</a> &amp; <a href="https://github.com/stablyai/orca">Orca</a></sub>
+</div>
