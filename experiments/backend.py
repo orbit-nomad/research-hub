@@ -109,7 +109,11 @@ def ingest(conn, data):
         raise Invalid("Run metadata conflict")
     cursor = row["seq"]
     status = row["status"]
-    log_added = False
+    updated = row["updated"]
+    progress = row["progress"]
+    finished = row["finished"]
+    exit_code = row["exit_code"]
+    logs = []
     for event in events:
         if not isinstance(event, dict) or type(event.get("seq")) is not int:
             raise Invalid("Invalid event sequence")
@@ -122,23 +126,27 @@ def ingest(conn, data):
         at = timestamp(event.get("at"))
         value = event.get("value")
         if kind == "log" and isinstance(value, str) and len(value) <= 4000:
-            conn.execute("INSERT INTO logs VALUES(?,?,?)", (rid, seq, value))
-            log_added = True
+            logs.append((rid, seq, value))
         elif kind == "progress":
             progress = number(value, 0, 100, "progress")
-            conn.execute("UPDATE runs SET progress=? WHERE id=?", (progress, rid))
         elif kind == "heartbeat" and isinstance(value, dict):
             save_host(conn, host, at, value)
         elif kind == "exit" and type(value) is int and -255 <= value <= 255:
             status = "succeeded" if value == 0 else "interrupted" if value < 0 else "failed"
-            conn.execute("UPDATE runs SET finished=?,status=?,exit_code=? WHERE id=?",
-                         (at, status, value, rid))
+            finished = at
+            exit_code = value
         elif kind != "start" or seq != 1:
             raise Invalid("Invalid event")
         cursor = seq
-        conn.execute("UPDATE runs SET updated=max(updated,?),seq=? WHERE id=?", (at, cursor, rid))
+        updated = max(updated, at)
+    if cursor == row["seq"]:
+        return {"ack": cursor}
+    conn.execute("""UPDATE runs SET updated=?, seq=?, progress=?, finished=?, status=?, exit_code=?
+                    WHERE id=?""", (updated, cursor, progress, finished, status, exit_code, rid))
+    if logs:
+        conn.executemany("INSERT INTO logs VALUES(?,?,?)", logs)
     # Only batches that grow the log can push it past the retention limit.
-    if log_added:
+    if logs and cursor > MAX_LINES:
         conn.execute("""
             DELETE FROM logs WHERE run_id = ? AND seq < (
                 SELECT seq FROM logs WHERE run_id = ? ORDER BY seq DESC LIMIT 1 OFFSET ?

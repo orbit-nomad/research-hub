@@ -71,6 +71,40 @@ class BackendPollingTest(unittest.TestCase):
                 self.assertEqual(set(), keys)
         self.assertEqual('fixture-token', hub_settings.provider_account('openai')['secret'])
 
+    def test_mixed_experiment_batch_commits_once_and_rolls_back_on_error(self):
+        started = time.time() - 60
+        run = {'id': str(uuid4()), 'name': 'Training', 'host': 'GpuHost', 'started': started}
+
+        def event(seq, kind, value, seconds):
+            return {'seq': seq, 'kind': kind, 'value': value, 'at': started + seconds}
+
+        batch = [event(1, 'start', None, 0), event(2, 'log', 'epoch 1', 5),
+                 event(3, 'progress', 40, 4), event(4, 'progress', 50, 3)]
+        with closing(backend.database()) as db:
+            statements = []
+            db.set_trace_callback(statements.append)
+            with db:
+                self.assertEqual({'ack': 4}, backend.ingest(db, dict(run, events=batch)))
+            self.assertEqual(1, sum(sql.startswith('UPDATE runs') for sql in statements))
+            # A later invalid event also rolls back the host update from this batch.
+            invalid = [event(5, 'heartbeat', {'gpus': []}, 6), event(6, 'log', 'failed batch', 7),
+                       event(8, 'exit', 0, 8)]
+            with self.assertRaises(backend.Invalid), db:
+                backend.ingest(db, dict(run, events=invalid))
+            self.assertEqual(0, db.execute('SELECT count(*) FROM hosts').fetchone()[0])
+            finish = [batch[-1], event(5, 'log', 'epoch 2', 2), event(6, 'exit', 0, 1)]
+            with db:
+                self.assertEqual({'ack': 6}, backend.ingest(db, dict(run, events=finish)))
+            statements.clear()
+            with db:
+                self.assertEqual({'ack': 6}, backend.ingest(db, dict(run, events=finish)))
+            self.assertFalse(any(sql.startswith('UPDATE runs') for sql in statements))
+            row = db.execute('SELECT updated, finished, progress, status, exit_code FROM runs').fetchone()
+            self.assertEqual((started + 5, started + 1, 50, 'succeeded', 0), tuple(row))
+            self.assertEqual(['epoch 1', 'epoch 2'], [
+                row['text'] for row in db.execute('SELECT text FROM logs ORDER BY seq')
+            ])
+
     def test_log_retention_skips_heartbeats_and_replays(self):
         started = time.time()
         run = {'id': str(uuid4()), 'name': 'Training', 'host': 'GpuHost', 'started': started}
