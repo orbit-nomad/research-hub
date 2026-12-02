@@ -228,18 +228,20 @@
     const p = document.createElement('p');
     p.textContent = [entry.scope, labels[entry.status]].filter(Boolean).join(' · ');
     root.append(p);
+    const showRemaining = window.HubPreferences.get().quota_display === 'remaining';
     (entry.windows || []).forEach((w) => {
+      const percent = Number.isFinite(w.used_percent) ? (showRemaining ? 100 - w.used_percent : w.used_percent) : null;
       const row = document.createElement('div'); row.className = 'ai-window';
       const heading = document.createElement('strong'); heading.textContent = names[w.name] || w.name;
       row.append(heading);
-      if (Number.isFinite(w.used_percent)) {
+      if (percent !== null) {
         const bar = document.createElement('progress');
-        bar.max = 100; bar.value = w.used_percent;
-        bar.setAttribute('aria-label','已使用百分比'); row.append(bar);
+        bar.max = 100; bar.value = percent;
+        bar.setAttribute('aria-label',showRemaining ? '剩余百分比' : '已使用百分比'); row.append(bar);
       }
       const data = document.createElement('small');
       data.textContent = [
-        Number.isFinite(w.used_percent) ? '已用 ' + Number(w.used_percent.toFixed(1)) + '%' : '',
+        percent !== null ? (showRemaining ? '剩余 ' : '已用 ') + Number(percent.toFixed(1)) + '%' : '',
         w.remaining != null ? '剩余 ' + w.remaining + (w.limit != null ? ' / ' + w.limit : '') : '',
         '重置 ' + dateText(w.reset_at), '观测 ' + dateText(w.observed_at)
       ].filter(Boolean).join(' · ');

@@ -42,7 +42,7 @@ class PaperProviderTest(unittest.TestCase):
         output = {"summary": self.paper["summary"], "summaryProvider": "anthropic",
                   "summaryModel": "configured-test-model", "summarySources": []}
 
-        def discover(today, cache, previous):
+        def discover(today, cache, previous, limit):
             summary = previous.get("research-paper", {}).get("summary", "")
             return [dict(self.paper, id="research-paper", summary=summary,
                          summaryStatus="ready" if summary else "pending")], []

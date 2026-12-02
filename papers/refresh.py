@@ -25,6 +25,7 @@ if not __package__:
 import ai_providers
 from hub_settings import paper_provider
 from ideas import sync_papers
+from workbench_settings import paper_count
 from papers import extra_venues
 from papers.programs import aaai_awards, aaai_orals, acl
 
@@ -140,7 +141,7 @@ def submitted(arxiv_id):
     return str(dt.date.fromisoformat(match[1].replace("/", "-")))
 
 
-def discover(today, cache, previous):
+def discover(today, cache, previous, limit):
     radar = json.loads(get(RADAR))
     candidates = {}
     for paper in radar["items"]:
@@ -180,7 +181,7 @@ def discover(today, cache, previous):
     items = []
     # Modern arXiv serials increase with submission order within each YYMM.
     ordered = sorted(eligible, key=lambda s: tuple(map(int, s.split("."))), reverse=True)
-    for arxiv_id in ordered[:5]:
+    for arxiv_id in ordered[:limit]:
         paper = eligible[arxiv_id]
         old = previous.get(arxiv_id, {})
         paper["date"] = old.get("date") or submitted(arxiv_id)
@@ -239,18 +240,20 @@ SUMMARY_KEYS = ("summary", "summaryProvider", "summaryModel", "summarySources")
 def run(data, discover_only):
     clock = dt.datetime.now(TZ)
     target = data / "papers.json"
-    previous = read_json(target, {}) or read_json(HERE / "seed.json", {"items": []})
-    by_id = {p["id"]: p for p in previous["items"]}
+    seed = read_json(HERE / "seed.json", {"items": []})
+    previous = read_json(target, {}) or seed
+    by_id = {p["id"]: p for p in [*seed["items"], *previous["items"]]}
+    limit = paper_count()
     cache = data / ".paper-cache"
     try:
-        items, warnings = discover(clock.date(), cache, by_id)
+        items, warnings = discover(clock.date(), cache, by_id, limit)
     except Exception as exc:
         previous.update(status="error", message=f"本轮未完成，保留上次选单。{exc}",
                         checkedAt=clock.isoformat())
         write_json(target, previous)
         return 1
-    if len(items) < 5:
-        warnings.append(f"当前官方资料仅核验 {len(items)} 篇")
+    if len(items) < limit:
+        warnings.append(f"当前官方资料仅核验 {len(items)} 篇，设定为 {limit} 篇")
     def publish():
         missing = sum(p["summaryStatus"] != "ready" for p in items)
         messages = warnings + ([f"{missing} 篇精读待生成或重试"] if missing else [])

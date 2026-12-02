@@ -1,6 +1,7 @@
 'use strict';
 
 const icons = {
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/>',
   pin: '<path d="m9 3 10 3-2 2-.8 5.5 1.6 2.5-4.7-1.4-3 6.8 1-7.4L6 12.5l2.6-1.4 2.3-5L9 3Z"/>',
   minimize: '<path d="M5 12h14"/>',
   ideas:
@@ -69,7 +70,8 @@ const pages = {
   deadlines: ['截稿', '会议截稿'],
   papers: ['论文', '论文雷达'],
   news: ['快讯', '科技快讯'],
-  ideas: ['灵感', 'Idea Bank']
+  ideas: ['灵感', 'Idea Bank'],
+  settings: ['设置', '工作台设置']
 };
 const titles = {
   experiments: '实验监控',
@@ -412,7 +414,7 @@ function paperPanel(full = false) {
     content += emptyRow(
       'layers',
       feed.status === 'error' ? '论文来源同步失败' : '暂无已核验的入选论文',
-      feed.message || '每日核对会议展示等级，收录最多五篇。'
+      feed.message || '每日核对会议展示等级，按设置的篇数收录。'
     );
   }
   content +=
@@ -467,6 +469,21 @@ function newsPanel(full = false) {
   return panel('news', filtered.length + ' 条', content);
 }
 function paint(force = false) {
+  const panelsNode = el('panels');
+  if (page === 'settings') {
+    if (panelsNode.dataset.settings !== 'open') {
+      panelsNode.dataset.settings = 'open';
+      panelsNode.className = 'focused';
+      window.HubPreferences.mount(panelsNode);
+    }
+    return;
+  }
+  if (panelsNode.dataset.settings) {
+    delete panelsNode.dataset.settings;
+    window.HubPreferences.clearPreview();
+    panelsNode.replaceChildren();
+    force = true;
+  }
   if (!state) return;
   const signature = JSON.stringify([
     state.experiments,
@@ -536,6 +553,7 @@ async function sync() {
       throw new Error('数据格式异常');
     dashboardTag = res.headers.get('ETag');
     state = data;
+    window.HubPreferences.apply(data.preferences);
     state.sources = state.sources || {};
     connection(true, '同步于 ' + localClock(data.updated_at || new Date()));
     el('notice').hidden = true;
@@ -548,7 +566,7 @@ async function sync() {
       '）。' +
       (state ? '当前显示上次收到的数据。' : '请检查网络及服务地址。');
     el('notice').hidden = false;
-    if (!state) el('panels').innerHTML = '';
+    if (!state && page !== 'settings') el('panels').innerHTML = '';
   } finally {
     clearTimeout(timeout);
     fetching = false;
@@ -633,7 +651,7 @@ function showSource(id) {
     openDetail(
       '论文雷达',
       '每日筛选与来源',
-      '<p>按 arXiv 首发日期，从 Embodied AI Radar 收录、且会议官网已核验展示等级的研究中选最近五篇。当前覆盖近三个年份的七个 CCF A 类人工智能会议及 ACM MM 2025、2026 官方奖项，要求 Spotlight、Highlight、Oral 或论文奖。</p>' +
+      '<p>按 arXiv 首发日期，从 Embodied AI Radar 收录、且会议官网已核验展示等级的研究中按设置的每日篇数入选。当前覆盖近三个年份的七个 CCF A 类人工智能会议及 ACM MM 2025、2026 官方奖项，要求 Spotlight、Highlight、Oral 或论文奖。</p>' +
         metrics([
           ['筛选日期', f.date],
           ['上次检查', f.updatedAt ? fullTime(f.updatedAt) : '等待同步'],
@@ -795,7 +813,8 @@ async function showPaper(id) {
       '">' +
       icon('spark') +
       '问 AI 助手</button>' +
-      '</div>' +
+      '<button type="button" class="chip" data-action="save-zotero" data-id="' + esc(p.id) + '">存入 Zotero</button>' +
+      '</div><p class="settings-feedback" role="status"></p>' +
       provenance +
       '<article class="reader" id="paper-reader"></article>'
   );
@@ -831,6 +850,9 @@ document.addEventListener('click', async (ev) => {
   switch (action) {
     case 'page':
       location.hash = id;
+      break;
+    case 'save-zotero':
+      await window.HubPreferences.savePaper(target);
       break;
     case 'ask-paper':
       window.dispatchEvent(
@@ -912,6 +934,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('online', tick);
 renderHeader();
+paint();
 sync();
 setInterval(() => {
   if (!document.hidden) {

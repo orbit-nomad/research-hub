@@ -14,6 +14,7 @@ from urllib.parse import urlsplit, unquote
 from experiments.backend import dispatch, snapshot
 from updates import start_updates
 import assistant_api
+import workbench_settings
 from ideas import sync_papers, list_ideas, handle_save
 
 ROOT = Path(__file__).resolve().parent
@@ -47,6 +48,7 @@ def dashboard():
     directory = os.environ['RESEARCH_HUB_DATA_DIR']
     sync_papers(directory, papers.get('items', []))
     return {
+        'preferences': workbench_settings.preferences(),
         'ideas': list_ideas(directory),
         'experiments': runs['runs'], 'gpus': runs['hosts'],
         'news': news.get('items', []), 'deadlines': deadlines.get('items', []),
@@ -122,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             body = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
             self.send_bytes(body, 'application/json; charset=utf-8', etag)
+        elif path == '/api/settings':
+            workbench_settings.handle(self, path, lambda: [])
         elif path.startswith('/api/ai/'):
             assistant_api.handle(self, lambda: read_feed('papers').get('items', []))
         elif path.startswith('/api/'):
@@ -136,7 +140,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path.startswith('/api/ai/') or path == '/api/ideas/save':
+        if path in ('/api/settings', '/api/settings/zotero', '/api/papers/zotero'):
+            if self.authenticated():
+                workbench_settings.handle(self, path, lambda: read_feed('papers').get('items', []))
+        elif path.startswith('/api/ai/') or path == '/api/ideas/save':
             if not self.authenticated():
                 return
             if path == '/api/ideas/save':
