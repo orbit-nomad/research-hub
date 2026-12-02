@@ -165,7 +165,7 @@ private struct HUDGlass: ViewModifier {
                 content.glassEffect(.regular, in: shape)
             } else {
                 content
-                    .background(NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover, cornerRadius: radius))
+                    .background(NativeGlassBackdrop(material: .menu, cornerRadius: radius))
                     .clipShape(shape)
                     .overlay(
                         shape.strokeBorder(
@@ -183,7 +183,7 @@ private struct HUDGlass: ViewModifier {
             }
             #else
             content
-                .background(NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover, cornerRadius: radius))
+                .background(NativeGlassBackdrop(material: .menu, cornerRadius: radius))
                 .clipShape(shape)
                 .overlay(
                     shape.strokeBorder(

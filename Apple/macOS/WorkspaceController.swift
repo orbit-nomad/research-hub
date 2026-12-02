@@ -147,10 +147,10 @@ private struct WorkspaceView: View {
                 if #available(macOS 26.0, *) {
                     Color.clear.glassEffect(.regular)
                 } else {
-                    NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover)
+                    NativeGlassBackdrop(material: .menu)
                 }
                 #else
-                NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover)
+                NativeGlassBackdrop(material: .menu)
                 #endif
             }
         }
