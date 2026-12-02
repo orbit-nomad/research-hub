@@ -26,20 +26,23 @@ def _database(data_dir):
             venue TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
             version INTEGER NOT NULL DEFAULT 1
         )''')
+        db.execute('CREATE INDEX IF NOT EXISTS ideas_recent ON ideas(updated_at DESC, id)')
         yield db
 
 
 def sync_papers(data_dir, paper_items):
     """Capture one immutable source excerpt per paper on first successful import."""
     with _database(data_dir) as db:
-        existing = {row[0] for row in db.execute('SELECT id FROM ideas')}
         for paper in paper_items:
+            if not isinstance(paper, dict) or paper.get('summaryStatus', 'ready') != 'ready':
+                continue
             paper_id = paper.get('id')
-            if not paper_id or paper_id in existing or not paper.get('summary'):
+            summary = paper.get('summary')
+            if not paper_id or not isinstance(paper_id, (str, int)) or not isinstance(summary, str):
                 continue
-            if paper.get('summaryStatus', 'ready') != 'ready':
+            if db.execute('SELECT 1 FROM ideas WHERE id = ?', (str(paper_id),)).fetchone():
                 continue
-            section = SECTION.search(paper['summary'])
+            section = SECTION.search(summary)
             if not section or not section.group(1).strip():
                 continue
             body = section.group(1).strip()
@@ -50,7 +53,6 @@ def sync_papers(data_dir, paper_items):
                         ON CONFLICT(id) DO NOTHING''',
                        (str(paper_id), title, body, title, paper.get('url') or '',
                         body, paper.get('venue') or '', now, now))
-            existing.add(paper_id)
 
 
 def list_ideas(data_dir):
