@@ -2,6 +2,7 @@
 import argparse
 import base64
 from datetime import datetime, timezone
+import gzip
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,6 +10,7 @@ import json
 import mimetypes
 import os
 from pathlib import Path
+import threading
 from urllib.parse import urlsplit, unquote
 
 from experiments.backend import dispatch, snapshot
@@ -23,32 +25,89 @@ ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
 mimetypes.add_type('application/manifest+json', '.webmanifest')
 
+_CACHE_LOCK = threading.Lock()
+_FEED_CACHE = {}
+_STATIC_CACHE = {}
+_LAST_PAPERS_SYNC = None
+_COMPRESSIBLE = (
+    'application/json',
+    'application/javascript',
+    'application/manifest+json',
+    'image/svg+xml',
+    'text/',
+)
+
+
+def _feed_path(name):
+    path = Path(os.environ['RESEARCH_HUB_DATA_DIR']) / f'{name}.json'
+    if path.exists():
+        return path, False
+    seed = ROOT / 'papers' / 'seed.json' if name == 'papers' else ROOT / 'feeds' / 'seed' / f'{name}.json'
+    return seed, True
+
 
 def read_feed(name):
-    path = Path(os.environ['RESEARCH_HUB_DATA_DIR']) / f'{name}.json'
-    seeded = not path.exists()
-    if seeded:
-        path = ROOT / 'papers' / 'seed.json' if name == 'papers' else ROOT / 'feeds' / 'seed' / f'{name}.json'
+    path, seeded = _feed_path(name)
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return {'items': [], 'status': 'pending', 'message': '等待首次同步'}
+    except OSError:
+        return {'items': [], 'status': 'error', 'message': '暂时无法读取同步结果'}
+    cache_key = (str(path), st.st_mtime_ns, st.st_size, seeded)
+    with _CACHE_LOCK:
+        cached = _FEED_CACHE.get(name)
+        if cached and cached[0] == cache_key:
+            return cached[1]
     try:
         document = json.loads(path.read_text(encoding='utf-8'))
         if isinstance(document, list):
-            return {'items': document}
-        if not isinstance(document, dict):
+            parsed = {'items': document}
+        elif isinstance(document, dict):
+            parsed = dict(document)
+            if seeded:
+                parsed['snapshot'] = True
+        else:
             raise ValueError('invalid document')
-        if seeded:
-            document['snapshot'] = True
-        return document
-    except FileNotFoundError:
-        return {'items': [], 'status': 'pending', 'message': '等待首次同步'}
     except (ValueError, OSError):
         return {'items': [], 'status': 'error', 'message': '暂时无法读取同步结果'}
+    with _CACHE_LOCK:
+        _FEED_CACHE[name] = (cache_key, parsed)
+    return parsed
+
+
+def _static_asset(candidate):
+    st = candidate.stat()
+    key = (str(candidate), st.st_mtime_ns, st.st_size)
+    with _CACHE_LOCK:
+        cached = _STATIC_CACHE.get(str(candidate))
+        if cached and cached[0] == key:
+            return cached[1]
+    raw = candidate.read_bytes()
+    mime = mimetypes.guess_type(candidate.name)[0] or 'application/octet-stream'
+    etag = f'W/"{st.st_mtime_ns:x}-{st.st_size:x}"'
+    gz = gzip.compress(raw, compresslevel=5) if len(raw) >= 1024 and mime.startswith(_COMPRESSIBLE) else None
+    entry = (raw, gz, mime, etag)
+    if len(raw) <= 2_000_000:
+        with _CACHE_LOCK:
+            _STATIC_CACHE[str(candidate)] = (key, entry)
+    return entry
 
 
 def dashboard():
+    global _LAST_PAPERS_SYNC
     runs = snapshot()
     news, deadlines, papers = map(read_feed, ('news', 'deadlines', 'papers'))
     directory = os.environ['RESEARCH_HUB_DATA_DIR']
-    sync_papers(directory, papers.get('items', []))
+    papers_path, _ = _feed_path('papers')
+    try:
+        pst = papers_path.stat()
+        sync_key = (directory, str(papers_path), pst.st_mtime_ns, pst.st_size)
+    except OSError:
+        sync_key = None
+    if sync_key != _LAST_PAPERS_SYNC:
+        sync_papers(directory, papers.get('items', []))
+        _LAST_PAPERS_SYNC = sync_key
     return {
         'preferences': workbench_settings.preferences(),
         'ideas': list_ideas(directory),
@@ -66,29 +125,54 @@ def dashboard():
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _wants_gzip(self):
+        return 'gzip' in (self.headers.get('Accept-Encoding') or '').lower()
+
     def end_headers(self):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Cache-Control', 'private, no-store')
+        if not getattr(self, '_custom_cache_control', False):
+            self.send_header('Cache-Control', 'private, no-store')
         super().end_headers()
 
-    def send_bytes(self, data, mime, etag=None):
+    def send_bytes(self, data, mime, etag=None, *, precompressed=None, cache_control=None):
+        self._custom_cache_control = bool(cache_control)
+        use_gzip = False
+        body = data
+        if self._wants_gzip() and mime.startswith(_COMPRESSIBLE):
+            if precompressed is not None:
+                body = precompressed
+                use_gzip = True
+            elif len(data) >= 1024:
+                body = gzip.compress(data, compresslevel=5)
+                use_gzip = True
         self.send_response(200)
+        if cache_control:
+            self.send_header('Cache-Control', cache_control)
         if etag:
             self.send_header('ETag', etag)
+        if mime.startswith(_COMPRESSIBLE):
+            self.send_header('Vary', 'Accept-Encoding')
+        if use_gzip:
+            self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Type', mime)
-        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         if self.command != 'HEAD':
-            self.wfile.write(data)
+            self.wfile.write(body)
 
     def json_response(self, result, status=200):
-        data = json.dumps(result, ensure_ascii=False).encode()
+        data = json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode()
+        use_gzip = self._wants_gzip() and len(data) >= 1024
+        body = gzip.compress(data, compresslevel=5) if use_gzip else data
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Vary', 'Accept-Encoding')
+        if use_gzip:
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Content-Length', str(len(body)))
         self.end_headers()
-        self.wfile.write(data)
+        self.wfile.write(body)
 
     def authenticated(self):
         password = os.environ.get('RESEARCH_HUB_PASSWORD')
@@ -150,7 +234,15 @@ class Handler(BaseHTTPRequestHandler):
             if not candidate.is_relative_to(WEB) or not candidate.is_file():
                 self.send_error(404)
                 return
-            self.send_bytes(candidate.read_bytes(), mimetypes.guess_type(candidate.name)[0] or 'application/octet-stream')
+            raw, gz, mime, etag = _static_asset(candidate)
+            if self.headers.get('If-None-Match') == etag:
+                self._custom_cache_control = True
+                self.send_response(304)
+                self.send_header('Cache-Control', 'private, no-cache')
+                self.send_header('ETag', etag)
+                self.end_headers()
+                return
+            self.send_bytes(raw, mime, etag, precompressed=gz, cache_control='private, no-cache')
 
     def do_POST(self):
         path = urlsplit(self.path).path

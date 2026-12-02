@@ -139,8 +139,22 @@ document.querySelectorAll('[data-icon]').forEach((node) => {
 });
 
 const mobileTabs = ['overview', 'experiments', 'papers', 'deadlines', 'news'];
+let lastHeaderPage = '';
+let lastHeaderDate = '';
 
 function renderHeader() {
+  const dateStr = formatDate(new Date(), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  });
+  if (dateStr !== lastHeaderDate) {
+    lastHeaderDate = dateStr;
+    el('local-date').textContent = dateStr;
+  }
+  if (page === lastHeaderPage) return;
+  lastHeaderPage = page;
   el('navigation').innerHTML = Object.entries(pages)
     .map(
       ([key, [label]]) =>
@@ -178,12 +192,6 @@ function renderHeader() {
   el('crumb').textContent = pages[page][0];
   el('page-title').textContent = pages[page][1];
   document.title = pages[page][1] + ' · Research Hub';
-  el('local-date').textContent = formatDate(new Date(), {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long'
-  });
 }
 function connection(ok, text) {
   // This compact view stays useful while the full workbench is closed.
@@ -859,6 +867,7 @@ async function sync() {
     connection(true, '同步于 ' + localClock(data.updated_at || new Date()));
     el('notice').hidden = true;
     paint();
+    schedulePoll();
   } catch (err) {
     connection(false, '连接中断');
     el('notice').textContent =
@@ -1698,16 +1707,19 @@ sync();
 let pollTimer;
 let pollSeconds;
 function schedulePoll() {
-  const seconds = window.HubPreferences.get().refresh_seconds;
-  if (seconds === pollSeconds) return;
-  pollSeconds = seconds;
+  const base = window.HubPreferences.get().refresh_seconds;
+  const hasRunning = Boolean(state?.experiments?.some((r) => r.status === 'running'));
+  // Fast live telemetry when experiments are running; relaxed battery-friendly cadence when idle.
+  const effective = hasRunning ? base : Math.max(base, 15);
+  if (effective === pollSeconds) return;
+  pollSeconds = effective;
   clearInterval(pollTimer);
   pollTimer = setInterval(() => {
     if (!document.hidden) {
       sync();
       updateLogs();
     }
-  }, seconds * 1000);
+  }, effective * 1000);
 }
 window.addEventListener('researchhub:preferences', schedulePoll);
 schedulePoll();
