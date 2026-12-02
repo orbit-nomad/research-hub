@@ -111,34 +111,37 @@
           </div>
         </div>
       </header>
-      <main id="workspace" tabindex="-1">
-        <div class="page-heading">
-          <div class="page-heading-title">
-            <div class="location">
-              <span class="workspace-symbol" aria-hidden="true">⌘</span> 个人空间 <span class="slash">/</span>
-              <span id="crumb">总览</span>
+      <div class="workbench-split" id="workbench-split">
+        <main id="workspace" tabindex="-1">
+          <div class="page-heading">
+            <div class="page-heading-title">
+              <div class="location">
+                <span class="workspace-symbol" aria-hidden="true">⌘</span> 个人空间 <span class="slash">/</span>
+                <span id="crumb">总览</span>
+              </div>
+              <div class="title-row">
+                <h1 id="page-title">科研工作台</h1>
+                <p class="local-date" id="local-date"></p>
+              </div>
             </div>
-            <div class="title-row">
-              <h1 id="page-title">科研工作台</h1>
-              <p class="local-date" id="local-date"></p>
-            </div>
-          </div>
-          <div class="sync-control">
-            <span id="connection" role="status" class="sync-text"
-              ><i class="dot"></i><span>正在连接</span></span
-            ><button type="button" class="refresh" id="refresh"><span data-icon="refresh"></span><span>刷新</span></button>
-          </div>
-        </div>
-        <div id="notice" role="alert" hidden></div>
-        <div id="workspace-frame">
-          <div id="page-surface" tabindex="0" role="region" aria-labelledby="page-title">
-            <div id="panels" class="overview" aria-live="off">
-              <section class="panel loading">正在读取工作台…</section>
+            <div class="sync-control">
+              <span id="connection" role="status" class="sync-text"
+                ><i class="dot"></i><span>正在连接</span></span
+              ><button type="button" class="refresh" id="refresh"><span data-icon="refresh"></span><span>刷新</span></button>
             </div>
           </div>
-          <nav class="page-dots" id="page-dots" aria-label="工作区分页"></nav>
-        </div>
-      </main>
+          <div id="notice" role="alert" hidden></div>
+          <div id="workspace-frame">
+            <div id="page-surface" tabindex="0" role="region" aria-labelledby="page-title">
+              <div id="panels" class="overview" aria-live="off">
+                <section class="panel loading">正在读取工作台…</section>
+              </div>
+            </div>
+            <nav class="page-dots" id="page-dots" aria-label="工作区分页"></nav>
+          </div>
+        </main>
+        <aside id="ai-sidebar" class="ai-drawer" aria-labelledby="ai-title" hidden></aside>
+      </div>
     </div>
     <nav class="mobile-tabbar" id="mobile-tabbar" aria-label="移动端主导航"></nav>
     <dialog id="detail" aria-labelledby="detail-title">

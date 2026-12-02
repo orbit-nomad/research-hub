@@ -54,6 +54,8 @@ final class WorkspaceController: NSObject, NSWindowDelegate {
         panel.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
         panel.minSize = CGSize(width: 560, height: 420)
@@ -130,6 +132,6 @@ private struct WorkspaceView: View {
                 HubConnectionView(store: store)
             }
         }
-        .background(.regularMaterial)
+        .background(.ultraThinMaterial)
     }
 }

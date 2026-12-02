@@ -88,20 +88,25 @@
           <p class="muted">在 iPhone Safari 打开链接，登录后添加到主屏幕。iPhone 端继续使用已有的工作台身份验证。</p>
         </section>
         <section class="panel settings-card account-settings" id="hub-accounts">
-          <h2>AI 提供商账户</h2>
+          <h2>AI 提供商账户（支持中转站与官方账号登录）</h2>
           <label>提供商<select id="hub-ai-provider"></select></label>
           <div class="account-status muted" id="hub-ai-current"></div>
-          <p>在科研助手的「多模型协作」中，可为分析、评审和综合分别选服务。</p>
+          <p class="muted">API 渠道支持官方直连与第三方中转站（填写中转 Base URL 与模型名即可）；CLI 渠道直接使用服务器上的官方账号登录，无需 API Key。</p>
           <div id="hub-ai-cli" hidden></div>
           <form id="hub-ai-profiles">
             <label>可用账户<select id="hub-ai-account"></select></label>
-            <div class="settings-actions"><button class="chip" type="submit">设为当前账户</button>
+            <div class="settings-actions"><button class="chip is-primary" type="submit">设为当前账户</button>
               <button class="chip" id="hub-ai-remove" type="button">移除所选账户</button></div>
           </form>
           <form id="hub-ai-add">
-            <label>账户名称<input id="hub-ai-label" maxlength="60" required placeholder="如 个人或实验室"></label>
-            <label>API Key<input id="hub-ai-key" type="password" maxlength="4096" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
-            <button class="chip" type="submit">添加账户</button>
+            <div class="account-add-grid">
+              <label>账户名称<input id="hub-ai-label" maxlength="60" required placeholder="如 官方账号 / OneAPI 中转"></label>
+              <label>API Key<input id="hub-ai-key" type="password" maxlength="4096" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+              <label id="hub-ai-base-wrap">中转 / 自定义 Base URL<input id="hub-ai-base-url" type="url" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="留空走官方直连，如 https://relay.example.com/v1"></label>
+              <label id="hub-ai-model-wrap">模型名称<input id="hub-ai-model" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="留空使用默认模型，如 gpt-4o / claude-sonnet-4-6"></label>
+            </div>
+            <label class="settings-check"><input type="checkbox" id="hub-ai-activate-now" checked> 添加后立即设为当前账户</label>
+            <button class="chip is-primary" type="submit">添加账户</button>
           </form>
           <p class="settings-feedback" id="hub-ai-status" role="status"></p>
         </section>
@@ -121,6 +126,17 @@
     const accountForm = get('hub-ai-profiles'), addForm = get('hub-ai-add');
     const remove = get('hub-ai-remove'), accountStatus = get('hub-ai-status');
     const commands = {'codex-cli':'codex login','claude-cli':'claude auth login','gemini-cli':'gemini'};
+    function hostOf(raw) {
+      if (!raw) return '';
+      try { return new URL(raw).host; } catch { return raw; }
+    }
+    function accountOptionText(a) {
+      const parts = [a.label];
+      if (a.base_url) parts.push('中转 ' + hostOf(a.base_url));
+      else parts.push('官方直连');
+      if (a.model) parts.push(a.model);
+      return parts.join(' · ');
+    }
     function displayAccounts(rows, keepSelection = false) {
       const prior = provider.value;
       providerRows = rows;
@@ -130,18 +146,34 @@
       if (!selected) return;
       const currentId = selected.account_id || '';
       const priorAccount = keepSelection ? account.value : currentId;
-      account.replaceChildren(new Option('服务器默认账户', ''), ...selected.accounts.map(a => new Option(a.label, a.id)));
+      account.replaceChildren(new Option('服务器默认账户', ''), ...selected.accounts.map(a => new Option(accountOptionText(a), a.id)));
       account.value = Array.from(account.options).some(option => option.value === priorAccount) ? priorAccount : currentId;
       accountForm.hidden = addForm.hidden = !selected.managed;
       remove.disabled = !account.value;
+      const baseWrap = get('hub-ai-base-wrap');
+      const baseInput = get('hub-ai-base-url');
+      const modelInput = get('hub-ai-model');
+      const isRelaySupported = Boolean(selected.supports_relay);
+      const isCompatible = selected.id === 'compatible';
+      baseWrap.hidden = !isRelaySupported;
+      baseInput.required = isCompatible;
+      modelInput.required = isCompatible;
+      baseInput.placeholder = isCompatible
+        ? '必填，如 https://relay.example.com/v1'
+        : '选填：留空走官方直连，填中转地址则走中转站';
+      modelInput.placeholder = isCompatible
+        ? '必填，如 gpt-4o / claude-sonnet-4-6 / deepseek-chat'
+        : '选填：留空默认 ' + (selected.model || 'default');
+      const routeInfo = selected.base_url ? ' · 中转 ' + hostOf(selected.base_url) : (selected.managed ? ' · 官方直连' : '');
+      const modelInfo = selected.model && selected.model !== 'default' ? ' · ' + selected.model : '';
       get('hub-ai-current').textContent = selected.managed
-        ? '当前账户 · ' + (selected.account_label || '服务器默认账户') + (selected.configured ? '' : (selected.runtime_ready === false ? '（待安装 Harness SDK）' : '（待配置）'))
-        : (selected.configured ? '已检测到官方 CLI' : '尚未检测到官方 CLI');
+        ? '当前账户 · ' + (selected.account_label || '服务器默认账户') + routeInfo + modelInfo + (selected.configured ? '' : (selected.runtime_ready === false ? '（待安装 Harness SDK）' : '（待配置）'))
+        : '官方账号登录（CLI）· ' + (selected.configured ? '已检测到官方 CLI，可直接使用已登录账号' : '尚未检测到官方 CLI');
       const help = get('hub-ai-cli');
       help.hidden = selected.managed;
       help.replaceChildren();
       if (!selected.managed) {
-        help.append(document.createTextNode('在工作台服务器的同一系统账户下登录。'));
+        help.append(document.createTextNode('在运行工作台服务的同一系统账户下执行官方账号登录（使用订阅账号额度，无需 API Key）：'));
         const code = document.createElement('code');
         code.textContent = commands[selected.id] || '';
         help.append(code);
@@ -151,18 +183,32 @@
     account.addEventListener('change', () => { remove.disabled = !account.value; });
     async function accountAction(action) {
       const fields = {provider:provider.value, action, id:account.value};
+      const activateNow = action === 'add' && get('hub-ai-activate-now')?.checked;
       if (action === 'add') {
         fields.label = get('hub-ai-label').value;
         fields.key = get('hub-ai-key').value;
+        fields.base_url = get('hub-ai-base-url').value;
+        fields.model = get('hub-ai-model').value;
       }
       const buttons = Array.from(get('hub-accounts').querySelectorAll('button'));
       buttons.forEach(b => { b.disabled = true; });
       try {
-        const result = await request('/api/settings/accounts', fields);
+        let result = await request('/api/settings/accounts', fields);
+        if (activateNow && result.account_id) {
+          result = await request('/api/settings/accounts', {provider: provider.value, action: 'activate', id: result.account_id});
+        }
         get('hub-ai-key').value = '';
-        if (action === 'add') get('hub-ai-label').value = '';
+        if (action === 'add') {
+          get('hub-ai-label').value = '';
+          get('hub-ai-base-url').value = '';
+          get('hub-ai-model').value = '';
+        }
         displayAccounts(result.providers);
-        accountStatus.textContent = {add:'账户已添加。可在列表中切换。',activate:'已切换当前账户。',remove:'已移除账户。'}[action];
+        accountStatus.textContent = {
+          add: activateNow ? '账户已添加并设为当前账户。' : '账户已添加，可在列表中切换。',
+          activate: '已切换当前账户。',
+          remove: '已移除账户。'
+        }[action];
       } catch (err) { accountStatus.textContent = err.message; }
       finally { buttons.forEach(b => { b.disabled = false; }); remove.disabled = !account.value; }
     }

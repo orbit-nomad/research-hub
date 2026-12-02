@@ -94,6 +94,21 @@ let state = null;
 let page = readPage();
 let runFilter = 'all';
 let newsFilter = '全部';
+let deadlineFilter = 'ALL';
+const deadlineCategoryOrder = ['AI', 'CG', 'DS', 'SE', 'DB', 'NW', 'SC', 'HI', 'CT', 'MX'];
+const deadlineCategoryLabels = {
+  ALL: '全部',
+  AI: 'AI 人工智能',
+  CG: 'CG 图形/多媒体',
+  DS: 'DS 系统/体系结构',
+  SE: 'SE 软件工程',
+  DB: 'DB 数据库/挖掘',
+  NW: 'NW 网络',
+  SC: 'SC 安全',
+  HI: 'HI 人机交互',
+  CT: 'CT 理论',
+  MX: 'MX 交叉综合'
+};
 let lastSignature = '';
 let fetching = false;
 let dashboardTag = null;
@@ -406,52 +421,90 @@ function dueLabel(ms) {
 }
 function deadlinePanel(full = false) {
   const feed = state.sources.deadlines || {};
-  const entries = state.deadlines
+  const allFuture = state.deadlines
     .filter((d) => Date.parse(d.deadline) > Date.now())
     .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
-  let content =
-    '<div class="list">' +
-    entries
-      .slice(0, full ? undefined : 4)
-      .map((d) => {
-        const left = Date.parse(d.deadline) - Date.now();
-        const tier = left < 3 * 86400000 ? 'urgent' : left < 14 * 86400000 ? 'soon' : '';
-        const absFuture = d.abstract_deadline && Date.parse(d.abstract_deadline) > Date.now();
-        return (
-          '<button class="list-item" type="button" data-action="deadline" data-id="' +
-          esc(d.id) +
-          '"><span class="date-tile' +
-          (tier ? ' is-' + tier : '') +
-          '"><small>' +
-          esc(formatDate(d.deadline, { month: 'short' })) +
-          '</small><b>' +
-          esc(new Date(d.deadline).getDate()) +
-          '</b></span><span class="item-content"><span class="item-title">' +
-          esc(d.title) +
-          '</span><span class="item-meta">' +
-          esc(d.category || 'CCF A') +
-          (d.round ? ' · ' + esc(d.round) : '') +
-          ' · ' +
-          esc(formatDate(d.deadline, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) +
-          (absFuture ? ' · 摘要 ' + esc(shortDate(d.abstract_deadline)) : '') +
-          '</span></span><span class="deadline-count ' +
-          tier +
-          '">' +
-          esc(dueLabel(left)) +
-          '</span></button>'
-        );
-      })
-      .join('') +
-    '</div>';
-  if (!entries.length)
-    content = emptyRow('deadlines', '暂无待截稿会议', feed.message || '等待来源同步最新的 CCF A 会议信息。');
+  const counts = {};
+  allFuture.forEach((d) => {
+    const cat = d.category || '其他';
+    counts[cat] = (counts[cat] || 0) + 1;
+  });
+  const presentCats = Object.keys(counts).sort((a, b) => {
+    const ia = deadlineCategoryOrder.indexOf(a);
+    const ib = deadlineCategoryOrder.indexOf(b);
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    return a.localeCompare(b);
+  });
+  if (deadlineFilter !== 'ALL' && !counts[deadlineFilter]) deadlineFilter = 'ALL';
+  const entries = allFuture.filter((d) => deadlineFilter === 'ALL' || (d.category || '其他') === deadlineFilter);
+  const filterBar = presentCats.length > 1
+    ? '<div class="pills deadline-pills" role="group" aria-label="按研究领域筛选会议">' +
+      ['ALL', ...presentCats]
+        .map((code) => {
+          const label = deadlineCategoryLabels[code] || code;
+          const count = code === 'ALL' ? allFuture.length : counts[code];
+          return (
+            '<button class="chip" type="button" data-action="deadline-filter" data-id="' +
+            esc(code) +
+            '" aria-pressed="' +
+            (deadlineFilter === code) +
+            '">' +
+            esc(label) +
+            ' <span class="chip-count">' +
+            count +
+            '</span></button>'
+          );
+        })
+        .join('') +
+      '</div>'
+    : '';
+  let content = filterBar;
+  if (entries.length) {
+    content +=
+      '<div class="list">' +
+      entries
+        .slice(0, full ? undefined : 4)
+        .map((d) => {
+          const left = Date.parse(d.deadline) - Date.now();
+          const tier = left < 3 * 86400000 ? 'urgent' : left < 14 * 86400000 ? 'soon' : '';
+          const absFuture = d.abstract_deadline && Date.parse(d.abstract_deadline) > Date.now();
+          return (
+            '<button class="list-item" type="button" data-action="deadline" data-id="' +
+            esc(d.id) +
+            '"><span class="date-tile' +
+            (tier ? ' is-' + tier : '') +
+            '"><small>' +
+            esc(formatDate(d.deadline, { month: 'short' })) +
+            '</small><b>' +
+            esc(new Date(d.deadline).getDate()) +
+            '</b></span><span class="item-content"><span class="item-title">' +
+            esc(d.title) +
+            '</span><span class="item-meta">' +
+            esc(d.category || 'CCF A') +
+            (d.round ? ' · ' + esc(d.round) : '') +
+            ' · ' +
+            esc(formatDate(d.deadline, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) +
+            (absFuture ? ' · 摘要 ' + esc(shortDate(d.abstract_deadline)) : '') +
+            '</span></span><span class="deadline-count ' +
+            tier +
+            '">' +
+            esc(dueLabel(left)) +
+            '</span></button>'
+          );
+        })
+        .join('') +
+      '</div>';
+  } else {
+    content += emptyRow('deadlines', '暂无待截稿会议', feed.message || '等待来源同步最新的 CCF A 会议信息。');
+  }
+  const metaText = deadlineFilter === 'ALL' ? 'CCF A · ' + allFuture.length + ' 项' : (deadlineCategoryLabels[deadlineFilter] || deadlineFilter) + ' · ' + entries.length + ' 项';
   content += footer(
     sourceTime(feed),
     '查看' + (full ? '来源' : '全部 ' + entries.length + ' 项'),
     full ? 'source' : 'page',
     'deadlines'
   );
-  return panel('deadlines', 'CCF A 类', content);
+  return panel('deadlines', metaText, content);
 }
 function sourceTime(feed = {}) {
   if (feed.status && !['ok', 'ready'].includes(feed.status))
@@ -581,6 +634,7 @@ function paint(force = false) {
     page,
     runFilter,
     newsFilter,
+    deadlineFilter,
     Math.floor(Date.now() / 60000)
   ]);
   if (!force && signature === lastSignature) return;
@@ -1022,6 +1076,7 @@ document.addEventListener('click', async (ev) => {
       await window.HubPreferences.savePaper(target);
       break;
     case 'ask-paper':
+      if (dialog.open) dialog.close();
       window.dispatchEvent(
         new CustomEvent('researchhub:assistant', {
           detail: { paperId: id, paperTitle: state.papers.find((p) => String(p.id) === id)?.title }
@@ -1052,6 +1107,10 @@ document.addEventListener('click', async (ev) => {
       break;
     case 'news-filter':
       newsFilter = id;
+      paint(true);
+      break;
+    case 'deadline-filter':
+      deadlineFilter = id;
       paint(true);
       break;
     case 'copy':

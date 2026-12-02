@@ -21,6 +21,7 @@ private final class HubWebDelegate: NSObject, WKNavigationDelegate, WKUIDelegate
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let view = WKWebView(frame: .zero, configuration: configuration)
+        view.setValue(false, forKey: "drawsBackground")
         view.navigationDelegate = self
         view.uiDelegate = self
         var parts = URLComponents(url: connection.url, resolvingAgainstBaseURL: false)

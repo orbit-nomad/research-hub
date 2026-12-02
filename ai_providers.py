@@ -24,10 +24,10 @@ SPECS = {
     "gemini": ("Google Gemini API", "GEMINI_API_KEY", "GEMINI_MODEL", "gemini-2.5-flash"),
     "anthropic": ("Anthropic API", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "claude-sonnet-4-6"),
     "deepseek-harness": ("DeepSeek Harness", "DEEPSEEK_API_KEY", "DEEPSEEK_HARNESS_MODEL", "deepseek-v4-flash"),
-    "compatible": ("OpenAI 兼容 API", "COMPATIBLE_API_KEY", "COMPATIBLE_MODEL", ""),
-    "codex-cli": ("Codex CLI", None, "CODEX_MODEL", ""),
-    "gemini-cli": ("Gemini CLI", None, "GEMINI_CLI_MODEL", ""),
-    "claude-cli": ("Claude Code CLI", None, "CLAUDE_MODEL", ""),
+    "compatible": ("OpenAI 兼容 / 中转 API", "COMPATIBLE_API_KEY", "COMPATIBLE_MODEL", ""),
+    "codex-cli": ("Codex CLI（账号登录）", None, "CODEX_MODEL", ""),
+    "gemini-cli": ("Gemini CLI（账号登录）", None, "GEMINI_CLI_MODEL", ""),
+    "claude-cli": ("Claude Code CLI（账号登录）", None, "CLAUDE_MODEL", ""),
 }
 BINARIES = {"codex-cli": "codex", "gemini-cli": "gemini", "claude-cli": "claude"}
 
@@ -45,15 +45,21 @@ class ProviderError(RuntimeError):
 def providers():
     rows = []
     for pid, (label, secret, model_env, default) in SPECS.items():
-        model = os.environ.get(model_env, default)
         account = provider_account(pid) if secret else None
+        model = (account.get("model") if account else "") or os.environ.get(model_env, default)
+        base_url = (account.get("base_url") if account else "") or (
+            os.getenv("COMPATIBLE_BASE_URL", "").strip().rstrip("/") if pid == "compatible" else ""
+        )
         configured = bool(shutil.which(BINARIES[pid])) if pid in BINARIES else bool(account or get_secret(secret))
         runtime_ready = pid != "deepseek-harness" or deepseek_runner.available()
         configured = configured and runtime_ready
         if pid == "compatible":
-            configured = bool(configured and model and os.getenv("COMPATIBLE_BASE_URL"))
+            configured = bool(configured and model and base_url)
         rows.append({"id": pid, "label": label, "configured": configured,
                      "model": model or "default", "search": True, "runtime_ready": runtime_ready,
+                     "auth_mode": "cli" if pid in BINARIES else "api",
+                     "supports_relay": pid in ("openai", "gemini", "anthropic", "compatible"),
+                     "base_url": base_url,
                      "account_id": account["id"] if account else "",
                      "account_label": account["label"] if account else ""})
     return rows
@@ -181,19 +187,76 @@ def _anthropic(model, key, messages, system, search):
     return "\n".join(lines), sources, data.get("usage", {}), quota, data.get("model")
 
 
-def _compatible(model, key, messages, system):
-    base = os.environ.get("COMPATIBLE_BASE_URL", "").rstrip("/")
+def _validate_relay_url(raw):
+    base = (raw or "").strip().rstrip("/")
     p = urlsplit(base)
     if p.username or p.password or p.query or p.fragment or not p.hostname or not (
-        p.scheme == "https" or p.scheme == "http" and p.hostname in ("localhost","127.0.0.1","::1")
+        p.scheme == "https" or p.scheme == "http" and p.hostname in ("localhost", "127.0.0.1", "::1")
     ):
-        raise ProviderError("请在服务器配置 HTTPS 或本机回环地址的 COMPATIBLE_BASE_URL", 400)
-    body = {"model": model, "messages": ([{"role":"system","content":system}] if system else []) + messages}
-    data, quota = _request("compatible", base + "/chat/completions", body, {"Authorization": "Bearer " + key})
+        raise ProviderError("请配置有效的 HTTPS 或本机回环中转 API 地址", 400)
+    return base
+
+
+def _compatible(model, key, messages, system, base_url="", pid="compatible"):
+    base = _validate_relay_url(base_url or os.environ.get("COMPATIBLE_BASE_URL", ""))
+    endpoint = base if base.endswith("/chat/completions") else base + "/chat/completions"
+    body = {"model": model, "messages": ([{"role": "system", "content": system}] if system else []) + messages}
+    data, quota = _request(pid, endpoint, body, {"Authorization": "Bearer " + key})
     first = next(iter(data.get("choices", [])), {})
-    if first.get("finish_reason") != "stop":
-        raise ProviderError("兼容 API 未返回完整回答", quota=quota)
+    if first.get("finish_reason") not in ("stop", None, ""):
+        raise ProviderError("兼容 / 中转 API 未返回完整回答", quota=quota)
     return first.get("message", {}).get("content", ""), [], data.get("usage", {}), quota, data.get("model")
+
+
+def _openai_relay(model, key, messages, system, base_url):
+    base = _validate_relay_url(base_url)
+    if base.endswith("/responses"):
+        body = {"model": model, "input": messages, "store": False}
+        if system:
+            body["instructions"] = system
+        data, quota = _request("openai", base, body, {"Authorization": "Bearer " + key})
+        lines = [part["text"] for item in data.get("output", []) if item.get("type") == "message"
+                 for part in item.get("content", []) if part.get("type") == "output_text"]
+        if data.get("status") != "completed":
+            raise ProviderError("OpenAI 中转未返回完整回答", quota=quota)
+        return "\n".join(lines), [], data.get("usage", {}), quota, data.get("model")
+    parsed = urlsplit(base)
+    target = base if parsed.path not in ("", "/") else base + "/v1"
+    return _compatible(model, key, messages, system, base_url=target, pid="openai")
+
+
+def _anthropic_relay(model, key, messages, system, base_url):
+    base = _validate_relay_url(base_url)
+    if base.endswith("/messages"):
+        endpoint = base
+    elif base.endswith("/v1"):
+        endpoint = base + "/messages"
+    else:
+        endpoint = base + "/v1/messages"
+    body = {"model": model, "messages": messages, "max_tokens": 8192}
+    if system:
+        body["system"] = system
+    data, quota = _request("anthropic", endpoint, body, {"x-api-key": key, "anthropic-version": "2023-06-01"})
+    if data.get("stop_reason") not in ("end_turn", "stop_sequence"):
+        raise ProviderError("Claude 中转未返回完整回答", quota=quota)
+    lines = [block["text"] for block in data.get("content", []) if block.get("type") == "text"]
+    return "\n".join(lines), [], data.get("usage", {}), quota, data.get("model")
+
+
+def _gemini_relay(model, key, messages, system, base_url):
+    base = _validate_relay_url(base_url)
+    prefix = base if base.endswith("/v1beta") else base + "/v1beta"
+    endpoint = prefix + "/models/" + quote(model, safe="") + ":generateContent"
+    body = {"contents": [{"role": "model" if m["role"] == "assistant" else "user",
+                          "parts": [{"text": m["content"]}]} for m in messages]}
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    data, quota = _request("gemini", endpoint, body, {"x-goog-api-key": key})
+    cand = next(iter(data.get("candidates", [])), {})
+    if cand.get("finishReason") != "STOP":
+        raise ProviderError("Gemini 中转未返回完整回答", quota=quota)
+    text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []) if not p.get("thought"))
+    return text, [], data.get("usageMetadata", {}), quota, data.get("modelVersion")
 
 
 def _research_context(research):
@@ -391,18 +454,22 @@ def generate(provider, messages, *, model=None, search=False, system=None, resea
     if system is not None and not isinstance(system, str):
         raise ProviderError("系统提示格式有误", 400)
     _, key_name, model_env, default = SPECS[provider]
-    selected = model if model and model != "default" else os.getenv(model_env, default)
-    if selected and (not isinstance(selected, str) or not re.fullmatch(r"[\w][\w.:/+@-]{0,199}", selected)):
-        raise ProviderError("无效的模型标识", 400)
     try:
         account = provider_account(provider, account_id) if key_name else None
     except ValueError as exc:
         raise ProviderError(str(exc), 409) from None
+    selected = (
+        model if model and model != "default"
+        else (account.get("model") if account else "") or os.getenv(model_env, default)
+    )
+    if selected and (not isinstance(selected, str) or not re.fullmatch(r"[\w][\w.:/+@-]{0,199}", selected)):
+        raise ProviderError("无效的模型标识", 400)
+    custom_base = (account.get("base_url") if account else "") or ""
     key = account["secret"] if account else get_secret(key_name) if key_name else None
     if key_name and (not key or not selected):
         raise ProviderError("请先配置此渠道的 API Key 和模型", 503)
     evidence = []
-    if search and (provider in BINARIES or provider in ("compatible", "deepseek-harness")):
+    if search and (provider in BINARIES or provider in ("compatible", "deepseek-harness") or bool(custom_base)):
         context, evidence = _research_context(research)
         messages = [*messages[:-1], {"role": messages[-1]["role"], "content": messages[-1]["content"] + "\n\n" + context}]
     scope = ACTIVE_REQUEST_ACCOUNT.set(account["id"] if account else "")
@@ -412,9 +479,12 @@ def generate(provider, messages, *, model=None, search=False, system=None, resea
         elif provider == "deepseek-harness":
             result = _deepseek_harness(selected, key, messages, system, search)
         elif provider == "compatible":
-            result = _compatible(selected, key, messages, system)
+            result = _compatible(selected, key, messages, system, base_url=custom_base)
+        elif custom_base:
+            relays = {"openai": _openai_relay, "gemini": _gemini_relay, "anthropic": _anthropic_relay}
+            result = relays[provider](selected, key, messages, system, custom_base)
         else:
-            native = {"openai":_openai, "gemini":_gemini, "anthropic":_anthropic}
+            native = {"openai": _openai, "gemini": _gemini, "anthropic": _anthropic}
             result = native[provider](selected, key, messages, system, search)
         text, sources, usage, quota, actual = result
         if not isinstance(text, str) or not text.strip():

@@ -104,9 +104,12 @@ def handle(handler, path, papers):
         if path == '/api/settings':
             result = {'preferences': save_preferences(payload)}
         elif path == '/api/settings/accounts':
-            hub_settings.update_account(payload.get('provider', ''), payload.get('action'),
-                                        payload.get('id', ''), payload.get('label', ''), payload.get('key', ''))
-            result = {'providers': account_options()}
+            account_id = hub_settings.update_account(
+                payload.get('provider', ''), payload.get('action'),
+                payload.get('id', ''), payload.get('label', ''), payload.get('key', ''),
+                payload.get('base_url', ''), payload.get('model', ''),
+            )
+            result = {'providers': account_options(), 'account_id': account_id}
         elif path == '/api/settings/zotero':
             if payload.get('mode') == 'webdav':
                 zotero_webdav.file_names()

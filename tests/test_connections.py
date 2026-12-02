@@ -38,6 +38,46 @@ class ProviderAccountsTest(unittest.TestCase):
             self.assertIsNone(hub_settings.provider_account('openai'))
             self.assertEqual(hub_settings.get_secret('OPENAI_API_KEY'), 'server-default')
 
+    def test_relay_accounts_route_custom_base_url_and_model(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+                'RESEARCH_HUB_DATA_DIR': directory}, clear=False):
+            os.environ.pop('COMPATIBLE_BASE_URL', None)
+            os.environ.pop('COMPATIBLE_MODEL', None)
+            with self.assertRaises(ValueError):
+                hub_settings.update_account('openai', 'add', label='Bad', secret='sk-1',
+                                            base_url='http://relay.example.com/v1')
+            comp_id = hub_settings.update_account(
+                'compatible', 'add', label='OneAPI 中转', secret='sk-relay',
+                base_url='https://relay.example.com/v1/', model='deepseek-r1')
+            hub_settings.update_account('compatible', 'activate', account_id=comp_id)
+            comp = next(row for row in ai_providers.providers() if row['id'] == 'compatible')
+            self.assertTrue(comp['configured'])
+            self.assertEqual(comp['base_url'], 'https://relay.example.com/v1')
+            self.assertEqual(comp['model'], 'deepseek-r1')
+
+            oa_id = hub_settings.update_account(
+                'openai', 'add', label='OpenAI 中转', secret='sk-oa-relay',
+                base_url='https://oa-relay.example.com/v1', model='gpt-4.1')
+            hub_settings.update_account('openai', 'activate', account_id=oa_id)
+            with patch.object(ai_providers, '_request', return_value=(
+                    {'model': 'gpt-4.1', 'choices': [{'finish_reason': 'stop', 'message': {'content': 'ok'}}]},
+                    {})) as req:
+                res = ai_providers.generate('openai', [{'role': 'user', 'content': 'ping'}])
+            self.assertEqual(res['text'], 'ok')
+            self.assertEqual(req.call_args.args[1], 'https://oa-relay.example.com/v1/chat/completions')
+            self.assertEqual(req.call_args.args[2]['model'], 'gpt-4.1')
+
+            ant_id = hub_settings.update_account(
+                'anthropic', 'add', label='Claude 中转', secret='sk-ant-relay',
+                base_url='https://claude-relay.example.com', model='claude-sonnet-4-6')
+            hub_settings.update_account('anthropic', 'activate', account_id=ant_id)
+            with patch.object(ai_providers, '_request', return_value=(
+                    {'model': 'claude-sonnet-4-6', 'stop_reason': 'end_turn',
+                     'content': [{'type': 'text', 'text': 'claude ok'}]}, {})) as req:
+                res = ai_providers.generate('anthropic', [{'role': 'user', 'content': 'ping'}])
+            self.assertEqual(res['text'], 'claude ok')
+            self.assertEqual(req.call_args.args[1], 'https://claude-relay.example.com/v1/messages')
+
 
 class WebDAVTest(unittest.TestCase):
     paper = {'id': '2611.39720', 'title':'A paper title', 'date':'2026-11-29'}

@@ -62,15 +62,21 @@ button:disabled {
   display: none !important;
 }
 
-/* Ambient Wallpaper Backdrop */
+/* Apple Liquid Glass Ambient Canvas (No landscape photo; transparent inside native macOS WKWebView) */
 .landscape {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    var(--landscape-overlay),
-    url('/assets/alpine-lake.jpg') center center / cover no-repeat;
+  background: var(--glass-ambient);
   background-color: var(--bg-canvas);
+}
+
+html[data-embedded] body {
+  background: transparent;
+}
+
+html[data-embedded] .landscape {
+  display: none;
 }
 
 .skip {
@@ -304,7 +310,10 @@ html[data-embedded] #collapse-workspace {
    ========================================================================== */
 .desktop-window {
   width: min(1720px, max(min(320px, calc(100% - 16px)), calc((100% - 36px) * var(--desktop-width-ratio, 1))));
-  margin: max(12px, env(safe-area-inset-top)) auto 10px;
+  height: calc(100dvh - 24px);
+  margin: max(12px, env(safe-area-inset-top)) auto 12px;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--border-strong);
   border-top-color: var(--border-specular);
   border-radius: var(--radius-shell);
@@ -319,10 +328,13 @@ html[data-embedded] #collapse-workspace {
 html[data-embedded] .desktop-window {
   margin: 0 auto;
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
   border-radius: 0;
   border: 0;
   box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Top Navigation Bar */
@@ -454,8 +466,10 @@ main {
   transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
 
-.assistant-trigger:hover {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+.assistant-trigger:hover,
+.assistant-trigger[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  border-color: var(--accent);
 }
 
 .window-action,
@@ -729,13 +743,11 @@ h1 {
 /* Workspace Frame & Scrollable Surface */
 #workspace-frame {
   width: 100%;
-  height: max(
-    260px,
-    calc((100dvh - var(--frame-top, 145px) - 18px - env(safe-area-inset-bottom)) * var(--frame-height-ratio, 1))
-  );
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin-inline: auto;
   container: research-frame / inline-size;
 }
@@ -821,13 +833,15 @@ html[data-embedded] .desktop-window #workspace-frame {
   gap: var(--space-gap);
 }
 
-/* Module Panel — Clean Single-Tier Glass Surface */
+/* Module Panel — Apple Liquid Glass Frosted Surface */
 .panel {
   --panel-accent: var(--accent);
   min-width: 0;
   border: 1px solid var(--border-hair);
   border-top-color: var(--border-specular);
   background: var(--bg-surface);
+  backdrop-filter: var(--blur-panel);
+  -webkit-backdrop-filter: var(--blur-panel);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
   overflow: hidden;
@@ -1405,6 +1419,29 @@ html[data-embedded] .desktop-window #workspace-frame {
   align-items: center;
   flex-wrap: wrap;
   margin: 0 0 10px;
+}
+
+.deadline-pills {
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.chip-count {
+  font-size: 0.7rem;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .account-add-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .chip {
@@ -2179,11 +2216,15 @@ dialog::backdrop {
 @media (max-width: 700px) {
   .desktop-window {
     width: 100%;
+    height: auto;
     min-height: 100dvh;
     margin: 0;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     display: flex;
     flex-direction: column;
   }

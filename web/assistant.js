@@ -1,8 +1,18 @@
 (() => {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'ai-drawer';
-  dialog.setAttribute('aria-labelledby', 'ai-title');
+  const split = document.getElementById('workbench-split');
+  let dialog = document.getElementById('ai-sidebar');
+  if (!dialog) {
+    dialog = document.createElement('aside');
+    dialog.id = 'ai-sidebar';
+    dialog.className = 'ai-drawer';
+    dialog.setAttribute('aria-labelledby', 'ai-title');
+    dialog.hidden = true;
+    (split || document.body).appendChild(dialog);
+  }
+  const triggerBtn = document.getElementById('open-assistant');
   dialog.innerHTML = `
+    <div class="ai-resizer" id="ai-resizer" role="separator" aria-orientation="vertical" aria-label="拖动调节 AI 助手侧边栏宽度" tabindex="0" title="拖动调节宽度，双击恢复默认"></div>
+    <div class="ai-shell">
     <header class="ai-header"><div class="ai-heading"><span aria-hidden="true" class="ai-mark">✦</span><h2 id="ai-title">科研助手</h2></div>
       <button type="button" class="ai-close" aria-label="关闭科研助手">×</button></header>
     <nav class="ai-tabs" aria-label="助手功能"><button data-tab="chat">对话</button><button data-tab="team">多模型协作</button><button data-tab="connect">连接与精读</button><button data-tab="quota">额度</button></nav>
@@ -32,8 +42,88 @@
         <label id="ai-date-label" hidden>首次重置（设备当地时间）<input type="datetime-local" id="ai-reset" step="1"></label>
         <label id="ai-interval-label" hidden>重复间隔（小时）<input type="number" id="ai-interval" step="any" min="0.000278" inputmode="decimal"></label>
         <button class="ai-main">保存重置设置</button></form></section>
-    <div class="ai-notice" role="status" aria-live="polite"><span></span><button type="button" id="ai-retry" hidden>重试加载</button></div>`;
-  document.body.appendChild(dialog);
+    <div class="ai-notice" role="status" aria-live="polite"><span></span><button type="button" id="ai-retry" hidden>重试加载</button></div>
+    </div>`;
+  const isOpen = () => !dialog.hidden;
+  const widthStorageKey = 'research-hub.ai.sidebarWidth';
+  const defaultWidth = 420;
+  function clampSidebarWidth(px) {
+    const maxW = Math.max(360, Math.min(680, Math.floor((split?.clientWidth || window.innerWidth) * 0.56)));
+    return Math.round(Math.min(maxW, Math.max(320, px)));
+  }
+  function applySidebarWidth(px, persist = false) {
+    if (!split) return;
+    const clamped = clampSidebarWidth(px);
+    split.style.setProperty('--ai-sidebar-width', clamped + 'px');
+    const resizer = dialog.querySelector('#ai-resizer');
+    if (resizer) resizer.setAttribute('aria-valuenow', String(clamped));
+    if (persist) {
+      try { localStorage.setItem(widthStorageKey, String(clamped)); } catch {}
+    }
+  }
+  try {
+    const savedW = Number(localStorage.getItem(widthStorageKey));
+    if (Number.isFinite(savedW) && savedW >= 320) applySidebarWidth(savedW, false);
+  } catch {}
+  function openSidebar() {
+    dialog.hidden = false;
+    dialog.dataset.open = 'true';
+    split?.classList.add('has-ai-sidebar');
+    triggerBtn?.setAttribute('aria-pressed', 'true');
+  }
+  function closeSidebar() {
+    if (!isOpen()) return;
+    dialog.hidden = true;
+    delete dialog.dataset.open;
+    split?.classList.remove('has-ai-sidebar');
+    triggerBtn?.setAttribute('aria-pressed', 'false');
+    openEpoch++; historyEpoch++; quotaEpoch++; teamEpoch++;
+    const key = $('#ai-setup input[type=password]');
+    if (key) key.value = '';
+  }
+  const resizer = dialog.querySelector('#ai-resizer');
+  if (resizer && split) {
+    let dragging = null;
+    resizer.addEventListener('pointerdown', (ev) => {
+      if (window.matchMedia('(max-width: 768px)').matches) return;
+      ev.preventDefault();
+      resizer.setPointerCapture(ev.pointerId);
+      dragging = { id: ev.pointerId, startX: ev.clientX, startW: dialog.getBoundingClientRect().width };
+      resizer.classList.add('is-dragging');
+      document.documentElement.classList.add('is-resizing-ai');
+    });
+    resizer.addEventListener('pointermove', (ev) => {
+      if (!dragging || ev.pointerId !== dragging.id) return;
+      const next = dragging.startW + (dragging.startX - ev.clientX);
+      applySidebarWidth(next, false);
+    });
+    const finishDrag = (ev) => {
+      if (!dragging || ev.pointerId !== dragging.id) return;
+      applySidebarWidth(dialog.getBoundingClientRect().width, true);
+      dragging = null;
+      resizer.classList.remove('is-dragging');
+      document.documentElement.classList.remove('is-resizing-ai');
+    };
+    resizer.addEventListener('pointerup', finishDrag);
+    resizer.addEventListener('pointercancel', finishDrag);
+    resizer.addEventListener('dblclick', () => applySidebarWidth(defaultWidth, true));
+    resizer.addEventListener('keydown', (ev) => {
+      const currentW = dialog.getBoundingClientRect().width || defaultWidth;
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); applySidebarWidth(currentW + 24, true); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); applySidebarWidth(currentW - 24, true); }
+      else if (ev.key === 'Home') { ev.preventDefault(); applySidebarWidth(defaultWidth, true); }
+    });
+    window.addEventListener('resize', () => {
+      if (isOpen()) applySidebarWidth(dialog.getBoundingClientRect().width || defaultWidth, false);
+    });
+  }
+  dialog.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && isOpen()) {
+      ev.stopPropagation();
+      closeSidebar();
+      triggerBtn?.focus({ preventScroll: true });
+    }
+  });
   const $ = (sel) => dialog.querySelector(sel);
   const byId = (id) => $('#' + id);
   const panes = [...dialog.querySelectorAll('[data-pane]')];
@@ -176,7 +266,7 @@
     try {
       const query = new URLSearchParams({ provider, paper, account:accountId() });
       const result = await request('/api/ai/history?' + query);
-      if (ticket !== historyEpoch || key !== pair() || !dialog.open) return;
+      if (ticket !== historyEpoch || key !== pair() || !isOpen()) return;
       const turns = result.turns || [];
       if (JSON.stringify(histories.get(key)) !== JSON.stringify(turns)) writeHistory(turns);
       histories.set(key, turns);
@@ -208,15 +298,21 @@
       refresh.addEventListener('click', () => initialize());
       root.append(code, extra, refresh);
     } else if (entry.account_id) {
-      msg.textContent = '当前账户 · ' + entry.account_label + '。';
+      const route = entry.base_url ? ' · 中转 ' + entry.base_url : ' · 官方直连';
+      msg.textContent = '当前账户 · ' + entry.account_label + route + '。';
       const settings = document.createElement('a');
       settings.href = '#settings';
-      settings.textContent = '管理 AI 提供商账户';
-      settings.addEventListener('click', () => dialog.close());
+      settings.className = 'ai-link';
+      settings.textContent = '前往「设置 → AI 提供商账户」管理中转与账户';
       root.append(settings);
     } else {
-      msg.textContent = entry.configured ? '此服务已配置。可以在这里更新服务器保存的密钥。' : '输入此服务的 API 密钥，将它保存在工作台服务器。';
-      if (entry.id === 'compatible') msg.textContent += '服务器还需设置 COMPATIBLE_BASE_URL 和 COMPATIBLE_MODEL。';
+      msg.textContent = entry.configured
+        ? '此服务已配置（' + (entry.base_url ? '中转 ' + entry.base_url : '官方直连') + '）。可直接更新密钥，或前往设置添加多组中转/官方账户。'
+        : '输入此服务的官方 API 密钥，或前往设置配置中转站（自定义 Base URL 与模型）。';
+      const settings = document.createElement('a');
+      settings.href = '#settings';
+      settings.className = 'ai-link';
+      settings.textContent = '配置中转站或多账户（设置 → AI 提供商账户）';
       const form = document.createElement('form');
       form.innerHTML = '<label>API 密钥<input name="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" required></label><button class="ai-main">保存密钥</button>';
       form.addEventListener('submit', async (ev) => {
@@ -232,7 +328,7 @@
         } catch (error) { note(error.message); }
         finally { button.disabled = false; }
       });
-      root.append(form);
+      root.append(form, settings);
     }
   }
   function localDate(value) {
@@ -297,7 +393,7 @@
     const ticket = ++quotaEpoch;
     try {
       const result = await request('/api/ai/quota');
-      if (ticket !== quotaEpoch || !dialog.open) return;
+      if (ticket !== quotaEpoch || !isOpen()) return;
       quota = result.providers || [];
       quotaDisplay(resetForm);
     } catch (e) { if (active === 'quota' && ticket === quotaEpoch) note(e.message, true); }
@@ -306,7 +402,7 @@
     const epoch = ++openEpoch;
     try {
       const [s, d] = await Promise.all([request('/api/ai/settings'), request('/api/dashboard')]);
-      if (!dialog.open || epoch !== openEpoch) return;
+      if (!isOpen() || epoch !== openEpoch) return;
       providers = s.providers;
       selectedDaily = s.paper_provider;
       provider = choose(providers, provider || clientStorage.get('hub-ai-provider'))?.id
@@ -316,7 +412,7 @@
       modelSelectors(); connectionSetup(); changeThread(true); note('');
       if (active === 'team') await loadJobs();
       if (active === 'quota') await loadQuota(true);
-    } catch (error) { if (epoch === openEpoch && dialog.open) note(error.message, true); }
+    } catch (error) { if (epoch === openEpoch && isOpen()) note(error.message, true); }
   }
   const jobStatus = {waiting:'等待中',queued:'已排队',running:'进行中',completed:'已完成',failed:'失败',skipped:'已跳过'};
   const roles = {analyst:'分析', reviewer:'评审与质疑', editor:'综合'};
@@ -380,18 +476,18 @@
     const ticket = ++teamEpoch, scope = paper;
     try {
       const result = await request('/api/ai/team?' + new URLSearchParams({paper:scope}));
-      if (!dialog.open || ticket !== teamEpoch || scope !== paper || active !== 'team') return;
+      if (!isOpen() || ticket !== teamEpoch || scope !== paper || active !== 'team') return;
       jobs = result.jobs || []; displayJobs();
     } catch (error) { if (ticket === teamEpoch && active === 'team') note(error.message, true); }
   }
   async function pollJob() {
-    if (!dialog.open || !settingsLoaded || active !== 'team' || document.hidden) return;
+    if (!isOpen() || !settingsLoaded || active !== 'team' || document.hidden) return;
     const job = choose(jobs, jobId);
     if (!job || !['running','waiting','queued'].includes(job.status)) return;
     const id = job.id, scope = paper, ticket = teamEpoch;
     try {
       const {job:updated} = await request('/api/ai/team?' + new URLSearchParams({id}));
-      if (ticket !== teamEpoch || id !== jobId || scope !== paper || !dialog.open || active !== 'team') return;
+      if (ticket !== teamEpoch || id !== jobId || scope !== paper || !isOpen() || active !== 'team') return;
       if (updated && JSON.stringify(job) !== JSON.stringify(updated)) {
         jobs = jobs.map((j) => j.id === id ? updated : j); displayJobs();
       }
@@ -418,7 +514,7 @@
       if (!job?.id) throw new Error('任务编号缺失，请查看协作记录。');
       teamRequest = null;
       if (draft(key) === message) setDraft(key,'');
-      if (scope === paper && active === 'team' && dialog.open) {
+      if (scope === paper && active === 'team' && isOpen()) {
         teamEpoch++; jobId=job.id; jobs=[job,...jobs.filter((j)=>j.id!==job.id)];
         byId('ai-team-question').value = draft(key);
         displayJobs(); note('任务已创建，可关闭助手，稍后从协作记录查看。');
@@ -430,7 +526,7 @@
 
   tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
   byId('ai-retry').addEventListener('click', () => { note(''); initialize(); });
-  $('.ai-close').addEventListener('click', () => dialog.close());
+  $('.ai-close').addEventListener('click', () => closeSidebar());
   byId('ai-question').addEventListener('input', (e) => setDraft(pair(), e.target.value));
   byId('ai-model').addEventListener('change', (e) => {
     provider = e.target.value;
@@ -450,7 +546,7 @@
       const result = await request('/api/ai/chat', {provider, paper, account:accountId(), message:question});
       histories.set(key, result.turns);
       if (draft(key) === question) setDraft(key, '');
-      if (key === pair() && dialog.open) { byId('ai-question').value = draft(key); writeHistory(result.turns, true); }
+      if (key === pair() && isOpen()) { byId('ai-question').value = draft(key); writeHistory(result.turns, true); }
     } catch (error) { if (key === pair()) note(error.message); }
     finally { waiting.delete(key); chatState(); }
   });
@@ -477,22 +573,22 @@
     } catch (error) { note(error.message); }
     finally { btn.disabled = false; }
   });
-  dialog.addEventListener('close', () => {
-    if (dialog.open) return;
-    openEpoch++; historyEpoch++; quotaEpoch++; teamEpoch++;
-    const key = $('#ai-setup input[type=password]');
-    if (key) key.value = '';
-  });
   window.addEventListener('researchhub:assistant', (e) => {
-    paper = String(e.detail?.paperId || ''); jobId='';
-    if (!dialog.open) dialog.showModal();
+    const incomingPaper = e.detail?.paperId ? String(e.detail.paperId) : null;
+    if (isOpen() && !incomingPaper) {
+      closeSidebar();
+      return;
+    }
+    paper = incomingPaper ?? paper;
+    jobId = '';
+    openSidebar();
     settingsLoaded = false;
     showTab('chat'); note('正在连接工作台…');
     byId('ai-compose').querySelector('button').disabled = true;
     initialize();
   });
   setInterval(() => {
-    if (!dialog.open || !settingsLoaded || document.hidden) return;
+    if (!isOpen() || !settingsLoaded || document.hidden) return;
     if (active === 'chat') loadHistory();
     if (active === 'quota' && !$('#ai-schedule button').disabled) loadQuota(false);
   }, 12000);
