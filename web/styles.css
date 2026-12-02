@@ -801,19 +801,13 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 
 /* ==========================================================================
-   Overview & Focused Layouts
+   Overview (Aligned 3x2 Apple Bento Grid) & Focused Layouts
    ========================================================================== */
 .overview {
   display: grid;
-  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
   gap: var(--space-gap);
-}
-
-.column {
-  display: grid;
-  gap: var(--space-gap);
-  min-width: 0;
 }
 
 .focused {
@@ -827,6 +821,9 @@ html[data-embedded] .desktop-window #workspace-frame {
 .panel {
   --panel-accent: var(--accent);
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   border: 1px solid var(--border-hair);
   border-top-color: var(--border-specular);
   background: var(--bg-surface);
@@ -860,6 +857,9 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 
 .panel-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   padding: var(--space-panel);
 }
 
@@ -925,9 +925,13 @@ html[data-embedded] .desktop-window #workspace-frame {
   justify-content: space-between;
   gap: 8px;
   border-top: 1px solid var(--border-hair);
-  margin: 12px 0 -4px;
-  padding: 9px 0 0;
+  margin-top: auto;
+  padding: 10px 0 0;
   background: transparent;
+}
+
+.panel-inner > :not(.panel-footer):last-of-type {
+  margin-bottom: 10px;
 }
 
 .button-link {
@@ -1985,6 +1989,44 @@ dialog::backdrop {
   text-underline-offset: 3px;
 }
 
+.news-lead-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-sub);
+  border: 1px solid var(--border-hair);
+  background: var(--bg-surface-subtle);
+  margin-bottom: 16px;
+}
+
+.news-lead-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.news-lead-text {
+  margin: 0 !important;
+  font-size: 0.96rem;
+  line-height: 1.78;
+  color: var(--ink-primary);
+}
+
+.news-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dialog-content a.news-origin-btn {
+  color: var(--ink-inverse);
+  text-decoration: none;
+  padding: 7px 14px;
+}
+
 .paper-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -2557,9 +2599,7 @@ dialog::backdrop {
 @container research-frame (max-width: 900px) {
   #panels.overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #panels.overview .column {
-    display: contents;
+    align-items: stretch;
   }
   .panel[data-type='experiments'] { order: 0; }
   .panel[data-type='gpus'] { order: 1; }

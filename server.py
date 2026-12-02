@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
 from experiments.backend import dispatch, snapshot
+from feeds.news import fetch_first_paragraph
 from updates import start_updates
 import assistant_api
 import workbench_settings
@@ -128,6 +129,15 @@ class Handler(BaseHTTPRequestHandler):
             self.json_response(workbench_settings.connection_status())
         elif path == '/api/settings':
             workbench_settings.handle(self, path, lambda: [])
+        elif path.startswith('/api/news/') and path.endswith('/lead'):
+            article_id = path[len('/api/news/'):-len('/lead')].strip('/')
+            items = read_feed('news').get('items', [])
+            article = next((item for item in items if str(item.get('id')) == article_id), None)
+            if article is None:
+                self.json_response({'error': '未找到该快讯条目'}, 404)
+                return
+            lead = fetch_first_paragraph(article)
+            self.json_response({'id': article_id, **lead})
         elif path.startswith('/api/ai/'):
             assistant_api.handle(self, lambda: read_feed('papers').get('items', []))
         elif path.startswith('/api/'):

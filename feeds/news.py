@@ -36,12 +36,165 @@ def utc(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def first_paragraph(text, limit=320):
+BYLINE_PREFIX = re.compile(
+    r"^(?:机器之心(?:编辑部|报道|整理|编译)|(?:编辑|作者|撰文|编译|整理|来源|选自)\s*[｜|：:]\s*(?:[A-Za-z][A-Za-z._-]{0,18}|[\u4e00-\u9fff·]{2,8}))\s*"
+)
+BYLINE_ONLY = re.compile(
+    r"^(?:机器之心(?:编辑部|报道|整理|编译)|(?:编辑|作者|撰文|编译|整理|来源|选自)\s*[｜|：:].{0,40}|点击上方.+|关注我们.+)$"
+)
+END_PUNCT = tuple("。！？!?.”’）)\"")
+_LEAD_CACHE = {}
+
+
+def clean_byline(text):
+    value = re.sub(r"\s+", " ", str(text or "")).strip()
+    while True:
+        updated = BYLINE_PREFIX.sub("", value).strip()
+        if updated == value:
+            break
+        value = updated
+    return value
+
+
+def first_paragraph(text, limit=600):
     lines = [re.sub(r"\s+", " ", line).strip() for line in str(text or "").splitlines()]
+    candidates = []
     for line in lines:
-        if line and "茶馆" not in line:
-            return line[:limit]
-    return ""
+        if not line or "茶馆" in line or BYLINE_ONLY.match(line):
+            continue
+        cleaned = clean_byline(line)
+        if not cleaned or BYLINE_ONLY.match(cleaned):
+            continue
+        candidates.append(cleaned)
+    for item in candidates:
+        if len(item) >= 16:
+            return item[:limit]
+    return candidates[0][:limit] if candidates else ""
+
+
+def is_likely_truncated(raw_text, cleaned_text):
+    raw = (raw_text or "").strip()
+    clean = (cleaned_text or "").strip()
+    if not clean:
+        return True
+    if not clean.endswith(END_PUNCT):
+        return True
+    return 88 <= len(raw) <= 100 and not raw.endswith(END_PUNCT)
+
+
+class WeChatLeadParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.content_depth = 0
+        self.para_depth = 0
+        self.current = []
+        self.paragraphs = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs_map = dict(attrs)
+        if self.content_depth:
+            self.content_depth += 1
+        elif attrs_map.get("id") == "js_content":
+            self.content_depth = 1
+        if self.content_depth and tag in ("p", "section", "blockquote"):
+            if self.para_depth == 0:
+                self.current = []
+            self.para_depth += 1
+        elif self.para_depth and tag == "br":
+            self.current.append("\n")
+
+    def handle_endtag(self, tag):
+        if self.content_depth:
+            if self.para_depth and tag in ("p", "section", "blockquote"):
+                self.para_depth -= 1
+                if self.para_depth == 0:
+                    text = "".join(self.current).strip()
+                    if text:
+                        self.paragraphs.append(text)
+                    self.current = []
+            self.content_depth -= 1
+
+    def handle_data(self, data):
+        if self.content_depth and self.para_depth:
+            self.current.append(data)
+
+
+class TelegramEmbedParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs_map = dict(attrs)
+        classes = attrs_map.get("class", "").split()
+        if self.depth:
+            self.depth += 1
+        elif tag == "div" and ("tgme_widget_message_text" in classes or "js-message_text" in classes):
+            self.depth = 1
+        if self.depth and tag == "br":
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if self.depth and tag == "div":
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.depth:
+            self.parts.append(data)
+
+
+def read_article_html(url, timeout=8):
+    request = Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+            "Accept-Language": "zh-CN,zh;q=0.9",
+        },
+    )
+    with urlopen(request, timeout=timeout) as response:
+        body = response.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise ValueError("文章页面过大")
+    return body.decode("utf-8", errors="replace")
+
+
+def fetch_first_paragraph(item):
+    """Return the cleaned first paragraph for an article, fetching the full lead if a legacy snapshot truncated it."""
+    article_id = str(item.get("id", ""))
+    cached = _LEAD_CACHE.get(article_id)
+    if cached:
+        return cached
+    raw_excerpt = str(item.get("excerpt", ""))
+    existing = first_paragraph(raw_excerpt)
+    url = str(item.get("url", ""))
+    if existing and not is_likely_truncated(raw_excerpt, existing):
+        result = {"paragraph": existing, "fetched": False}
+        _LEAD_CACHE[article_id] = result
+        return result
+    try:
+        parsed = urlsplit(url)
+        extracted = ""
+        if parsed.scheme in ("http", "https") and parsed.hostname == "t.me" and re.fullmatch(r"/zaihuapd/\d+", parsed.path):
+            embed_url = f"https://t.me{parsed.path}?embed=1"
+            raw = read_article_html(embed_url, timeout=5)
+            parser = TelegramEmbedParser()
+            parser.feed(raw)
+            lines = [s.strip() for s in "".join(parser.parts).splitlines() if s.strip()]
+            body_lines = lines[1:] if len(lines) > 1 else lines
+            extracted = first_paragraph("\n".join(body_lines))
+        elif parsed.scheme in ("http", "https") and parsed.hostname == "mp.weixin.qq.com":
+            raw = read_article_html(wechat_url(url), timeout=8)
+            parser = WeChatLeadParser()
+            parser.feed(raw)
+            extracted = first_paragraph("\n".join(parser.paragraphs))
+        if extracted:
+            result = {"paragraph": extracted, "fetched": True}
+            _LEAD_CACHE[article_id] = result
+            return result
+    except Exception:
+        pass
+    return {"paragraph": existing, "fetched": False}
 
 
 def article(source, title, url, date, excerpt=""):

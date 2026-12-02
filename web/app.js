@@ -112,9 +112,15 @@ const deadlineCategoryLabels = {
   MX: 'MX 交叉综合'
 };
 function firstParagraph(text) {
+  const bylinePrefix = /^(?:机器之心(?:编辑部|报道|整理|编译)|(?:编辑|作者|撰文|编译|整理|来源|选自)\s*[｜|：:]\s*(?:[A-Za-z][A-Za-z._-]{0,18}|[\u4e00-\u9fff·]{2,8}))\s*/;
   const lines = String(text || '')
     .split(/\n+/)
     .map((s) => s.replace(/\s+/g, ' ').trim())
+    .map((s) => {
+      let cur = s;
+      while (bylinePrefix.test(cur)) cur = cur.replace(bylinePrefix, '').trim();
+      return cur;
+    })
     .filter((s) => s && !s.includes('茶馆'));
   return lines[0] || '';
 }
@@ -590,7 +596,7 @@ function newsPanel(full = false) {
   if (newsPage < 1) newsPage = 1;
   const pageItems = full
     ? filtered.slice((newsPage - 1) * NEWS_PAGE_SIZE, newsPage * NEWS_PAGE_SIZE)
-    : filtered.slice(0, 3);
+    : filtered.slice(0, 2);
   let content =
     '<div class="pills news-segment" role="group" aria-label="筛选新闻来源">' +
     filters
@@ -699,16 +705,12 @@ function paint(force = false) {
   node.className = page === 'overview' ? 'overview' : 'focused';
   if (page === 'overview') {
     node.innerHTML =
-      '<div class="column">' +
       experimentPanel() +
-      gpuPanel() +
-      '</div><div class="column">' +
       deadlinePanel() +
-      newsPanel() +
-      '</div><div class="column">' +
       paperPanel() +
-      window.IdeaBank.panel(state.ideas || [], false) +
-      '</div>';
+      gpuPanel() +
+      newsPanel() +
+      window.IdeaBank.panel(state.ideas || [], false);
   } else {
     const panels = {
       experiments: () => experimentPanel(true) + gpuPanel(),
@@ -955,17 +957,50 @@ function showDeadline(id) {
       '</p>'
   );
 }
-function showNews(id) {
+async function showNews(id) {
   const article = state.news.find((n) => String(n.id) === id);
   if (!article) return;
+  const initial = firstParagraph(article.excerpt);
+  const looksTruncated = !initial || !/[。！？!?.…”’）)"]$/.test(initial);
   openDetail(
     article.source + ' · ' + fullTime(article.published_at),
     article.title,
-    (article.excerpt ? '<p>' + esc(article.excerpt) + '</p>' : '') +
-      '<p>' +
-      link(article.url, '阅读原文') +
-      '</p>'
+    '<div class="news-lead-card"><div class="news-lead-header"><span>第一自然段</span><span class="muted" id="news-lead-status">' +
+      (looksTruncated ? '正在获取完整首段…' : '首段摘录') +
+      '</span></div><p class="news-lead-text" id="news-lead-text">' +
+      esc(initial || '暂无首段摘录，正在尝试从原文读取…') +
+      '</p></div><div class="news-detail-actions">' +
+      (safeUrl(article.url)
+        ? '<a class="chip is-primary news-origin-btn" href="' +
+          safeUrl(article.url) +
+          '" target="_blank" rel="noopener noreferrer">阅读原文 ↗</a>'
+        : '') +
+      '</div>'
   );
+  if (!looksTruncated) return;
+  const textNode = el('news-lead-text');
+  const statusNode = el('news-lead-status');
+  try {
+    const res = await fetch('/api/news/' + encodeURIComponent(article.id) + '/lead', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!textNode?.isConnected) return;
+    const para = firstParagraph(data.paragraph);
+    if (para) {
+      textNode.textContent = para;
+      article.excerpt = para;
+      if (statusNode) statusNode.textContent = data.fetched ? '已加载原文首段' : '首段摘录';
+    } else if (statusNode) {
+      statusNode.textContent = initial ? '首段摘录' : '请点击下方阅读原文';
+    }
+  } catch {
+    if (statusNode?.isConnected) {
+      statusNode.textContent = initial ? '首段摘录' : '请点击下方阅读原文';
+    }
+  }
 }
 function loadScript(url) {
   return new Promise((resolve, reject) => {
