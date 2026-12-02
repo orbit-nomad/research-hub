@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Research Hub">
+  <defs>
+    <linearGradient id="bg-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7f7f9"/>
+      <stop offset="52%" stop-color="#ededf0"/>
+      <stop offset="100%" stop-color="#f4f4f7"/>
+    </linearGradient>
+    <radialGradient id="lglow-a" cx="18%" cy="14%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lglow-b" cx="84%" cy="84%" r="50%">
+      <stop offset="0%" stop-color="#d8d8de" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#d8d8de" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lborder-spec" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </linearGradient>
+    <clipPath id="lframe">
+      <rect x="1" y="1" width="1198" height="278" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#lframe)">
+    <rect width="1200" height="280" fill="url(#bg-light)"/>
+    <rect width="1200" height="280" fill="url(#lglow-a)"/>
+    <rect width="1200" height="280" fill="url(#lglow-b)"/>
+
+    <!-- Subtle monochrome orbital geometry -->
+    <g fill="none" stroke="#1d1d1f" stroke-opacity="0.07">
+      <circle cx="980" cy="140" r="190" stroke-width="1"/>
+      <circle cx="980" cy="140" r="132" stroke-width="1" stroke-dasharray="4 6"/>
+      <circle cx="980" cy="140" r="76" stroke-width="1"/>
+      <ellipse cx="980" cy="140" rx="235" ry="74" transform="rotate(-18 980 140)" stroke-opacity="0.12" stroke-width="1.2"/>
+    </g>
+    <circle cx="980" cy="140" r="6" fill="#1d1d1f" fill-opacity="0.80"/>
+    <circle cx="1165" cy="80" r="3.5" fill="#1d8338"/>
+    <circle cx="848" cy="186" r="3" fill="#b85d00"/>
+
+    <!-- Minimal Orbit Logo Emblem -->
+    <g transform="translate(76, 72)">
+      <rect width="58" height="58" rx="16" fill="#ffffff" fill-opacity="0.78" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+      <g transform="translate(11, 11)" fill="none" stroke="#1d1d1f" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="18" cy="18" r="11" stroke-opacity="0.25"/>
+        <ellipse cx="18" cy="18" rx="15" ry="6.2" transform="rotate(-28 18 18)" stroke-opacity="0.85"/>
+        <circle cx="18" cy="18" r="3.4" fill="#1d1d1f" stroke="none"/>
+        <circle cx="30" cy="11.5" r="2.2" fill="#1d8338" stroke="none"/>
+      </g>
+    </g>
+
+    <!-- Title & Subtitle -->
+    <text x="156" y="101" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Inter', sans-serif" font-size="38" font-weight="680" letter-spacing="-0.8">Research Hub</text>
+    <text x="157" y="131" fill="#5c5c61" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Inter', sans-serif" font-size="16" font-weight="450">Personal AI Research Command Center · 个人全平台 AI 科研工作台</text>
+
+    <!-- Monochrome Crystal Frosted Pills -->
+    <g transform="translate(76, 174)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="13" font-weight="540">
+      <rect x="0" y="0" width="154" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="16" cy="17" r="3.5" fill="#1d1d1f" fill-opacity="0.65"/>
+      <text x="29" y="21.5" fill="#1d1d1f">Colorless Glass</text>
+
+      <rect x="166" y="0" width="158" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="182" cy="17" r="3.5" fill="#1d8338"/>
+      <text x="195" y="21.5" fill="#1d1d1f">Live Agent HUD</text>
+
+      <rect x="336" y="0" width="150" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="352" cy="17" r="3.5" fill="#b85d00"/>
+      <text x="365" y="21.5" fill="#1d1d1f">GPU &amp; Papers</text>
+
+      <rect x="498" y="0" width="176" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="514" cy="17" r="3.5" fill="#007aff"/>
+      <text x="527" y="21.5" fill="#1d1d1f">macOS + iPhone PWA</text>
+    </g>
+
+    <!-- Top white specular highlight -->
+    <line x1="24" y1="2" x2="1176" y2="2" stroke="#ffffff" stroke-opacity="0.95" stroke-width="1.5"/>
+  </g>
+  <rect x="1" y="1" width="1198" height="278" rx="24" fill="none" stroke="url(#lborder-spec)" stroke-width="1"/>
+</svg>
