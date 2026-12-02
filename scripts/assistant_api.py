@@ -137,6 +137,8 @@ def handle(handler, papers):
         handler.json_response(result)
     except KeyError:
         handler.json_response({'error':'未知接口'},404)
+    except research_team.RequestConflict as err:
+        handler.json_response({'error': str(err)}, 409)
     except ai_providers.ProviderError as err:
         handler.json_response({'error':str(err)},502)
     except (ValueError, TypeError, OverflowError) as error:
