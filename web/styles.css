@@ -454,6 +454,39 @@ main {
   display: none !important;
 }
 
+.cmd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hair);
+  background: var(--bg-segment-track);
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.cmd-trigger:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.cmd-trigger .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cmd-trigger kbd {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 560;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.02em;
+}
+
 .assistant-trigger {
   display: inline-flex;
   align-items: center;
@@ -465,7 +498,7 @@ main {
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-control);
   background: var(--accent-soft);
-  min-height: 34px;
+  min-height: 32px;
   padding: 4px 11px;
   transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
@@ -476,15 +509,25 @@ main {
   border-color: var(--accent);
 }
 
+.window-controls-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hair);
+  background: var(--bg-segment-track);
+}
+
 .window-action,
 .layout-settings summary {
   display: grid;
   place-items: center;
   padding: 0;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  border-radius: var(--radius-control);
+  border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
@@ -590,15 +633,15 @@ main {
 .avatar {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--accent-border);
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  font-size: 0.68rem;
+  color: var(--ink-primary);
+  background: var(--bg-surface-subtle);
+  font-size: 0.66rem;
   letter-spacing: 0.02em;
-  font-weight: 650;
+  font-weight: 640;
 }
 
 /* ==========================================================================
@@ -758,18 +801,9 @@ html[data-embedded] .desktop-window #workspace-frame {
   padding: 1px 2px 6px;
 }
 
-/* Desktop Pagination Pill (in-flow below surface, never overlapping cards) */
+/* Desktop Pagination Pill hidden (top segmented nav + ⌘K handle navigation cleanly) */
 .page-dots {
-  flex: none;
-  margin-inline: auto;
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 6px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-hair);
-  background: var(--bg-surface);
+  display: none;
 }
 
 .page-dots a {
@@ -955,14 +989,14 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 
 /* ==========================================================================
-   AI Agent HUD — Simultaneous Multi-Agent Quota Monitor Strip
+   AI Agent HUD — Compact Simultaneous Multi-Agent Quota Monitor Strip
    ========================================================================== */
 .agent-hud-panel .panel-inner {
-  padding: 13px var(--space-panel) 14px;
+  padding: 10px var(--space-panel) 11px;
 }
 
 .agent-hud-heading {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
 }
 
@@ -974,9 +1008,9 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 
 .agent-hud-controls .chip {
-  min-height: 28px;
-  padding: 4px 10px;
-  font-size: 0.76rem;
+  min-height: 27px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
 }
 
 .agent-hud-controls .chip .icon {
@@ -984,21 +1018,10 @@ html[data-embedded] .desktop-window #workspace-frame {
   height: 13px;
 }
 
-.agent-hud-controls .chip.is-primary {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
-  font-weight: 580;
-}
-
-.agent-hud-controls .chip.is-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
 .agent-quota-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 9px;
 }
 
 .agent-quota-card {
@@ -1007,8 +1030,9 @@ html[data-embedded] .desktop-window #workspace-frame {
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 9px 11px;
   border-radius: var(--radius-sub);
   border: 1px solid var(--border-hair);
   border-top-color: var(--border-specular);
@@ -1033,7 +1057,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 
 .agent-quota-card.is-unconfigured {
-  opacity: 0.68;
+  opacity: 0.66;
 }
 
 .agent-quota-card.is-unconfigured:hover {
@@ -1048,8 +1072,15 @@ html[data-embedded] .desktop-window #workspace-frame {
   min-width: 0;
 }
 
+.agent-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
 .agent-card-name {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 620;
   color: var(--ink-primary);
   white-space: nowrap;
@@ -1058,7 +1089,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 
 .agent-card-sub {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--ink-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -1067,13 +1098,17 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .agent-win-list {
   display: grid;
-  gap: 7px;
-  margin-top: 3px;
+  gap: 6px;
+}
+
+.agent-win-list.is-multi {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 14px;
 }
 
 .agent-win-row {
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 
 .agent-win-meta {
@@ -1081,27 +1116,25 @@ html[data-embedded] .desktop-window #workspace-frame {
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-variant-numeric: tabular-nums;
 }
 
 .agent-win-meta span {
   color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .agent-win-meta b {
   color: var(--ink-primary);
   font-weight: 620;
-}
-
-.agent-win-reset {
-  font-size: 0.69rem;
-  color: var(--ink-tertiary);
-  font-variant-numeric: tabular-nums;
+  flex: none;
 }
 
 .agent-win-empty {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 0.73rem;
   line-height: 1.45;
   color: var(--ink-secondary);
@@ -1720,24 +1753,24 @@ html[data-embedded] .desktop-window #workspace-frame {
   font-variant-numeric: tabular-nums;
 }
 
-/* Compact Editorial Paper Radar Strip */
+/* Compact Editorial Paper Radar Strip (Restrained Colorless Glass) */
 .radar-strip {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 11px;
+  padding: 7px 11px;
   margin: 0 0 8px;
   border-radius: var(--radius-sub);
-  border: 1px solid var(--status-paper-border);
-  background: var(--status-paper-soft);
-  font-size: 0.8rem;
+  border: 1px solid var(--border-hair);
+  background: var(--bg-surface-subtle);
+  font-size: 0.79rem;
 }
 
 .radar-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--status-paper);
+  background: var(--ink-secondary);
   flex: none;
 }
 
@@ -1748,9 +1781,9 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .radar-criteria {
   margin-left: auto;
-  font-size: 0.73rem;
-  color: var(--status-paper);
-  font-weight: 560;
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  font-weight: 540;
   white-space: nowrap;
 }
 
@@ -2002,45 +2035,67 @@ html[data-embedded] .desktop-window #workspace-frame {
   text-align: start;
   border-bottom: 1px solid var(--border-hair);
   border-radius: var(--radius-control);
-  padding: var(--space-row) 8px;
+  padding: 8px 8px;
   transition: background var(--dur-fast) ease;
+}
+
+.paper-entry:first-child {
+  padding-top: 4px;
 }
 
 .paper-entry:last-child {
   border-bottom: 0;
+  padding-bottom: 4px;
 }
 
 .paper-entry:hover {
   background: var(--bg-surface-hover);
 }
 
-.paper-entry strong {
-  display: block;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  font-weight: 580;
-  color: var(--ink-primary);
-  margin: 5px 0 2px;
+.paper-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
+.paper-entry strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  font-weight: 580;
+  color: var(--ink-primary);
+  margin: 4px 0 2px;
+}
+
+.focused .paper-entry strong {
+  display: block;
+  -webkit-line-clamp: unset;
+  font-size: 0.92rem;
+}
+
+/* Restrained Monochrome Glass Metadata Tags */
 .tag {
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-tag);
-  background: var(--status-paper-soft);
-  border: 1px solid var(--status-paper-border);
-  color: var(--status-paper);
-  font-size: 0.7rem;
-  font-weight: 580;
-  line-height: 1.4;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hair);
+  color: var(--ink-secondary);
+  font-size: 0.69rem;
+  font-weight: 550;
+  line-height: 1.35;
   padding: 1px 6px;
-  margin-right: 5px;
 }
 
 .tag.is-venue {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+  background: var(--bg-segment-track);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+  font-weight: 600;
 }
 
 .loading {
@@ -2918,11 +2973,23 @@ dialog::backdrop {
 
   .desktop-window .primary,
   .work-tools .identity,
+  .window-controls-pill,
   #layout-settings,
   #pin-workspace,
   #collapse-workspace,
   .page-dots {
     display: none !important;
+  }
+
+  .cmd-trigger {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .cmd-trigger kbd {
+    display: none;
   }
 
   .mobile-only-tool {
@@ -3096,6 +3163,174 @@ dialog::backdrop {
   .toast {
     bottom: calc(74px + env(safe-area-inset-bottom));
   }
+}
+
+/* ==========================================================================
+   Spotlight / Linear ⌘K Command Palette (Pure Colorless Liquid Glass)
+   ========================================================================== */
+dialog.cmd-dialog {
+  width: min(580px, calc(100% - 24px));
+  max-height: min(72dvh, 560px);
+  margin: min(14vh, 110px) auto auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  border-top-color: var(--border-specular);
+  background: var(--bg-elevated);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+  padding: 0;
+}
+
+dialog.cmd-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-hair);
+  color: var(--ink-secondary);
+}
+
+.cmd-head .icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.cmd-head input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 0.94rem;
+  outline: none;
+}
+
+.cmd-head input::placeholder {
+  color: var(--ink-tertiary);
+}
+
+.cmd-esc,
+.cmd-foot kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-hair);
+  background: var(--bg-surface-subtle);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 560;
+  color: var(--ink-tertiary);
+}
+
+.cmd-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.cmd-group {
+  padding: 7px 10px 4px;
+  font-size: 0.69rem;
+  font-weight: 620;
+  letter-spacing: 0.04em;
+  color: var(--ink-tertiary);
+}
+
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-align: left;
+  color: var(--ink-primary);
+  transition: background var(--dur-fast) ease;
+}
+
+.cmd-item:hover,
+.cmd-item.is-active {
+  background: var(--bg-surface-hover);
+}
+
+.cmd-item.is-active {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.cmd-item-icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hair);
+  color: var(--ink-secondary);
+}
+
+.cmd-item-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cmd-item-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.cmd-item-body strong {
+  font-size: 0.85rem;
+  font-weight: 560;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmd-item-body small {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmd-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.cmd-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-hair);
+  background: var(--bg-topbar);
+  font-size: 0.72rem;
+  color: var(--ink-tertiary);
+}
+
+.cmd-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 @media (max-height: 500px) and (orientation: landscape) {

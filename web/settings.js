@@ -61,7 +61,7 @@
     root.dataset.theme = resolved;
     root.dataset.themePref = theme;
     const metaTheme = document.querySelector('meta[name=theme-color]');
-    if (metaTheme) metaTheme.content = resolved === 'light' ? '#f2f3f7' : '#111216';
+    if (metaTheme) metaTheme.content = resolved === 'light' ? '#e9e9ec' : '#0f0f10';
   }
 
   system.addEventListener('change', () => {
@@ -693,6 +693,9 @@
     apply: (values) => apply(values, true),
     mount,
     savePaper,
+    setTheme: (theme) => {
+      if (validThemes.has(theme)) return savePreferencesNow({ theme });
+    },
     get: () => current,
     clearPreview: () => {
       draftOpacity = null;

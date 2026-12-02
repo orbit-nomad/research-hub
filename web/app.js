@@ -2,6 +2,7 @@
 
 const icons = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
   pin: '<path d="m9 3 10 3-2 2-.8 5.5 1.6 2.5-4.7-1.4-3 6.8 1-7.4L6 12.5l2.6-1.4 2.3-5L9 3Z"/>',
   minimize: '<path d="M5 12h14"/>',
   ideas:
@@ -547,8 +548,9 @@ function sourceTime(feed = {}) {
 }
 function paperPanel(full = false) {
   const feed = state.sources.papers || {};
-  let content =
-    '<div class="radar-strip"><span class="radar-dot" aria-hidden="true"></span><strong>具身智能每日精选</strong><span class="radar-criteria">CCF A · Spotlight / Oral</span></div>';
+  let content = full
+    ? '<div class="radar-strip"><span class="radar-dot" aria-hidden="true"></span><strong>具身智能每日精选</strong><span class="radar-criteria">CCF A · Spotlight / Oral</span></div>'
+    : '';
   if (state.papers.length) {
     content +=
       '<div class="list">' +
@@ -558,11 +560,11 @@ function paperPanel(full = false) {
           (p) =>
             '<button type="button" class="paper-entry" data-action="paper" data-id="' +
             esc(p.id) +
-            '"><span class="tag is-venue">' +
+            '"><span class="paper-tags"><span class="tag is-venue">' +
             esc(p.venue) +
             '</span><span class="tag">' +
             esc(p.award) +
-            '</span><strong>' +
+            '</span></span><strong>' +
             esc(p.title) +
             '</strong><span class="item-meta">' +
             esc(p.date || '') +
@@ -587,7 +589,7 @@ function paperPanel(full = false) {
     !full && state.papers.length > 3
       ? footer(sourceTime(feed), '全部 ' + state.papers.length + ' 篇', 'page', 'papers')
       : footer(sourceTime(feed), '筛选与来源', 'source', 'papers');
-  return panel('papers', state.papers.length + ' 篇入选', content);
+  return panel('papers', full ? state.papers.length + ' 篇入选' : state.papers.length + ' 篇 · CCF A 精选', content);
 }
 function newsPanel(full = false) {
   const sources = state.sources.news || [];
@@ -717,7 +719,7 @@ function agentQuotaPanel() {
             ? 'is-stale'
             : q.status === 'observed'
               ? 'is-running'
-              : 'is-succeeded';
+              : '';
       const pillLabel = !q.configured
         ? '未配置'
         : maxUsed >= 95
@@ -727,8 +729,8 @@ function agentQuotaPanel() {
             : quotaStatusText[q.status] || q.status;
       const sub =
         q.auth_mode === 'cli'
-          ? '官方账号登录'
-          : [q.account_label || '默认账户', q.base_url ? '中转' : '官方直连'].join(' · ');
+          ? '账号登录'
+          : [q.account_label || '默认', q.base_url ? '中转' : '直连'].join(' · ');
       const winHtml = windows.length
         ? windows
             .slice(0, 3)
@@ -746,6 +748,7 @@ function agentQuotaPanel() {
               return (
                 '<div class="agent-win-row"><div class="agent-win-meta"><span>' +
                 esc(quotaWindowNames[w.name] || w.name) +
+                (reset ? ' · ' + esc(reset) : '') +
                 '</span><b>' +
                 esc(valText) +
                 '</b></div>' +
@@ -756,28 +759,29 @@ function agentQuotaPanel() {
                     (showRemaining ? 100 - used : used).toFixed(1) +
                     '%"></i></div>'
                   : '') +
-                (reset ? '<span class="agent-win-reset">' + esc(reset) + '</span>' : '') +
                 '</div>'
               );
             })
             .join('')
         : '<p class="agent-win-empty">' +
-          esc(q.configured ? '已就绪 · 点击右上角「检测额度」或发起对话后更新' : q.auth_mode === 'cli' ? '未检测到本机 CLI 登录' : '前往设置配置 API Key / 中转站') +
+          esc(q.configured ? '已就绪 · 点击「检测额度」或对话后自动读取' : q.auth_mode === 'cli' ? '未检测到本机 CLI 登录' : '前往设置配置 API Key / 中转站') +
           '</p>';
       return (
         '<button type="button" class="agent-quota-card' +
         (q.configured ? '' : ' is-unconfigured') +
         '" data-action="open-quota-provider" data-id="' +
         esc(q.id) +
-        '"><div class="agent-card-head"><strong class="agent-card-name">' +
+        '"><div class="agent-card-head"><div class="agent-card-title"><strong class="agent-card-name">' +
         esc(q.label.replace('（账号登录）', '')) +
-        '</strong><span class="status-pill ' +
+        '</strong><span class="agent-card-sub">' +
+        esc(sub) +
+        '</span></div><span class="status-pill ' +
         pillClass +
         '">' +
         esc(pillLabel) +
-        '</span></div><span class="agent-card-sub">' +
-        esc(sub) +
-        '</span><div class="agent-win-list">' +
+        '</span></div><div class="agent-win-list' +
+        (windows.length > 1 ? ' is-multi' : '') +
+        '">' +
         winHtml +
         '</div></button>'
       );
@@ -797,7 +801,7 @@ function agentQuotaPanel() {
     '">' +
     (quotaShowAll ? '仅看已连接' : '全部 ' + all.length + ' 个渠道') +
     '</button>' +
-    '<button type="button" class="chip is-primary" data-action="refresh-quota" ' +
+    '<button type="button" class="chip" data-action="refresh-quota" ' +
     (refreshingQuota ? 'disabled' : '') +
     '>' +
     icon('refresh') +
@@ -1419,26 +1423,7 @@ document.addEventListener('click', async (ev) => {
       );
       break;
     case 'refresh-quota':
-      if (refreshingQuota) break;
-      refreshingQuota = true;
-      paint(true);
-      try {
-        const res = await fetch('/api/ai/quota/refresh', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Research-Hub': 'assistant' },
-          body: '{}',
-          signal: AbortSignal.timeout(25000)
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-        if (state && Array.isArray(data.providers)) state.quota = data.providers;
-        toast('已刷新本机 AI Agent 额度');
-      } catch (err) {
-        toast('额度检测失败：' + String(err.message));
-      } finally {
-        refreshingQuota = false;
-        paint(true);
-      }
+      await triggerQuotaRefresh();
       break;
     case 'copy':
       try {
@@ -1474,6 +1459,277 @@ dialog.addEventListener('click', (ev) => {
 });
 el('open-assistant').addEventListener('click', () => {
   window.dispatchEvent(new CustomEvent('researchhub:assistant'));
+});
+
+/* Spotlight / Linear ⌘K Global Command Palette */
+const cmdDialog = el('cmd-palette');
+const cmdInput = el('cmd-input');
+const cmdResults = el('cmd-results');
+let cmdItems = [];
+let cmdActive = 0;
+
+function buildCommandItems(query) {
+  const q = query.trim().toLowerCase();
+  const match = (...parts) => !q || parts.filter(Boolean).join(' ').toLowerCase().includes(q);
+  const items = [];
+
+  const actions = [
+    {
+      group: '快捷命令',
+      icon: 'refresh',
+      title: '检测全部 AI Agent 额度',
+      meta: '并发拉取本机 Codex / Claude CLI 实时额度',
+      keywords: 'quota codex claude agent refresh 额度 检测 刷新',
+      run: () => document.querySelector('[data-action="refresh-quota"]')?.click() || triggerQuotaRefresh()
+    },
+    {
+      group: '快捷命令',
+      icon: 'spark',
+      title: '打开 AI 科研助手',
+      meta: '右侧分屏对话 / 协作 / 额度面板',
+      keywords: 'ai chat assistant 助手 对话 侧边栏',
+      run: () => window.dispatchEvent(new CustomEvent('researchhub:assistant', { detail: { tab: 'chat' } }))
+    },
+    {
+      group: '快捷命令',
+      icon: 'spark',
+      title: '查看 AI Agent 额度详情与自动重置',
+      meta: '打开侧边栏「额度」标签',
+      keywords: 'quota reset hi 额度 重置',
+      run: () => window.dispatchEvent(new CustomEvent('researchhub:assistant', { detail: { tab: 'quota' } }))
+    },
+    {
+      group: '快捷命令',
+      icon: 'settings',
+      title: '切换浅色外观（无色晶透玻璃）',
+      meta: '外观主题 · Light Mode',
+      keywords: 'theme light 主题 浅色 白天 亮色',
+      run: () => {
+        window.HubPreferences.setTheme('light');
+        toast('已切换为浅色模式');
+      }
+    },
+    {
+      group: '快捷命令',
+      icon: 'settings',
+      title: '切换深色外观（无色烟熏玻璃）',
+      meta: '外观主题 · Dark Mode',
+      keywords: 'theme dark 主题 深色 夜间 暗黑',
+      run: () => {
+        window.HubPreferences.setTheme('dark');
+        toast('已切换为深色模式');
+      }
+    },
+    {
+      group: '快捷命令',
+      icon: 'settings',
+      title: '外观跟随系统',
+      meta: '外观主题 · System',
+      keywords: 'theme system auto 主题 跟随系统 自动',
+      run: () => {
+        window.HubPreferences.setTheme('system');
+        toast('外观已设为跟随系统');
+      }
+    },
+    {
+      group: '快捷命令',
+      icon: 'refresh',
+      title: '刷新工作台数据',
+      meta: '立即同步实验、GPU、截稿与论文',
+      keywords: 'sync reload refresh 刷新 同步',
+      run: () => sync()
+    }
+  ];
+  actions.forEach((a) => {
+    if (match(a.title, a.meta, a.keywords)) items.push(a);
+  });
+
+  Object.entries(pages).forEach(([id, [shortName, fullTitle]]) => {
+    if (match(shortName, fullTitle, id)) {
+      items.push({
+        group: '页面导航',
+        icon: id,
+        title: fullTitle,
+        meta: '#' + id,
+        run: () => {
+          location.hash = id;
+        }
+      });
+    }
+  });
+
+  if (state) {
+    (state.papers || []).forEach((p) => {
+      if (match(p.title, p.venue, p.award, p.date)) {
+        items.push({
+          group: '精读论文',
+          icon: 'papers',
+          title: p.title,
+          meta: [p.venue, p.award, p.date].filter(Boolean).join(' · '),
+          run: () => showPaper(p.id)
+        });
+      }
+    });
+    (state.deadlines || [])
+      .filter((d) => Date.parse(d.deadline) > Date.now())
+      .slice(0, 30)
+      .forEach((d) => {
+        if (match(d.title, d.area, d.year, d.sub)) {
+          const leftMs = Date.parse(d.deadline) - Date.now();
+          items.push({
+            group: '会议截稿',
+            icon: 'deadlines',
+            title: d.title + (d.year ? ' ' + d.year : ''),
+            meta: [d.area, dueLabel(leftMs)].filter(Boolean).join(' · '),
+            run: () => showDeadline(d.id)
+          });
+        }
+      });
+    (state.news || []).slice(0, 24).forEach((n) => {
+      if (match(n.title, n.source, n.excerpt)) {
+        items.push({
+          group: '科技快讯',
+          icon: 'news',
+          title: n.title,
+          meta: n.source || '快讯',
+          run: () => showNews(n.id)
+        });
+      }
+    });
+    (state.ideas || []).slice(0, 20).forEach((idea) => {
+      if (match(idea.title, idea.summary, (idea.tags || []).join(' '))) {
+        items.push({
+          group: 'Idea Bank',
+          icon: 'ideas',
+          title: idea.title,
+          meta: idea.status || '灵感',
+          run: () => {
+            location.hash = 'ideas';
+          }
+        });
+      }
+    });
+  }
+  return items.slice(0, q ? 24 : 14);
+}
+
+async function triggerQuotaRefresh() {
+  if (refreshingQuota) return;
+  refreshingQuota = true;
+  paint(true);
+  try {
+    const res = await fetch('/api/ai/quota/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Research-Hub': 'assistant' },
+      body: '{}',
+      signal: AbortSignal.timeout(25000)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+    if (state && Array.isArray(data.providers)) state.quota = data.providers;
+    toast('已刷新本机 AI Agent 额度');
+  } catch (err) {
+    toast('额度检测失败：' + String(err.message));
+  } finally {
+    refreshingQuota = false;
+    paint(true);
+  }
+}
+
+function renderCommandPalette() {
+  if (!cmdResults || !cmdInput) return;
+  cmdItems = buildCommandItems(cmdInput.value);
+  if (cmdActive >= cmdItems.length) cmdActive = 0;
+  if (!cmdItems.length) {
+    cmdResults.innerHTML = '<div class="cmd-empty">没有找到匹配的论文、会议或命令。</div>';
+    return;
+  }
+  let html = '';
+  let lastGroup = '';
+  cmdItems.forEach((item, idx) => {
+    if (item.group !== lastGroup) {
+      lastGroup = item.group;
+      html += '<div class="cmd-group">' + esc(item.group) + '</div>';
+    }
+    html +=
+      '<button type="button" class="cmd-item' +
+      (idx === cmdActive ? ' is-active' : '') +
+      '" role="option" aria-selected="' +
+      (idx === cmdActive) +
+      '" data-cmd-idx="' +
+      idx +
+      '"><span class="cmd-item-icon">' +
+      icon(item.icon) +
+      '</span><span class="cmd-item-body"><strong>' +
+      esc(item.title) +
+      '</strong><small>' +
+      esc(item.meta) +
+      '</small></span></button>';
+  });
+  cmdResults.innerHTML = html;
+}
+
+function openCommandPalette() {
+  if (!cmdDialog) return;
+  if (cmdDialog.open) {
+    cmdDialog.close();
+    return;
+  }
+  cmdInput.value = '';
+  cmdActive = 0;
+  renderCommandPalette();
+  cmdDialog.showModal();
+  cmdInput.focus();
+}
+
+function executeCommand(index) {
+  const item = cmdItems[index];
+  if (!item) return;
+  cmdDialog.close();
+  item.run();
+}
+
+el('open-command')?.addEventListener('click', openCommandPalette);
+cmdInput?.addEventListener('input', () => {
+  cmdActive = 0;
+  renderCommandPalette();
+});
+cmdInput?.addEventListener('keydown', (ev) => {
+  if (ev.key === 'ArrowDown') {
+    ev.preventDefault();
+    if (cmdItems.length) {
+      cmdActive = (cmdActive + 1) % cmdItems.length;
+      renderCommandPalette();
+      cmdResults.querySelector('.cmd-item.is-active')?.scrollIntoView({ block: 'nearest' });
+    }
+  } else if (ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    if (cmdItems.length) {
+      cmdActive = (cmdActive - 1 + cmdItems.length) % cmdItems.length;
+      renderCommandPalette();
+      cmdResults.querySelector('.cmd-item.is-active')?.scrollIntoView({ block: 'nearest' });
+    }
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    executeCommand(cmdActive);
+  }
+});
+cmdResults?.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-cmd-idx]');
+  if (btn) executeCommand(Number(btn.dataset.cmdIdx));
+});
+cmdDialog?.addEventListener('click', (ev) => {
+  if (ev.target !== cmdDialog) return;
+  const box = cmdDialog.getBoundingClientRect();
+  if (ev.clientX < box.left || ev.clientX > box.right || ev.clientY < box.top || ev.clientY > box.bottom) {
+    cmdDialog.close();
+  }
+});
+document.addEventListener('keydown', (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+    ev.preventDefault();
+    openCommandPalette();
+  }
 });
 el('refresh').addEventListener('click', sync);
 window.addEventListener('ideas-updated', sync);

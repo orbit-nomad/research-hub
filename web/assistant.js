@@ -15,7 +15,7 @@
     <div class="ai-shell">
     <header class="ai-header"><div class="ai-heading"><span aria-hidden="true" class="ai-mark">✦</span><h2 id="ai-title">科研助手</h2></div>
       <button type="button" class="ai-close" aria-label="关闭科研助手">×</button></header>
-    <nav class="ai-tabs" aria-label="助手功能"><button data-tab="chat">对话</button><button data-tab="team">多模型协作</button><button data-tab="connect">连接与精读</button><button data-tab="quota">额度</button></nav>
+    <nav class="ai-tabs" aria-label="助手功能"><button data-tab="chat" title="科研对话">对话</button><button data-tab="team" title="多模型协作">协作</button><button data-tab="connect" title="模型连接与每日精读">模型</button><button data-tab="quota" title="AI Agent 额度监控">额度</button></nav>
     <section class="ai-pane" data-pane="chat"><div class="ai-context-form"><label>对话模型<select id="ai-model"></select></label>
       <label>对话上下文<select id="ai-paper"><option value="">通用对话</option></select></label></div>
       <div id="ai-history" class="ai-history" role="log" aria-label="对话历史" aria-live="off"></div>
@@ -348,6 +348,22 @@
     byId('ai-interval').disabled = mode !== 'repeat';
     byId('ai-interval').required = mode === 'repeat';
   }
+  function makeMeter(usedPct, showRemaining, ariaLabel) {
+    const used = Math.min(100, Math.max(0, Number(usedPct)));
+    const val = showRemaining ? 100 - used : used;
+    const cls = used >= 95 ? ' is-critical' : used >= 75 ? ' is-high' : '';
+    const meter = document.createElement('div');
+    meter.className = 'meter' + cls;
+    meter.setAttribute('role', 'progressbar');
+    meter.setAttribute('aria-label', ariaLabel);
+    meter.setAttribute('aria-valuenow', String(Math.round(val)));
+    meter.setAttribute('aria-valuemin', '0');
+    meter.setAttribute('aria-valuemax', '100');
+    const fill = document.createElement('i');
+    fill.style.width = val.toFixed(1) + '%';
+    meter.append(fill);
+    return meter;
+  }
   function renderAllQuotas() {
     const box = byId('ai-quota-all');
     if (!box) return;
@@ -374,10 +390,7 @@
       top.append(name, badge);
       btn.append(top);
       if (win) {
-        const bar = document.createElement('progress');
-        bar.max = 100;
-        bar.value = showRemaining ? 100 - win.used_percent : win.used_percent;
-        btn.append(bar);
+        btn.append(makeMeter(win.used_percent, showRemaining, entry.label + ' 额度'));
       }
       btn.addEventListener('click', () => {
         byId('ai-quota-provider').value = entry.id;
@@ -399,14 +412,13 @@
     root.append(p);
     const showRemaining = window.HubPreferences.get().quota_display === 'remaining';
     (entry.windows || []).forEach((w) => {
-      const percent = Number.isFinite(w.used_percent) ? (showRemaining ? 100 - w.used_percent : w.used_percent) : null;
+      const hasPct = Number.isFinite(w.used_percent);
+      const percent = hasPct ? (showRemaining ? 100 - w.used_percent : w.used_percent) : null;
       const row = document.createElement('div'); row.className = 'ai-window';
       const heading = document.createElement('strong'); heading.textContent = names[w.name] || w.name;
       row.append(heading);
-      if (percent !== null) {
-        const bar = document.createElement('progress');
-        bar.max = 100; bar.value = percent;
-        bar.setAttribute('aria-label',showRemaining ? '剩余百分比' : '已使用百分比'); row.append(bar);
+      if (hasPct) {
+        row.append(makeMeter(w.used_percent, showRemaining, showRemaining ? '剩余百分比' : '已使用百分比'));
       }
       const data = document.createElement('small');
       data.textContent = [

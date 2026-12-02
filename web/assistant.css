@@ -74,10 +74,10 @@ html.is-resizing-ai * {
 .ai-resizer::after {
   content: '';
   width: 3px;
-  height: 44px;
+  height: 36px;
   border-radius: 999px;
   background: var(--border-strong);
-  opacity: 0;
+  opacity: 0.38;
   transition: opacity var(--dur-fast) ease, background var(--dur-fast) ease, height var(--dur-fast) ease;
 }
 
@@ -156,24 +156,27 @@ html.is-resizing-ai * {
 }
 
 .ai-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0.65rem 0.95rem 0.6rem;
   padding: 3px;
-  background: var(--bg-surface-subtle);
+  background: var(--bg-segment-track);
   border: 1px solid var(--border-hair);
   border-radius: 10px;
   gap: 2px;
 }
 
 .ai-tabs button {
-  flex: 1;
-  min-height: 32px;
-  padding: 0.3rem 0.2rem;
-  font-weight: 560;
+  min-height: 30px;
+  padding: 0.25rem 0.35rem;
+  font-weight: 540;
   border-radius: 7px;
   color: var(--ink-secondary);
   font-size: 0.79rem;
-  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .ai-tabs button:hover {
@@ -181,8 +184,9 @@ html.is-resizing-ai * {
 }
 
 .ai-tabs button[aria-pressed='true'] {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
+  color: var(--ink-primary);
+  background: var(--bg-segment-active);
+  box-shadow: var(--shadow-segment);
   font-weight: 620;
 }
 

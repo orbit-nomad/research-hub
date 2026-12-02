@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a1118" />
+    <meta name="theme-color" content="#0f0f10" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Research Hub" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -66,45 +66,50 @@
             <a class="window-action mobile-only-tool" href="#settings" id="mobile-settings" aria-label="工作台设置" title="工作台设置">
               <span data-icon="settings"></span>
             </a>
+            <button type="button" id="open-command" class="cmd-trigger" aria-label="快速搜索与命令" title="快速搜索与命令 (⌘K)">
+              <span data-icon="search"></span><kbd>⌘K</kbd>
+            </button>
             <button type="button" id="open-assistant" class="assistant-trigger">
               <span data-icon="spark"></span><span>AI 助手</span>
             </button>
-            <details class="layout-settings" id="layout-settings">
-              <summary aria-label="调整工作区大小" title="调整工作区大小">
-                <span data-icon="tune"></span>
-              </summary>
-              <div class="layout-popover">
-                <h2>工作区尺寸</h2>
-                <label for="layout-width"
-                  >宽度 <output id="width-value" for="layout-width">100%</output></label
-                >
-                <input id="layout-width" type="range" min="65" max="100" step="1" value="100" />
-                <label for="layout-height"
-                  >高度 <output id="height-value" for="layout-height">100%</output></label
-                >
-                <input id="layout-height" type="range" min="45" max="100" step="1" value="100" />
-                <button type="button" class="chip" id="layout-reset">恢复默认尺寸</button>
-              </div>
-            </details>
-            <button
-              type="button"
-              class="window-action"
-              id="pin-workspace"
-              aria-pressed="false"
-              aria-label="固定网页工作台"
-              title="固定展开，下次访问直接打开"
-            >
-              <span data-icon="pin"></span>
-            </button>
-            <button
-              type="button"
-              class="window-action"
-              id="collapse-workspace"
-              aria-label="收起到 HUD 横条"
-              title="收起到 HUD 横条"
-            >
-              <span data-icon="minimize"></span>
-            </button>
+            <div class="window-controls-pill" aria-label="窗口控制">
+              <details class="layout-settings" id="layout-settings">
+                <summary aria-label="调整工作区大小" title="调整工作区大小">
+                  <span data-icon="tune"></span>
+                </summary>
+                <div class="layout-popover">
+                  <h2>工作区尺寸</h2>
+                  <label for="layout-width"
+                    >宽度 <output id="width-value" for="layout-width">100%</output></label
+                  >
+                  <input id="layout-width" type="range" min="65" max="100" step="1" value="100" />
+                  <label for="layout-height"
+                    >高度 <output id="height-value" for="layout-height">100%</output></label
+                  >
+                  <input id="layout-height" type="range" min="45" max="100" step="1" value="100" />
+                  <button type="button" class="chip" id="layout-reset">恢复默认尺寸</button>
+                </div>
+              </details>
+              <button
+                type="button"
+                class="window-action"
+                id="pin-workspace"
+                aria-pressed="false"
+                aria-label="固定网页工作台"
+                title="固定展开，下次访问直接打开"
+              >
+                <span data-icon="pin"></span>
+              </button>
+              <button
+                type="button"
+                class="window-action"
+                id="collapse-workspace"
+                aria-label="收起到 HUD 横条"
+                title="收起到 HUD 横条"
+              >
+                <span data-icon="minimize"></span>
+              </button>
+            </div>
             <div class="identity" title="orbit-nomad">
               <span class="avatar">ON</span><span>orbit-nomad</span>
             </div>
@@ -155,6 +160,25 @@
         </button>
       </div>
       <div class="dialog-content" id="detail-body"></div>
+    </dialog>
+    <dialog id="cmd-palette" class="cmd-dialog" aria-label="快速搜索与命令">
+      <div class="cmd-head">
+        <span data-icon="search" aria-hidden="true"></span>
+        <input
+          id="cmd-input"
+          type="search"
+          placeholder="搜索论文、截稿会议、快讯、灵感，或执行快捷命令…"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <kbd class="cmd-esc">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="cmd-results" role="listbox" aria-label="匹配结果"></div>
+      <div class="cmd-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>↵</kbd> 执行</span>
+        <span><kbd>⌘K</kbd> 随时唤起</span>
+      </div>
     </dialog>
     <div class="toast" id="toast" role="status" hidden></div>
   </body>
