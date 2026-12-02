@@ -98,6 +98,18 @@ html[data-embedded] .landscape {
   display: none;
 }
 
+/* Inside native macOS WKWebView, let the real behind-window NSVisualEffectView / Liquid Glass shine through cleanly */
+html[data-embedded] .topbar {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-embedded] .panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .skip {
   position: fixed;
   top: -100px;

@@ -49,13 +49,17 @@ final class WorkspaceController: NSObject, NSWindowDelegate {
     private func readyWindow() -> NSWindow {
         if let window { return window }
         let content = WorkspaceView(store: store, pinned: isPinned, pinChanged: { [weak self] in self?.setPinned($0) })
-        let panel = NSWindow(contentViewController: NSHostingController(rootView: content))
+        let controller = NSHostingController(rootView: content)
+        controller.view.wantsLayer = true
+        controller.view.layer?.backgroundColor = NSColor.clear.cgColor
+        let panel = NSWindow(contentViewController: controller)
         panel.title = "Research Hub"
         panel.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
+        panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
         panel.minSize = CGSize(width: 560, height: 420)
@@ -80,6 +84,8 @@ final class WorkspaceController: NSObject, NSWindowDelegate {
 private struct WorkspaceView: View {
     @ObservedObject var store: HubStore
     @AppStorage("workspacePinned") var pinned = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let pinChanged: (Bool) -> Void
 
     init(store: HubStore, pinned: Bool, pinChanged: @escaping (Bool) -> Void) {
@@ -121,10 +127,11 @@ private struct WorkspaceView: View {
             }
             .padding(.leading, 76)
             .padding(.trailing, 14)
-            .frame(height: 40)
-            .background(.ultraThinMaterial)
+            .frame(height: 38)
 
-            Divider()
+            Rectangle()
+                .fill(Color.primary.opacity(scheme == .dark ? 0.12 : 0.08))
+                .frame(height: 0.5)
 
             if let connection = store.connection {
                 HubWebView(connection: connection)
@@ -132,12 +139,27 @@ private struct WorkspaceView: View {
                 HubConnectionView(store: store)
             }
         }
-        .background(NativeGlassBackdrop(material: .hudWindow))
+        .background {
+            if reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    Color.clear.glassEffect(.regular)
+                } else {
+                    NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover)
+                }
+                #else
+                NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover)
+                #endif
+            }
+        }
     }
 }
 
-private struct NativeGlassBackdrop: NSViewRepresentable {
+struct NativeGlassBackdrop: NSViewRepresentable {
     let material: NSVisualEffectView.Material
+    var cornerRadius: CGFloat = 0
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
@@ -145,6 +167,12 @@ private struct NativeGlassBackdrop: NSViewRepresentable {
         view.blendingMode = .behindWindow
         view.state = .active
         view.isEmphasized = false
+        if cornerRadius > 0 {
+            view.wantsLayer = true
+            view.layer?.cornerRadius = cornerRadius
+            view.layer?.cornerCurve = .continuous
+            view.layer?.masksToBounds = true
+        }
         return view
     }
 
@@ -152,5 +180,11 @@ private struct NativeGlassBackdrop: NSViewRepresentable {
         nsView.material = material
         nsView.blendingMode = .behindWindow
         nsView.state = .active
+        if cornerRadius > 0 {
+            nsView.wantsLayer = true
+            nsView.layer?.cornerRadius = cornerRadius
+            nsView.layer?.cornerCurve = .continuous
+            nsView.layer?.masksToBounds = true
+        }
     }
 }

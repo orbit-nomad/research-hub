@@ -165,13 +165,13 @@ private struct HUDGlass: ViewModifier {
                 content.glassEffect(.regular, in: shape)
             } else {
                 content
-                    .background(.ultraThinMaterial, in: shape)
+                    .background(NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover, cornerRadius: radius))
                     .clipShape(shape)
                     .overlay(
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(scheme == .dark ? 0.24 : 0.72),
+                                    Color.white.opacity(scheme == .dark ? 0.30 : 0.85),
                                     Color.primary.opacity(scheme == .dark ? 0.12 : 0.10)
                                 ],
                                 startPoint: .top,
@@ -183,13 +183,13 @@ private struct HUDGlass: ViewModifier {
             }
             #else
             content
-                .background(.ultraThinMaterial, in: shape)
+                .background(NativeGlassBackdrop(material: scheme == .dark ? .hudWindow : .popover, cornerRadius: radius))
                 .clipShape(shape)
                 .overlay(
                     shape.strokeBorder(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(scheme == .dark ? 0.24 : 0.72),
+                                Color.white.opacity(scheme == .dark ? 0.30 : 0.85),
                                 Color.primary.opacity(scheme == .dark ? 0.12 : 0.10)
                             ],
                             startPoint: .top,

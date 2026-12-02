@@ -156,12 +156,29 @@ struct HubOverview: View {
             if reduceTransparency {
                 shape.fill(Color(nsColor: .controlBackgroundColor))
             } else if useBlur {
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.primary.opacity((scheme == .dark ? 0.08 : 0.04) * alphaScale)))
+                // Clear specular crystal pane over the live behind-window macOS blur (avoids double-blurred gray)
+                shape.fill(
+                    LinearGradient(
+                        colors: scheme == .dark
+                            ? [Color.white.opacity(0.11 * alphaScale + 0.03), Color.white.opacity(0.04 * alphaScale + 0.01)]
+                            : [Color.white.opacity(0.36 * alphaScale + 0.10), Color.white.opacity(0.16 * alphaScale + 0.04)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
             } else {
                 shape.fill(Color(nsColor: .controlBackgroundColor).opacity(alphaScale))
             }
-            shape.strokeBorder(Color.primary.opacity(scheme == .dark ? 0.14 : 0.10), lineWidth: 0.65)
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: scheme == .dark
+                        ? [Color.white.opacity(0.24), Color.white.opacity(0.08)]
+                        : [Color.white.opacity(0.88), Color.black.opacity(0.08)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 0.7
+            )
         }
         .accessibilityElement(children: .combine)
     }
