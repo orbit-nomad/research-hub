@@ -140,7 +140,7 @@
     </td>
     <td width="33.3%" valign="top">
       <h4>Deadlines, News, Ideas &amp; ⌘K</h4>
-      <p>Collapsible CCF-A domain filter (defaults to AI); paginated tech news with complete first-paragraph lead capture; Idea Bank auto-archiving from Section 13; Spotlight-style <code>⌘K</code> command palette anywhere.</p>
+      <p>Focused CCF-A deadlines exclusively for Embodied AI, World Models, Video Generation &amp; Deep Learning (CVPR, ICCV, NeurIPS, ICML, ICLR, AAAI, IJCAI, ACL, SIGGRAPH, ACM MM); paginated news with first-paragraph leads; Idea Bank archiving; Spotlight <code>⌘K</code> palette.</p>
       <sub>→ <a href="feeds/README.md">Feed Sources &amp; Sync</a></sub>
     </td>
   </tr>

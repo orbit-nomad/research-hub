@@ -140,7 +140,7 @@
     </td>
     <td width="33.3%" valign="top">
       <h4>截稿、快讯、Idea Bank 与 ⌘K</h4>
-      <p>CCF A 截稿折叠式领域筛选（默认 AI）；快讯分页浏览并精准抓取首自然段；自动沉淀第 13 节灵感到 Idea Bank；任意页面按 <code>⌘K</code> 秒搜全站或执行快捷命令。</p>
+      <p>CCF A 截稿精准聚焦具身智能、世界模型、视频生成与深度学习顶会（CVPR / ICCV / NeurIPS / ICML / ICLR / AAAI / IJCAI / ACL / SIGGRAPH / ACM MM）；快讯分页并抓取首段；自动沉淀灵感到 Idea Bank；按 <code>⌘K</code> 秒搜全站。</p>
       <sub>→ <a href="feeds/README.md">数据源与同步说明</a></sub>
     </td>
   </tr>
