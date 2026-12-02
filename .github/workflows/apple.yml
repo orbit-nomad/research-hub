@@ -30,13 +30,14 @@ jobs:
             local bundle="$RUNNER_TEMP/hub-$scheme/Build/Products/$platform/$scheme.app"
             if [ "$scheme" = ResearchHubMac ]; then
               codesign --force --sign - "$bundle"
+              codesign --verify --strict "$bundle"
             fi
             ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/hub-apps/$scheme.zip"
           }
           build_target ResearchHubPhone 'generic/platform=iOS Simulator' Debug-iphonesimulator
           build_target ResearchHubPad 'generic/platform=iOS Simulator' Debug-iphonesimulator
           build_target ResearchHubWatch 'generic/platform=watchOS Simulator' Debug-watchsimulator
-          build_target ResearchHubMac 'platform=macOS' Debug ONLY_ACTIVE_ARCH=NO 'ARCHS=arm64 x86_64'
+          build_target ResearchHubMac 'platform=macOS' Debug ENABLE_DEBUG_DYLIB=NO ONLY_ACTIVE_ARCH=NO 'ARCHS=arm64 x86_64'
       - name: Upload app archives
         uses: actions/upload-artifact@v6
         with:
