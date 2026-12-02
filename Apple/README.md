@@ -9,7 +9,11 @@
 | ResearchHubPad | iPadOS 17 | iPad 独立应用，使用分栏导航，和 iPhone 共享后端。 |
 | ResearchHubWatch | watchOS 10 | 独立 Apple Watch 应用，直接显示实验进度、截稿和额度。在手表设置服务地址。 |
 
-## 构建运行
+## 下载与构建
+
+GitHub Actions 的 Apple apps 任务保存 macOS 应用包和三个模拟器应用包。macOS 包使用临时本地签名。开发者签名和公证需在分发时提供。[Apple 构建和下载](https://github.com/orbit-nomad/research-hub/actions/workflows/apple.yml)
+
+### 从源代码构建
 
 在安装 Xcode 和相应模拟器／设备 SDK 的 Mac 上执行。
 

@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Generate the project
         working-directory: Apple
         run: |
@@ -20,12 +20,26 @@ jobs:
         working-directory: Apple
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hub-apps"
           build_target() {
-            xcodebuild -project ResearchHub.xcodeproj -scheme "$1" -configuration Debug \
-              -destination "$2" -derivedDataPath "$RUNNER_TEMP/hub-$1" \
-              CODE_SIGNING_ALLOWED=NO build
+            local scheme="$1" destination="$2" platform="$3"
+            shift 3
+            xcodebuild -project ResearchHub.xcodeproj -scheme "$scheme" -configuration Debug \
+              -destination "$destination" -derivedDataPath "$RUNNER_TEMP/hub-$scheme" \
+              CODE_SIGNING_ALLOWED=NO "$@" build
+            local bundle="$RUNNER_TEMP/hub-$scheme/Build/Products/$platform/$scheme.app"
+            if [ "$scheme" = ResearchHubMac ]; then
+              codesign --force --sign - "$bundle"
+            fi
+            ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/hub-apps/$scheme.zip"
           }
-          build_target ResearchHubPhone 'generic/platform=iOS Simulator'
-          build_target ResearchHubPad 'generic/platform=iOS Simulator'
-          build_target ResearchHubWatch 'generic/platform=watchOS Simulator'
-          build_target ResearchHubMac 'platform=macOS'
+          build_target ResearchHubPhone 'generic/platform=iOS Simulator' Debug-iphonesimulator
+          build_target ResearchHubPad 'generic/platform=iOS Simulator' Debug-iphonesimulator
+          build_target ResearchHubWatch 'generic/platform=watchOS Simulator' Debug-watchsimulator
+          build_target ResearchHubMac 'platform=macOS' Debug ONLY_ACTIVE_ARCH=NO 'ARCHS=arm64 x86_64'
+      - name: Upload app archives
+        uses: actions/upload-artifact@v6
+        with:
+          name: ResearchHub-Apple-apps
+          path: ${{ runner.temp }}/hub-apps/*.zip
+          if-no-files-found: error
