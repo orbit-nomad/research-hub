@@ -6,7 +6,7 @@ Zotero 自带的 WebDAV 文件同步负责附件。Research Hub 用一个单独�
 
 在 WebDAV 服务内创建一个专用目录，例如 `https://dav.example.com/research-hub-inbox/`。Zotero 自己的附件目录通常名为 `zotero`，请单独保留。工作台服务账户需要在收件目录读列表和写文件，Mac 的同步程序只需要读取。
 
-分别在工作台服务器和 Mac 的运行环境设置以下变量。对于启用了 systemd 用户服务的服务器，将这些变量写入其受限权限环境文件，再重启服务。Mac 端也可以使用对收件目录有只读权限的同一服务账户或另一个账户。
+分别在工作台服务器和 Mac 的运行环境设置以下变量。下面命令使用 Bash。对于启用了 systemd 用户服务的服务器，将这些变量写入其受限权限环境文件，再重启服务。Mac 端也可以使用对收件目录有只读权限的同一服务账户或另一个账户。
 
 ```bash
 export RESEARCH_HUB_WEBDAV_URL=https://dav.example.com/research-hub-inbox/

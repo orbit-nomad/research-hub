@@ -148,9 +148,9 @@ def account_scope(provider, account_id):
     return f"{provider}:{account_id}" if account_id else provider
 
 
-def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None):
+def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None, account_id=None):
     from hub_settings import provider_account
-    account = provider_account(provider)
+    account = provider_account(provider, account_id)
     provider = account_scope(provider, account["id"] if account else "")
     if not isinstance(auto_hi, bool):
         raise ValueError("auto_hi 需要布尔值")

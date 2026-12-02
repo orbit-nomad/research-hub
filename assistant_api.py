@@ -74,7 +74,10 @@ def post(path, body, papers):
         if type(auto_hi) is not bool:
             raise ValueError('请选择是否在重置后发送 hi')
         options = {k: body[k] for k in ('next_reset_at', 'interval_hours') if k in body}
-        ai_quota.configure(provider, auto_hi=auto_hi, **options)
+        active_account = selected.get('account_id') or ''
+        if 'account' in body and body['account'] != active_account:
+            raise ValueError('当前 AI 账户已切换，请重新打开助手')
+        ai_quota.configure(provider, account_id=active_account, auto_hi=auto_hi, **options)
         return {'saved': True}
     if path != '/api/ai/chat':
         raise KeyError(path)

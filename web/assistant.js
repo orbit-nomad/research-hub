@@ -438,7 +438,9 @@
     const btn = e.target.querySelector('button'); btn.disabled = true;
     try {
       const time = mode === 'observed' ? null : new Date(byId('ai-reset').value).toISOString();
-      await request('/api/ai/quota', {provider:byId('ai-quota-provider').value, auto_hi:byId('ai-ping').checked,
+      const pid = byId('ai-quota-provider').value;
+      const account = choose(quota, pid)?.account_id || '';
+      await request('/api/ai/quota', {provider:pid, account, auto_hi:byId('ai-ping').checked,
         next_reset_at:time, interval_hours:mode === 'repeat' ? Number(byId('ai-interval').value) : null});
       await loadQuota(true); note('额度重置设置已保存。');
     } catch (error) { note(error.message); }
