@@ -87,6 +87,29 @@ print(json.dumps({'id':2,'result':{'rateLimits':{'primary':{'usedPercent':100,'r
         headers = q._codex_headers(str(fake))
         self.assertEqual(headers, {"x-hub-quota-primary-used-percent": 100, "x-hub-quota-primary-reset": 1800000000})
 
+    def test_claude_read_only_protocol(self):
+        import ai_providers
+
+        fake = Path(self.temp.name) / "claude"
+        fake.write_text("""#!/usr/bin/env python3
+import json,sys
+req = json.loads(sys.stdin.readline())
+assert req['type'] == 'control_request' and req['request']['subtype'] == 'get_usage'
+print(json.dumps({'type':'control_response','response':{'request_id':req['request_id'],'response':{
+    'rate_limits_available':True,'rate_limits':{
+        'five_hour':{'utilization':79.2,'resets_at':'2026-01-01T05:00:00Z'},
+        'seven_day_opus':{'utilization':100,'resets_at':'2026-01-07T00:00:00Z'}
+    }}}}),flush=True)
+""")
+        fake.chmod(0o700)
+        ai_providers._cli_env = os.environ.copy
+        ai_providers.providers = lambda: [{'id': 'claude-cli', 'label': 'Claude', 'configured': True}]
+        headers = q._claude_headers(str(fake))
+        q.observe('claude-cli', headers)
+        item = self.view()
+        self.assertEqual([79.2, 100], [w['used_percent'] for w in item['windows']])
+        self.assertIsNone(item['next_ping_at'])
+
     def test_reset_dates_require_timezone(self):
         with self.assertRaises(ValueError):
             q.configure("openai", auto_hi=True, next_reset_at="2026-01-02T00:00:00")
