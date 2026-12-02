@@ -12,6 +12,8 @@ body {
   min-height: 100dvh;
   color: var(--ink-primary);
   background: var(--bg-canvas);
+  font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -196,7 +198,7 @@ html[data-embedded] #collapse-workspace {
   white-space: nowrap;
   font-family: var(--font-display);
   font-size: 0.92rem;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
@@ -264,7 +266,7 @@ html[data-embedded] #collapse-workspace {
 .hud-stats strong {
   font-family: var(--font-display);
   font-size: 1.28rem;
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.15;
   color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
@@ -294,7 +296,7 @@ html[data-embedded] #collapse-workspace {
 }
 
 #hud-deadline strong {
-  font-weight: 560;
+  font-weight: 600;
   color: var(--status-warn);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -445,7 +447,7 @@ main {
   border: 1px solid transparent;
   border-radius: 8px;
   font-size: 0.83rem;
-  font-weight: 530;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -513,7 +515,7 @@ main {
 .cmd-trigger kbd {
   font-family: var(--font-sans);
   font-size: 0.7rem;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-tertiary);
   letter-spacing: 0.02em;
 }
@@ -525,7 +527,7 @@ main {
   white-space: nowrap;
   color: var(--accent-strong);
   font-size: 0.82rem;
-  font-weight: 580;
+  font-weight: 600;
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-control);
   background: var(--accent-soft);
@@ -632,7 +634,7 @@ main {
 .layout-popover output {
   font-variant-numeric: tabular-nums;
   color: var(--ink-primary);
-  font-weight: 560;
+  font-weight: 600;
 }
 
 .layout-popover input[type='range'] {
@@ -672,7 +674,7 @@ main {
   background: var(--bg-surface-subtle);
   font-size: 0.66rem;
   letter-spacing: 0.02em;
-  font-weight: 640;
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -709,7 +711,7 @@ main {
 h1 {
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 1.55vw, 1.48rem);
-  font-weight: 660;
+  font-weight: 700;
   letter-spacing: -0.028em;
   margin: 0;
   line-height: 1.25;
@@ -768,7 +770,7 @@ h1 {
   border-radius: var(--radius-control);
   padding: 6px 11px;
   font-size: 0.82rem;
-  font-weight: 530;
+  font-weight: 500;
   color: var(--ink-primary);
   min-height: 34px;
 }
@@ -947,7 +949,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .panel-title h2 {
   font-family: var(--font-display);
-  font-weight: 620;
+  font-weight: 600;
   font-size: 0.95rem;
   margin: 0;
   letter-spacing: -0.01em;
@@ -1008,7 +1010,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   font-size: 0.8rem;
   padding: 4px 8px;
   margin-right: -8px;
-  font-weight: 560;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1109,7 +1111,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .agent-card-name {
   font-size: 0.84rem;
-  font-weight: 620;
+  font-weight: 600;
   color: var(--ink-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -1157,7 +1159,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .agent-win-meta b {
   color: var(--ink-primary);
-  font-weight: 620;
+  font-weight: 600;
   flex: none;
 }
 
@@ -1219,7 +1221,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   color: var(--ink-primary);
   font-size: 1.38rem;
   line-height: 1.15;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -1351,7 +1353,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .experiment strong {
   font-size: 0.9rem;
-  font-weight: 580;
+  font-weight: 600;
   color: var(--ink-primary);
   overflow-wrap: anywhere;
 }
@@ -1363,7 +1365,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   padding: 2px 7px;
   border-radius: var(--radius-tag);
   font-size: 0.72rem;
-  font-weight: 560;
+  font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   background: var(--status-idle-soft);
@@ -1442,7 +1444,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .device-row strong {
   font-size: 0.9rem;
-  font-weight: 580;
+  font-weight: 600;
   color: var(--ink-primary);
   overflow-wrap: anywhere;
 }
@@ -1474,7 +1476,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   justify-content: space-between;
   gap: 8px;
   font-size: 0.82rem;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-primary);
 }
 
@@ -1574,7 +1576,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .item-title {
   display: block;
-  font-weight: 560;
+  font-weight: 600;
   font-size: 0.89rem;
   line-height: 1.45;
   color: var(--ink-primary);
@@ -1684,7 +1686,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   margin-left: auto;
   font-size: 0.72rem;
   color: var(--ink-secondary);
-  font-weight: 540;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -1708,13 +1710,13 @@ html[data-embedded] .desktop-window #workspace-frame {
   font-size: 0.66rem;
   line-height: 1.1;
   color: var(--ink-secondary);
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .date-tile b {
   font-family: var(--font-display);
   font-size: 1.12rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -1740,7 +1742,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .deadline-count {
   font-size: 0.75rem;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1793,7 +1795,7 @@ html[data-embedded] .desktop-window #workspace-frame {
 
 .chip {
   font-size: 0.78rem;
-  font-weight: 540;
+  font-weight: 500;
   min-height: 30px;
   border-radius: var(--radius-control);
   border: 1px solid var(--border-hair);
@@ -1918,7 +1920,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   font-family: var(--font-display);
   font-size: 1.08rem;
   line-height: 1.35;
-  font-weight: 640;
+  font-weight: 600;
   margin: 3px 0 2px;
   color: var(--ink-primary);
 }
@@ -1966,8 +1968,10 @@ html[data-embedded] .desktop-window #workspace-frame {
   -webkit-line-clamp: 2;
   overflow: hidden;
   font-size: 0.86rem;
-  line-height: 1.4;
-  font-weight: 580;
+  line-height: 1.44;
+  letter-spacing: -0.011em;
+  text-wrap: pretty;
+  font-weight: 600;
   color: var(--ink-primary);
   margin: 4px 0 2px;
 }
@@ -1987,7 +1991,7 @@ html[data-embedded] .desktop-window #workspace-frame {
   border: 1px solid var(--border-hair);
   color: var(--ink-secondary);
   font-size: 0.69rem;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.35;
   padding: 1px 6px;
 }
@@ -2069,7 +2073,7 @@ dialog::backdrop {
 .dialog-header h2 {
   font-family: var(--font-display);
   font-size: 1.2rem;
-  font-weight: 640;
+  font-weight: 600;
   line-height: 1.38;
   letter-spacing: -0.02em;
   margin: 0;
@@ -2086,7 +2090,7 @@ dialog::backdrop {
 
 .dialog-context {
   font-size: 0.78rem;
-  font-weight: 560;
+  font-weight: 600;
   line-height: 1.4;
   margin: 0 0 4px;
   color: var(--accent-strong);
@@ -2104,7 +2108,7 @@ dialog::backdrop {
 
 .dialog-content h3 {
   font-size: 0.98rem;
-  font-weight: 620;
+  font-weight: 600;
   margin: 18px 0 6px;
   color: var(--ink-primary);
 }
@@ -2258,7 +2262,7 @@ dialog::backdrop {
   }
   dialog.is-paper .paper-toc-title {
     font-size: 0.74rem;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--ink-tertiary);
     margin: 0 0 6px 8px;
   }
@@ -2300,7 +2304,7 @@ dialog::backdrop {
 
 .log-err {
   color: var(--status-danger);
-  font-weight: 560;
+  font-weight: 600;
 }
 
 .log-warn {
@@ -2334,7 +2338,7 @@ dialog::backdrop {
   align-items: center;
   gap: 6px;
   font-size: 0.73rem;
-  font-weight: 640;
+  font-weight: 600;
   color: var(--accent-strong);
   padding: 2px 8px;
   border-radius: var(--radius-pill);
@@ -2360,9 +2364,11 @@ dialog::backdrop {
 }
 
 .reader {
-  max-width: 70ch;
-  font-size: 0.98rem;
-  line-height: 1.82;
+  max-width: 68ch;
+  font-size: 0.96rem;
+  line-height: 1.78;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
   color: var(--ink-primary);
 }
 
@@ -2371,7 +2377,7 @@ dialog::backdrop {
 .reader h3 {
   font-family: var(--font-display);
   font-size: 1.12rem;
-  font-weight: 640;
+  font-weight: 600;
   line-height: 1.45;
   margin: 26px 0 10px;
   letter-spacing: -0.015em;
@@ -2464,7 +2470,7 @@ dialog::backdrop {
   padding: 9px 16px;
   border-radius: var(--radius-pill);
   font-size: 0.84rem;
-  font-weight: 540;
+  font-weight: 500;
   animation: toast-in var(--dur-base) var(--ease-out);
 }
 
@@ -2525,7 +2531,7 @@ dialog::backdrop {
 .settings-card h2 {
   font-family: var(--font-display);
   font-size: 0.96rem;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--ink-primary);
 }
@@ -2568,7 +2574,7 @@ dialog::backdrop {
 
 .settings-row-label strong {
   font-size: 0.85rem;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-primary);
 }
 
@@ -2576,7 +2582,7 @@ dialog::backdrop {
   display: grid;
   gap: 5px;
   font-size: 0.81rem;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--ink-secondary);
 }
 
@@ -2596,7 +2602,7 @@ dialog::backdrop {
   min-height: 28px;
   border-radius: 7px;
   font-size: 0.78rem;
-  font-weight: 540;
+  font-weight: 500;
   color: var(--ink-secondary);
   white-space: nowrap;
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
@@ -3108,7 +3114,7 @@ dialog::backdrop {
     min-height: 46px;
     border-radius: 21px;
     font-size: 0.65rem;
-    font-weight: 540;
+    font-weight: 500;
     color: var(--ink-secondary);
     transition: color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
   }
@@ -3122,7 +3128,7 @@ dialog::backdrop {
     background: var(--bg-segment-active);
     box-shadow: var(--shadow-segment);
     color: var(--ink-primary);
-    font-weight: 640;
+    font-weight: 600;
   }
 
   .mobile-tabbar a:active {
@@ -3246,7 +3252,7 @@ dialog.cmd-dialog[open] {
   background: var(--bg-surface-subtle);
   font-family: var(--font-sans);
   font-size: 0.68rem;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-tertiary);
 }
 
@@ -3260,7 +3266,7 @@ dialog.cmd-dialog[open] {
 .cmd-group {
   padding: 7px 10px 4px;
   font-size: 0.69rem;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-tertiary);
 }
@@ -3312,7 +3318,7 @@ dialog.cmd-dialog[open] {
 
 .cmd-item-body strong {
   font-size: 0.85rem;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-primary);
   white-space: nowrap;
   overflow: hidden;

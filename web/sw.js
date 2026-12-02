@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'research-hub-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v11';
+const CACHE_NAME = CACHE_PREFIX + 'v12';
 const OFFLINE_PAGE = '/offline.html';
 const STATIC_ASSETS = [
   OFFLINE_PAGE,

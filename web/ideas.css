@@ -51,7 +51,7 @@
 
 .idea-row strong {
   font-size: 0.89rem;
-  font-weight: 580;
+  font-weight: 600;
   color: var(--ink-primary);
 }
 
@@ -75,7 +75,7 @@
   background: var(--bg-surface-subtle);
   color: var(--ink-primary);
   font-size: 0.8rem;
-  font-weight: 560;
+  font-weight: 600;
   transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
 
@@ -169,7 +169,7 @@
 
 .idea-source summary {
   cursor: pointer;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--ink-primary);
 }
 
@@ -190,7 +190,7 @@
   background: var(--accent);
   border-color: transparent;
   color: var(--ink-inverse);
-  font-weight: 620;
+  font-weight: 600;
 }
 
 .idea-status {
