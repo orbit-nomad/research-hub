@@ -377,3 +377,7 @@ systemctl --user enable --now research-hub.service
 <div align="center">
   <sub>Crafted for deep research focus · Built by <a href="https://github.com/orbit-nomad">orbit-nomad</a> · Inspired by Apple HIG, Linear, <a href="https://github.com/jazzenchen/agent-hud-open">Agent HUD</a> &amp; <a href="https://github.com/stablyai/orca">Orca</a></sub>
 </div>
+
+## MIT License
+
+You may use, modify, and distribute Research Hub, including for commercial purposes. Copies or substantial portions of the software must retain the original copyright and permission notices. The software is provided as is. See the [full MIT License](LICENSE).
