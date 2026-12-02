@@ -110,6 +110,24 @@
     });
     restoreTeamDraft();
   }
+  function renderRichText(node, text) {
+    node.classList.add('is-plain');
+    node.textContent = text;
+    if (!text) return;
+    if (typeof window.renderResearchPaper === 'function') {
+      node.classList.remove('is-plain');
+      window.renderResearchPaper(text, node);
+      return;
+    }
+    if (typeof window.HubReaderLibrary === 'function') {
+      window.HubReaderLibrary().then(() => {
+        if (node.isConnected && typeof window.renderResearchPaper === 'function') {
+          node.classList.remove('is-plain');
+          window.renderResearchPaper(text, node);
+        }
+      }).catch(() => {});
+    }
+  }
   function writeHistory(turns, forceEnd = false) {
     const root = byId('ai-history');
     const scrollEnd = forceEnd || root.scrollHeight - root.clientHeight - root.scrollTop < 55;
@@ -126,7 +144,12 @@
         item.className = 'ai-bubble ' + who;
         const title = document.createElement('small'), message = document.createElement('div');
         title.textContent = label;
-        message.textContent = text;
+        message.className = 'ai-bubble-body';
+        if (who === 'assistant') renderRichText(message, text);
+        else {
+          message.classList.add('is-plain');
+          message.textContent = text;
+        }
         item.append(title, message);
         root.appendChild(item);
       });
@@ -325,14 +348,22 @@
       heading.append(model);
       const output = document.createElement('div');
       output.className = 'ai-team-output';
-      output.textContent = s.text || s.error || (s.status === 'running' ? '正在生成…' : '等待角色输出');
+      if (s.text) renderRichText(output, s.text);
+      else {
+        output.classList.add('is-plain');
+        output.textContent = s.error || (s.status === 'running' ? '正在生成…' : '等待角色输出');
+      }
       row.append(heading, output);
       root.append(row);
     });
     if (job.answer || job.error) {
       const heading = document.createElement('h4'); heading.textContent = job.answer ? '综合结论' : '任务中断';
       const answer = document.createElement('div'); answer.className = 'ai-team-output ai-team-result';
-      answer.textContent = job.answer || job.error;
+      if (job.answer) renderRichText(answer, job.answer);
+      else {
+        answer.classList.add('is-plain');
+        answer.textContent = job.error;
+      }
       root.append(heading, answer);
     }
   }

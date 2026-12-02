@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#112e40" />
+    <meta name="theme-color" content="#0a1118" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Research Hub" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta
       name="description"
       content="Orbit Nomad 的科研工作台，集中查看 GPU 实验、会议截稿、论文解读和科技快讯。"
@@ -15,6 +15,7 @@
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/assets/app-icon-180.png" />
     <link rel="icon" href="/assets/orbit.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/tokens.css" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
     <link rel="stylesheet" href="/ideas.css" />
@@ -45,8 +46,8 @@
           ><span>最近截稿</span><strong id="hud-next-due">等待读取</strong></a
         >
         <div class="hud-actions">
-          <button type="button" id="hide-preview">收起摘要</button>
-          <button type="button" id="open-workspace">打开完整工作台</button>
+          <button type="button" id="hide-preview">收起</button>
+          <button type="button" id="open-workspace">打开工作台</button>
         </div>
       </div>
     </section>
@@ -59,15 +60,21 @@
           >
           <nav class="primary" aria-label="工作台导航" id="navigation"></nav>
           <div class="work-tools">
+            <a class="window-action mobile-only-tool" href="#ideas" id="mobile-ideas" aria-label="Idea Bank" title="Idea Bank">
+              <span data-icon="ideas"></span>
+            </a>
+            <a class="window-action mobile-only-tool" href="#settings" id="mobile-settings" aria-label="工作台设置" title="工作台设置">
+              <span data-icon="settings"></span>
+            </a>
             <button type="button" id="open-assistant" class="assistant-trigger">
-              <span data-icon="spark"></span> AI 助手
+              <span data-icon="spark"></span><span>AI 助手</span>
             </button>
             <details class="layout-settings" id="layout-settings">
               <summary aria-label="调整工作区大小" title="调整工作区大小">
                 <span data-icon="tune"></span>
               </summary>
               <div class="layout-popover">
-                <h2>工作区大小</h2>
+                <h2>工作区尺寸</h2>
                 <label for="layout-width"
                   >宽度 <output id="width-value" for="layout-width">100%</output></label
                 >
@@ -106,18 +113,20 @@
       </header>
       <main id="workspace" tabindex="-1">
         <div class="page-heading">
-          <div>
+          <div class="page-heading-title">
             <div class="location">
               <span class="workspace-symbol" aria-hidden="true">⌘</span> 个人空间 <span class="slash">/</span>
               <span id="crumb">总览</span>
             </div>
-            <h1 id="page-title">科研工作台</h1>
-            <p class="local-date" id="local-date"></p>
+            <div class="title-row">
+              <h1 id="page-title">科研工作台</h1>
+              <p class="local-date" id="local-date"></p>
+            </div>
           </div>
           <div class="sync-control">
             <span id="connection" role="status" class="sync-text"
               ><i class="dot"></i><span>正在连接</span></span
-            ><button type="button" class="refresh" id="refresh"><span data-icon="refresh"></span>刷新</button>
+            ><button type="button" class="refresh" id="refresh"><span data-icon="refresh"></span><span>刷新</span></button>
           </div>
         </div>
         <div id="notice" role="alert" hidden></div>
@@ -130,10 +139,11 @@
           <nav class="page-dots" id="page-dots" aria-label="工作区分页"></nav>
         </div>
       </main>
+      <nav class="mobile-tabbar" id="mobile-tabbar" aria-label="移动端主导航"></nav>
     </div>
     <dialog id="detail" aria-labelledby="detail-title">
       <div class="dialog-header">
-        <div>
+        <div class="dialog-heading">
           <p class="dialog-context" id="detail-context"></p>
           <h2 id="detail-title"></h2>
         </div>

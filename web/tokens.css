@@ -1,0 +1,268 @@
+/* Research Hub Unified Design Tokens
+ * Single source of truth for Dark & Light modes, Glass Hierarchy, Typography, Spacing, Radii, and Motion.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'PingFang SC', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Surface & Glass Hierarchy (Dark Mode) */
+  --hub-opacity: 0.78;
+  --shell-alpha: clamp(0.55, calc(var(--hub-opacity, 0.78) * 0.92 + 0.14), 0.96);
+  --bg-canvas: #0a1118;
+  --bg-shell: rgba(13, 22, 32, var(--shell-alpha));
+  --bg-topbar: rgba(11, 19, 28, 0.72);
+  --bg-surface: rgba(21, 33, 46, 0.72);
+  --bg-surface-subtle: rgba(255, 255, 255, 0.04);
+  --bg-surface-hover: rgba(255, 255, 255, 0.08);
+  --bg-surface-active: rgba(255, 255, 255, 0.12);
+  --bg-elevated: #121e2a;
+  --bg-elevated-header: #162433;
+  --bg-code: #0b151f;
+  --bg-input: rgba(10, 19, 28, 0.78);
+  --bg-hud: rgba(15, 27, 39, 0.84);
+  --bg-hud-expanded: rgba(14, 25, 36, 0.92);
+  --bg-backdrop: rgba(4, 10, 16, 0.62);
+
+  /* Ink / Text Hierarchy (WCAG AA+ guaranteed) */
+  --ink: #f1f5f9;
+  --ink-primary: #f1f5f9;
+  --muted: #9eb3c5;
+  --ink-secondary: #9eb3c5;
+  --dim: #738b9f;
+  --ink-tertiary: #738b9f;
+  --ink-inverse: #091521;
+
+  /* Borders & Specular Highlights */
+  --hair: rgba(226, 240, 255, 0.10);
+  --border-hair: rgba(226, 240, 255, 0.10);
+  --border-strong: rgba(226, 240, 255, 0.19);
+  --border-specular: rgba(255, 255, 255, 0.16);
+  --card: var(--bg-surface);
+
+  /* Semantic & Brand Accents */
+  --accent: #38bdf8;
+  --accent-strong: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-border: rgba(56, 189, 248, 0.30);
+
+  --mint: #34d399;
+  --status-running: #34d399;
+  --status-running-soft: rgba(52, 211, 153, 0.14);
+  --status-running-border: rgba(52, 211, 153, 0.28);
+
+  --amber: #fbbf24;
+  --status-warn: #fbbf24;
+  --status-warn-soft: rgba(251, 191, 36, 0.14);
+  --status-warn-border: rgba(251, 191, 36, 0.28);
+
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(248, 113, 113, 0.14);
+  --status-danger-border: rgba(248, 113, 113, 0.30);
+
+  --violet: #a78bfa;
+  --status-paper: #a78bfa;
+  --status-paper-soft: rgba(167, 139, 250, 0.14);
+  --status-paper-border: rgba(167, 139, 250, 0.26);
+
+  --blue: #60a5fa;
+  --status-idle: #64748b;
+  --status-idle-soft: rgba(100, 116, 139, 0.16);
+
+  /* Glass & Shadows */
+  --blur-shell: blur(28px) saturate(160%);
+  --blur-hud: blur(24px) saturate(165%);
+  --blur-bar: blur(20px) saturate(150%);
+  --shadow-shell: 0 24px 64px rgba(2, 8, 15, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --shadow-panel: 0 1px 2px rgba(2, 8, 15, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-elevated: 0 20px 56px rgba(2, 8, 15, 0.56);
+  --shadow-hud: 0 10px 32px rgba(2, 8, 15, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  /* Radii */
+  --radius-shell: 20px;
+  --radius-panel: 14px;
+  --radius-sub: 10px;
+  --radius-control: 8px;
+  --radius-tag: 6px;
+  --radius-pill: 999px;
+
+  /* Spacing & Density (Comfortable default) */
+  --space-panel: 16px;
+  --space-gap: 14px;
+  --space-row: 11px;
+
+  /* Motion (Apple HIG x Emil Design Engineering) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+
+  /* Wallpaper Overlay */
+  --landscape-overlay: linear-gradient(160deg, rgba(8, 18, 28, 0.76) 0%, rgba(12, 26, 40, 0.62) 50%, rgba(7, 16, 24, 0.80) 100%);
+  --scrollbar-thumb: rgba(158, 179, 197, 0.28);
+  --scrollbar-thumb-hover: rgba(158, 179, 197, 0.46);
+
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+
+/* Light Mode — Crisp Frosted Porcelain (Zero dark-mode color leaks) */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --shell-alpha: clamp(0.68, calc(var(--hub-opacity, 0.78) * 0.90 + 0.18), 0.98);
+  --bg-canvas: #e5eef5;
+  --bg-shell: rgba(245, 249, 252, var(--shell-alpha));
+  --bg-topbar: rgba(255, 255, 255, 0.78);
+  --bg-surface: rgba(255, 255, 255, 0.82);
+  --bg-surface-subtle: rgba(15, 31, 46, 0.038);
+  --bg-surface-hover: rgba(15, 31, 46, 0.068);
+  --bg-surface-active: rgba(15, 31, 46, 0.105);
+  --bg-elevated: #ffffff;
+  --bg-elevated-header: #f6f9fc;
+  --bg-code: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-hud: rgba(255, 255, 255, 0.86);
+  --bg-hud-expanded: rgba(255, 255, 255, 0.94);
+  --bg-backdrop: rgba(15, 28, 42, 0.34);
+
+  --ink: #0f1f2e;
+  --ink-primary: #0f1f2e;
+  --muted: #475e72;
+  --ink-secondary: #475e72;
+  --dim: #647b8e;
+  --ink-tertiary: #647b8e;
+  --ink-inverse: #ffffff;
+
+  --hair: rgba(15, 31, 46, 0.09);
+  --border-hair: rgba(15, 31, 46, 0.09);
+  --border-strong: rgba(15, 31, 46, 0.18);
+  --border-specular: rgba(255, 255, 255, 0.85);
+  --card: var(--bg-surface);
+
+  --accent: #0284c7;
+  --accent-strong: #0369a1;
+  --accent-soft: rgba(2, 132, 199, 0.10);
+  --accent-border: rgba(2, 132, 199, 0.26);
+
+  --mint: #059669;
+  --status-running: #059669;
+  --status-running-soft: rgba(5, 150, 105, 0.10);
+  --status-running-border: rgba(5, 150, 105, 0.24);
+
+  --amber: #b45309;
+  --status-warn: #b45309;
+  --status-warn-soft: rgba(180, 83, 9, 0.10);
+  --status-warn-border: rgba(180, 83, 9, 0.24);
+
+  --status-danger: #dc2626;
+  --status-danger-soft: rgba(220, 38, 38, 0.10);
+  --status-danger-border: rgba(220, 38, 38, 0.24);
+
+  --violet: #6d28d9;
+  --status-paper: #6d28d9;
+  --status-paper-soft: rgba(109, 40, 217, 0.09);
+  --status-paper-border: rgba(109, 40, 217, 0.22);
+
+  --blue: #1d4ed8;
+  --status-idle: #64748b;
+  --status-idle-soft: rgba(100, 116, 139, 0.12);
+
+  --shadow-shell: 0 20px 56px rgba(15, 35, 55, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --shadow-panel: 0 1px 3px rgba(15, 35, 55, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  --shadow-elevated: 0 20px 56px rgba(15, 35, 55, 0.18);
+  --shadow-hud: 0 10px 30px rgba(15, 35, 55, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --landscape-overlay: linear-gradient(160deg, rgba(232, 242, 249, 0.80) 0%, rgba(215, 232, 242, 0.68) 55%, rgba(226, 238, 246, 0.84) 100%);
+  --scrollbar-thumb: rgba(15, 31, 46, 0.18);
+  --scrollbar-thumb-hover: rgba(15, 31, 46, 0.34);
+}
+
+/* Compact Density Mode */
+:root[data-density='compact'] {
+  --space-panel: 12px;
+  --space-gap: 10px;
+  --space-row: 7px;
+}
+
+/* Browser surface polish (selection, caret, scrollbars) */
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink-primary);
+}
+
+* {
+  caret-color: var(--accent);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Reduced Transparency Support */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --bg-shell: #0e1822;
+    --bg-topbar: #0c151f;
+    --bg-surface: #152230;
+    --bg-hud: #13202d;
+    --bg-hud-expanded: #13202d;
+    --blur-shell: none;
+    --blur-hud: none;
+    --blur-bar: none;
+  }
+  :root[data-theme='light'] {
+    --bg-shell: #f2f6fa;
+    --bg-topbar: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-hud: #ffffff;
+    --bg-hud-expanded: #ffffff;
+  }
+}
+
+html[data-hub-no-blur] {
+  --blur-shell: none;
+  --blur-hud: none;
+  --blur-bar: none;
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-hub-less-motion] *,
+html[data-hub-less-motion] *::before,
+html[data-hub-less-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

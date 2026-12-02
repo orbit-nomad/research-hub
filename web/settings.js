@@ -19,7 +19,7 @@
     if (values) window.dispatchEvent(new CustomEvent('researchhub:preferences', {detail:current}));
     const theme = draftTheme ?? current.theme;
     root.dataset.theme = theme === 'system' ? (system.matches ? 'light' : 'dark') : theme;
-    document.querySelector('meta[name=theme-color]').content = root.dataset.theme === 'light' ? '#dbeaf3' : '#112e40';
+    document.querySelector('meta[name=theme-color]').content = root.dataset.theme === 'light' ? '#f1f5f9' : '#0a1118';
   }
 
   system.addEventListener('change', () => apply());
@@ -290,7 +290,7 @@
   }
 
   async function savePaper(button) {
-    const feedback = button.parentElement.nextElementSibling;
+    const feedback = button.closest('.paper-toolbar')?.nextElementSibling || button.parentElement.nextElementSibling;
     button.disabled = true;
     feedback.textContent = '正在存入 Zotero…';
     try {

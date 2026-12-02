@@ -7,18 +7,38 @@
   "start_url": "/#overview",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#112e40",
-  "theme_color": "#112e40",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0a1118",
+  "theme_color": "#0a1118",
   "icons": [
     {
       "src": "/assets/app-icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/assets/app-icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "实验与 GPU",
+      "short_name": "实验",
+      "url": "/#experiments"
+    },
+    {
+      "name": "论文雷达",
+      "short_name": "论文",
+      "url": "/#papers"
+    },
+    {
+      "name": "会议截稿",
+      "short_name": "截稿",
+      "url": "/#deadlines"
     }
   ]
 }

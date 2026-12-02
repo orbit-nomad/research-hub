@@ -105,6 +105,8 @@ document.querySelectorAll('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon);
 });
 
+const mobileTabs = ['overview', 'experiments', 'papers', 'deadlines', 'news'];
+
 function renderHeader() {
   el('navigation').innerHTML = Object.entries(pages)
     .map(
@@ -119,6 +121,27 @@ function renderHeader() {
         '</a>'
     )
     .join('');
+  const tabbar = el('mobile-tabbar');
+  if (tabbar) {
+    tabbar.innerHTML = mobileTabs
+      .map(
+        (key) =>
+          '<a href="#' +
+          key +
+          '" ' +
+          (page === key ? 'aria-current="page"' : '') +
+          '>' +
+          icon(key) +
+          '<span>' +
+          pages[key][0] +
+          '</span></a>'
+      )
+      .join('');
+  }
+  const mIdeas = el('mobile-ideas');
+  const mSettings = el('mobile-settings');
+  if (mIdeas) mIdeas.setAttribute('aria-pressed', String(page === 'ideas'));
+  if (mSettings) mSettings.setAttribute('aria-pressed', String(page === 'settings'));
   el('crumb').textContent = pages[page][0];
   el('page-title').textContent = pages[page][1];
   document.title = pages[page][1] + ' · Research Hub';
@@ -197,17 +220,33 @@ function runCategory(r) {
 function percent(value) {
   return value != null && Number.isFinite(Number(value)) ? Math.min(100, Math.max(0, Number(value))) : null;
 }
-function progressBar(value, label) {
+function progressBar(value, label, extraClass = '') {
   const val = percent(value);
-  return val === null
-    ? ''
-    : '<div class="meter" role="progressbar" aria-label="' +
-        esc(label) +
-        '" aria-valuenow="' +
-        val +
-        '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
-        val +
-        '%"></i></div>';
+  if (val === null) return '';
+  const level = val >= 95 ? ' is-critical' : val >= 85 ? ' is-high' : '';
+  return (
+    '<div class="meter' +
+    (extraClass ? ' ' + extraClass : '') +
+    level +
+    '" role="progressbar" aria-label="' +
+    esc(label) +
+    '" aria-valuenow="' +
+    val +
+    '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
+    val +
+    '%"></i></div>'
+  );
+}
+function formatElapsed(startedAt, finishedAt) {
+  const start = Date.parse(startedAt);
+  if (Number.isNaN(start)) return '';
+  const end = finishedAt ? Date.parse(finishedAt) : Date.now();
+  const sec = Math.max(0, Math.floor((end - start) / 1000));
+  if (sec < 60) return sec + 's';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return min + 'm';
+  const hr = Math.floor(min / 60);
+  return hr + 'h ' + (min % 60) + 'm';
 }
 function experimentPanel(full = false) {
   const all = state.experiments;
@@ -244,16 +283,29 @@ function experimentPanel(full = false) {
       .map((r) => {
         const value = percent(r.progress);
         const logs = Array.isArray(r.logs) ? r.logs.slice(-2).join('\n') : '';
+        const elapsed = formatElapsed(r.started_at, r.finished_at);
+        const pillClass =
+          r.status === 'running'
+            ? 'is-running'
+            : r.status === 'succeeded'
+              ? 'is-succeeded'
+              : r.status === 'failed'
+                ? 'is-failed'
+                : 'is-stale';
         return (
           '<button class="experiment" data-action="run" data-id="' +
           esc(r.id) +
           '"><span class="device-row"><strong>' +
           esc(r.name) +
-          '</strong><span class="state">' +
+          '</strong><span class="status-pill ' +
+          pillClass +
+          '">' +
           esc(stateLabels[r.status] || r.status) +
           '</span></span><span class="item-meta">' +
-          esc(r.host) +
-          (value !== null ? ' · ' + value.toFixed(1) + '%' : '') +
+          [r.host, elapsed ? '耗时 ' + elapsed : '', value !== null ? value.toFixed(1) + '%' : '']
+            .filter(Boolean)
+            .map(esc)
+            .join(' · ') +
           '</span>' +
           progressBar(value, '实验进度') +
           (logs ? '<pre class="log-excerpt">' + esc(logs) + '</pre>' : '') +
@@ -276,33 +328,59 @@ function gpuPanel() {
       (h) =>
         '<div class="device"><div class="device-row"><strong>' +
         esc(h.name || h.id) +
-        '</strong><span class="state"><i class="dot ' +
+        '</strong><span class="status-pill ' +
+        (h.online ? 'is-online' : '') +
+        '"><i class="dot ' +
         (h.online ? 'good' : '') +
         '"></i>' +
         (h.online ? '在线' : '离线') +
         '</span></div>' +
         (h.gpus || [])
           .map((g) => {
+            const utilVal = percent(g.utilization);
+            const vramPct =
+              g.memory_total_mb > 0 && g.memory_used_mb != null
+                ? percent((g.memory_used_mb / g.memory_total_mb) * 100)
+                : null;
             const mem =
               g.memory_total_mb > 0
-                ? Math.round((g.memory_used_mb / 1024) * 10) / 10 +
+                ? (g.memory_used_mb != null ? (g.memory_used_mb / 1024).toFixed(1) : '?') +
                   ' / ' +
-                  Math.round((g.memory_total_mb / 1024) * 10) / 10 +
+                  (g.memory_total_mb / 1024).toFixed(1) +
                   ' GiB'
-                : '显存未知';
+                : '未报告';
+            const busyState = !h.online
+              ? '离线'
+              : utilVal === null
+                ? '未知'
+                : utilVal <= 5 && (vramPct === null || vramPct <= 10)
+                  ? '空闲'
+                  : '繁忙';
+            const extras = [
+              g.temperature_c != null ? g.temperature_c + '°C' : '',
+              g.power_w != null ? Math.round(g.power_w) + 'W' : ''
+            ]
+              .filter(Boolean)
+              .join(' · ');
             return (
-              '<div class="gpu-line">' +
-              esc(g.name) +
-              '<span class="item-meta">GPU ' +
+              '<div class="gpu-line"><div class="gpu-header"><span>GPU ' +
               esc(g.index) +
-              ' · 利用率 ' +
-              (g.utilization != null ? esc(g.utilization) + '%' : '未知') +
-              (g.temperature_c != null ? ' · ' + esc(g.temperature_c) + ' °C' : '') +
-              '</span>' +
-              progressBar(g.utilization, 'GPU 利用率') +
-              '<span class="item-meta">' +
+              ' · ' +
+              esc(g.name) +
+              '</span><span class="status-pill ' +
+              (busyState === '空闲' ? 'is-running' : busyState === '繁忙' ? 'is-busy' : '') +
+              '">' +
+              esc(busyState) +
+              (extras ? ' · ' + esc(extras) : '') +
+              '</span></div><div class="gpu-metrics-grid"><div class="gpu-metric-item"><div class="gpu-metric-label"><span>算力利用率</span><b>' +
+              (utilVal !== null ? utilVal.toFixed(0) + '%' : '未知') +
+              '</b></div>' +
+              progressBar(utilVal, 'GPU 利用率') +
+              '</div><div class="gpu-metric-item"><div class="gpu-metric-label"><span>显存占用</span><b>' +
               esc(mem) +
-              '</span></div>'
+              '</b></div>' +
+              progressBar(vramPct, '显存占用', 'is-vram') +
+              '</div></div></div>'
             );
           })
           .join('') +
@@ -337,10 +415,14 @@ function deadlinePanel(full = false) {
       .slice(0, full ? undefined : 4)
       .map((d) => {
         const left = Date.parse(d.deadline) - Date.now();
+        const tier = left < 3 * 86400000 ? 'urgent' : left < 14 * 86400000 ? 'soon' : '';
+        const absFuture = d.abstract_deadline && Date.parse(d.abstract_deadline) > Date.now();
         return (
           '<button class="list-item" type="button" data-action="deadline" data-id="' +
           esc(d.id) +
-          '"><span class="date-tile"><small>' +
+          '"><span class="date-tile' +
+          (tier ? ' is-' + tier : '') +
+          '"><small>' +
           esc(formatDate(d.deadline, { month: 'short' })) +
           '</small><b>' +
           esc(new Date(d.deadline).getDate()) +
@@ -351,8 +433,9 @@ function deadlinePanel(full = false) {
           (d.round ? ' · ' + esc(d.round) : '') +
           ' · ' +
           esc(formatDate(d.deadline, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) +
+          (absFuture ? ' · 摘要 ' + esc(shortDate(d.abstract_deadline)) : '') +
           '</span></span><span class="deadline-count ' +
-          (left < 7 * 86400000 ? 'urgent' : '') +
+          tier +
           '">' +
           esc(dueLabel(left)) +
           '</span></button>'
@@ -392,7 +475,7 @@ function paperPanel(full = false) {
           (p) =>
             '<button type="button" class="paper-entry" data-action="paper" data-id="' +
             esc(p.id) +
-            '"><span class="tag">' +
+            '"><span class="tag is-venue">' +
             esc(p.venue) +
             '</span><span class="tag">' +
             esc(p.award) +
@@ -402,7 +485,7 @@ function paperPanel(full = false) {
             esc(p.date || '') +
             ' · ' +
             (p.summaryStatus === 'ready'
-              ? '阅读中文解读'
+              ? '中文精读'
               : p.summaryStatus === 'error'
                 ? '解读生成失败'
                 : '等待生成解读') +
@@ -452,7 +535,9 @@ function newsPanel(full = false) {
           esc(n.id) +
           '"><span class="item-content"><span class="item-title">' +
           esc(n.title) +
-          '</span><span class="item-meta">' +
+          '</span>' +
+          (full && n.excerpt ? '<span class="item-excerpt">' + esc(n.excerpt) + '</span>' : '') +
+          '<span class="item-meta">' +
           esc(n.source) +
           ' · ' +
           esc(shortDate(n.published_at)) +
@@ -573,12 +658,13 @@ async function sync() {
     el('refresh').disabled = false;
   }
 }
-function openDetail(context, title, body) {
+function openDetail(context, title, body, isPaper = false) {
   activeLog = null;
+  dialog.classList.toggle('is-paper', isPaper);
   el('detail-context').textContent = context;
   el('detail-title').textContent = title;
   el('detail-body').innerHTML = body;
-  dialog.scrollTop = 0;
+  el('detail-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   document.body.classList.add('dialog-open');
 }
@@ -688,7 +774,31 @@ async function updateLogs() {
         more = lines.length === 500;
       }
     }
-    pre.textContent = current.lines.length ? current.lines.join('\n') : '等待第一行日志…';
+    if (current.lines.length) {
+      const frag = document.createDocumentFragment();
+      current.lines.forEach((line, idx) => {
+        if (idx > 0) frag.append('\n');
+        const cls =
+          /\b(error|exception|traceback|fatal|oom|cuda error)\b/i.test(line)
+            ? 'log-err'
+            : /\b(warn|warning)\b/i.test(line)
+              ? 'log-warn'
+              : /\b(loss|acc|epoch|step|lr|eval)[=:\s]/i.test(line)
+                ? 'log-metric'
+                : '';
+        if (cls) {
+          const span = document.createElement('span');
+          span.className = cls;
+          span.textContent = line;
+          frag.append(span);
+        } else {
+          frag.append(line);
+        }
+      });
+      pre.replaceChildren(frag);
+    } else {
+      pre.textContent = '等待第一行日志…';
+    }
     if (nearBottom) pre.scrollTop = pre.scrollHeight;
     const run = state.experiments.find((r) => r.id === current.id);
     el('log-status').textContent =
@@ -777,6 +887,49 @@ function readerLibrary() {
       });
   return readerPromise;
 }
+window.HubReaderLibrary = readerLibrary;
+function buildPaperTOC(article) {
+  const headings = [...article.querySelectorAll('h1, h2, h3')];
+  if (headings.length < 3) return;
+  const layout = el('paper-layout');
+  const desktopToc = el('paper-toc');
+  const mobileToc = el('paper-toc-mobile');
+  if (!layout || !desktopToc || !mobileToc) return;
+  const items = headings.map((heading, idx) => {
+    const id = 'paper-sec-' + idx;
+    heading.id = id;
+    return { id, text: heading.textContent.trim() };
+  });
+  const makeList = () => {
+    const ul = document.createElement('ul');
+    ul.className = 'paper-toc-list';
+    items.forEach(({ id, text }) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = '#' + id;
+      a.textContent = text;
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        el(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (mobileToc.open) mobileToc.open = false;
+      });
+      li.append(a);
+      ul.append(li);
+    });
+    return ul;
+  };
+  desktopToc.replaceChildren();
+  const title = document.createElement('p');
+  title.className = 'paper-toc-title';
+  title.textContent = '章节目录';
+  desktopToc.append(title, makeList());
+  mobileToc.replaceChildren();
+  const summary = document.createElement('summary');
+  summary.textContent = '章节目录（' + items.length + ' 节）';
+  mobileToc.append(summary, makeList());
+  mobileToc.hidden = false;
+  layout.classList.add('has-toc');
+}
 async function showPaper(id) {
   const p = state.papers.find((item) => String(item.id) === id);
   if (!p) return;
@@ -799,24 +952,30 @@ async function showPaper(id) {
     (p.authors
       ? '<p class="muted">' + esc(Array.isArray(p.authors) ? p.authors.join('、') : p.authors) + '</p>'
       : '') +
-      '<div class="linkset">' +
+      '<div class="paper-toolbar"><div class="paper-links">' +
       [
         link(p.url, 'arXiv'),
-        link(p.pdfUrl, '论文 PDF'),
-        link(p.evidenceUrl, '会议展示证据'),
+        link(p.pdfUrl, 'PDF'),
+        link(p.evidenceUrl, '会议证据'),
         link(p.ccfUrl, 'CCF 分级'),
-        link(p.radarUrl, 'Radar 来源')
-      ].join('') +
+        link(p.radarUrl, 'Radar')
+      ]
+        .filter(Boolean)
+        .join('') +
+      '</div><div class="paper-actions">' +
       window.IdeaBank.paperButton(p.id, state.ideas || []) +
-      '<button type="button" class="chip" data-action="ask-paper" data-id="' +
+      '<button type="button" class="chip" data-action="save-zotero" data-id="' +
+      esc(p.id) +
+      '">存入 Zotero</button>' +
+      '<button type="button" class="chip is-primary" data-action="ask-paper" data-id="' +
       esc(p.id) +
       '">' +
       icon('spark') +
-      '问 AI 助手</button>' +
-      '<button type="button" class="chip" data-action="save-zotero" data-id="' + esc(p.id) + '">存入 Zotero</button>' +
-      '</div><p class="settings-feedback" role="status"></p>' +
+      '问 AI 助手</button></div></div><p class="settings-feedback" role="status"></p>' +
       provenance +
-      '<article class="reader" id="paper-reader"></article>'
+      '<details class="paper-toc-mobile" id="paper-toc-mobile" hidden></details>' +
+      '<div class="paper-layout" id="paper-layout"><aside class="paper-toc" id="paper-toc" aria-label="论文目录"></aside><article class="reader" id="paper-reader"></article></div>',
+    true
   );
   const target = el('paper-reader');
   if (!p.summary) {
@@ -829,7 +988,10 @@ async function showPaper(id) {
   target.textContent = '正在加载论文解读…';
   try {
     await readerLibrary();
-    if (target.isConnected) window.renderResearchPaper(p.summary, target);
+    if (target.isConnected) {
+      window.renderResearchPaper(p.summary, target);
+      buildPaperTOC(target);
+    }
   } catch {
     target.textContent = p.summary;
     target.style.whiteSpace = 'pre-wrap';
