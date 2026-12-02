@@ -435,6 +435,7 @@
     finally { btn.disabled = false; }
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     openEpoch++; historyEpoch++; quotaEpoch++; teamEpoch++;
     const key = $('#ai-setup input[type=password]');
     if (key) key.value = '';
