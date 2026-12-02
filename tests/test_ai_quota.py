@@ -35,6 +35,37 @@ class QuotaTests(unittest.TestCase):
     def view(self):
         return q.snapshot()["providers"][0]
 
+    def test_snapshot_keeps_quota_reads_read_only(self):
+        with q.connection() as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            item = self.view()
+            self.assertEqual(item["schedule"], {
+                "auto_hi": True, "next_reset_at": None, "interval_hours": None,
+            })
+            self.assertIsNone(item["last_ping"])
+            self.assertEqual(writer.execute("SELECT COUNT(*) FROM quotas").fetchone()[0], 0)
+
+    def test_snapshot_scopes_observations_and_selects_latest_reset(self):
+        import ai_providers
+
+        ai_providers.providers = lambda: [
+            {"id": "openai", "account_id": "active", "configured": True}
+        ]
+        q.observe("openai", {"X-Ratelimit-Remaining-Requests": "6", "X-Ratelimit-Limit-Requests": "10"})
+        q.observe("openai", {"X-Ratelimit-Remaining-Requests": "3", "X-Ratelimit-Limit-Requests": "10"},
+                  account_id="active")
+        with q.connection() as db:
+            db.executemany("INSERT INTO resets VALUES(?,?,?,?,?)", [
+                ("openai:active", "2025-12-29T00:00:00Z", "manual", "failed", "2025-12-30T00:00:00Z"),
+                ("openai:active", "2025-12-30T00:00:00Z", "manual", "sent", "2025-12-31T00:00:00Z"),
+                ("openai", "2025-12-31T00:00:00Z", "manual", "failed", "2026-01-01T00:00:00Z"),
+            ])
+        item = self.view()
+        self.assertEqual(item["windows"][0]["remaining"], 3)
+        self.assertEqual(item["last_ping"]["status"], "sent")
+        self.clock.return_value += timedelta(hours=2)
+        self.assertEqual(self.view()["status"], "stale")
+
     def test_unknown_and_nonexhausted_do_not_send(self):
         q.observe("openai", {"Retry-After": "5"}, 429)
         self.assertEqual(self.view()["status"], "unknown")

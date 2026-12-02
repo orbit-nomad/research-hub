@@ -61,6 +61,7 @@ def connection():
                 provider TEXT, reset_at TEXT, source TEXT NOT NULL,
                 status TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(provider, reset_at)
             );
+            CREATE INDEX IF NOT EXISTS resets_latest ON resets(provider, at DESC);
         """)
         with db:
             yield db
@@ -177,31 +178,46 @@ def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None, acc
 def snapshot():
     from ai_providers import providers
     listed = providers()
-    stamp = iso(now())
+    clock = now()
+    stamp = iso(clock)
+    if not listed:
+        return {"providers": [], "checked_at": stamp}
+    scopes = [account_scope(entry["id"], entry.get("account_id")) for entry in listed]
     with connection() as db:
-        result = []
-        for entry in listed:
-            pid = entry["id"]
-            scope = account_scope(pid, entry.get("account_id"))
-            ensure(db, scope)
-            row = db.execute("SELECT * FROM quotas WHERE provider=?", (scope,)).fetchone()
-            windows = json.loads(row["windows"])
-            last = db.execute("SELECT at,status,source,reset_at FROM resets WHERE provider=? ORDER BY at DESC,rowid DESC LIMIT 1",
-                              (scope,)).fetchone()
-            auto = bool(row["auto_hi"])
-            due = row["manual_reset"] or row["observed_reset"]
-            status = "unknown"
-            if not entry["configured"]:
-                status = "unconfigured"
-            elif windows:
-                latest = parse_time(windows[0]["observed_at"])
-                expired = all(w["reset_at"] and w["reset_at"] <= stamp for w in windows)
-                status = "stale" if expired or now() - latest > timedelta(hours=1) else "observed"
-            result.append({**entry, "scope": SCOPES[pid], "status": status, "windows": windows,
-                           "schedule": {"auto_hi": auto, "next_reset_at": row["manual_reset"],
-                                        "interval_hours": row["interval_hours"]},
-                           "next_ping_at": due if auto and entry["configured"] else None,
-                           "last_ping": dict(last) if last else None})
+        values = ','.join('(?)' for _ in scopes)
+        rows = {
+            row["scope"]: dict(row) for row in db.execute(f"""
+                WITH selected(scope) AS (VALUES {values})
+                SELECT s.scope, q.windows, q.auto_hi, q.manual_reset, q.interval_hours,
+                       q.observed_reset, r.at, r.status, r.source, r.reset_at
+                FROM selected AS s
+                LEFT JOIN quotas AS q ON q.provider = s.scope
+                LEFT JOIN resets AS r ON r.rowid = (
+                    SELECT rowid FROM resets WHERE provider = s.scope
+                    ORDER BY at DESC, rowid DESC LIMIT 1
+                )
+            """, scopes)
+        }
+    result = []
+    for entry, scope in zip(listed, scopes):
+        pid = entry["id"]
+        row = rows[scope]
+        windows = json.loads(row["windows"] or "[]")
+        last = {key: row[key] for key in ("at", "status", "source", "reset_at")} if row["at"] else None
+        auto = row["auto_hi"] is None or bool(row["auto_hi"])
+        due = row["manual_reset"] or row["observed_reset"]
+        status = "unknown"
+        if not entry["configured"]:
+            status = "unconfigured"
+        elif windows:
+            latest = parse_time(windows[0]["observed_at"])
+            expired = all(w["reset_at"] and w["reset_at"] <= stamp for w in windows)
+            status = "stale" if expired or clock - latest > timedelta(hours=1) else "observed"
+        result.append({**entry, "scope": SCOPES[pid], "status": status, "windows": windows,
+                       "schedule": {"auto_hi": auto, "next_reset_at": row["manual_reset"],
+                                    "interval_hours": row["interval_hours"]},
+                       "next_ping_at": due if auto and entry["configured"] else None,
+                       "last_ping": last})
     return {"providers": result, "checked_at": stamp}
 
 

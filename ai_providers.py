@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import deepseek_runner
-from hub_settings import get_secret, provider_account
+from hub_settings import get_secret, provider_account, provider_configuration
 
 
 # ID, label, API secret, model override, default API model (CLIs choose their own).
@@ -43,14 +43,18 @@ class ProviderError(RuntimeError):
 
 
 def providers():
+    active, saved_keys = provider_configuration()
     rows = []
     for pid, (label, secret, model_env, default) in SPECS.items():
-        account = provider_account(pid) if secret else None
+        account = active.get(pid)
         model = (account.get("model") if account else "") or os.environ.get(model_env, default)
         base_url = (account.get("base_url") if account else "") or (
             os.getenv("COMPATIBLE_BASE_URL", "").strip().rstrip("/") if pid == "compatible" else ""
         )
-        configured = bool(shutil.which(BINARIES[pid])) if pid in BINARIES else bool(account or get_secret(secret))
+        if pid in BINARIES:
+            configured = bool(shutil.which(BINARIES[pid]))
+        else:
+            configured = bool(account or os.getenv(secret) or secret in saved_keys)
         runtime_ready = pid != "deepseek-harness" or deepseek_runner.available()
         configured = configured and runtime_ready
         if pid == "compatible":

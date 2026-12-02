@@ -61,8 +61,8 @@ class AssistantHTTPTest(unittest.TestCase):
         self.stack.callback(stop)
         return httpd
 
-    def request(self, path, body=None, authenticated=True, cross_site=False):
-        headers = {'Content-Type': 'application/json', 'X-Research-Hub': 'assistant'}
+    def request(self, path, body=None, authenticated=True, cross_site=False, headers=None):
+        headers = {'Content-Type': 'application/json', 'X-Research-Hub': 'assistant', **(headers or {})}
         if authenticated:
             headers['Authorization'] = 'Basic ' + base64.b64encode(b'hub:unit-test').decode()
         if cross_site:
@@ -72,7 +72,7 @@ class AssistantHTTPTest(unittest.TestCase):
             client.request('GET' if body is None else 'POST', path, json.dumps(body) if body is not None else None, headers)
             response = client.getresponse()
             payload = response.read()
-            return response.status, json.loads(payload) if payload else {}
+            return response.status, json.loads(payload) if payload else {}, response.headers
         finally:
             client.close()
 
@@ -85,7 +85,7 @@ class AssistantHTTPTest(unittest.TestCase):
         self.assertTrue(dashboard['ideas'])
         paper_id = dashboard['papers'][0]['id']
         chat = {'provider': 'compatible', 'paper': paper_id, 'message': '研究假设是什么？'}
-        status, response = self.request('/api/ai/chat', chat)
+        status, response, _ = self.request('/api/ai/chat', chat)
         self.assertEqual(200, status, response)
         path, auth, body = self.upstream.requests[0]
         self.assertEqual('/v1/chat/completions', path)
@@ -100,6 +100,25 @@ class AssistantHTTPTest(unittest.TestCase):
         state = self.request('/api/ai/settings')[1]
         self.assertEqual('compatible', state['paper_provider'])
         self.assertNotIn(credential['key'], json.dumps(state))
+
+    def test_dashboard_validates_etag_after_authentication_and_changes(self):
+        path = '/api/dashboard'
+        status, initial, headers = self.request(path)
+        self.assertEqual(200, status)
+        self.assertIn('updated_at', initial)
+        conditional = {'If-None-Match': headers['ETag']}
+        self.assertEqual(401, self.request(path, authenticated=False, headers=conditional)[0])
+        status, body, headers = self.request(path, headers=conditional)
+        self.assertEqual(304, status)
+        self.assertEqual({}, body)
+        self.assertEqual('Accept-Encoding', headers['Vary'])
+        self.assertEqual(200, self.request('/api/ai/key', {
+            'provider': 'compatible', 'key': 'local-test-key',
+        })[0])
+        status, updated, headers = self.request(path, headers=conditional)
+        self.assertEqual(200, status)
+        self.assertNotEqual(conditional['If-None-Match'], headers['ETag'])
+        self.assertTrue(next(p for p in updated['quota'] if p['id'] == 'compatible')['configured'])
 
 
 if __name__ == '__main__':

@@ -44,6 +44,42 @@ def validate_model(raw):
     return cleaned
 
 
+_SCHEMA_VERSION = 1
+_SCHEMA = (
+    'CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    '''CREATE TABLE IF NOT EXISTS turns(
+        seq INTEGER PRIMARY KEY, provider TEXT NOT NULL, paper TEXT NOT NULL,
+        question TEXT NOT NULL, answer TEXT NOT NULL, model TEXT NOT NULL
+    )''',
+    '''CREATE TABLE IF NOT EXISTS provider_accounts(
+        id TEXT PRIMARY KEY, provider TEXT NOT NULL, label TEXT NOT NULL, secret TEXT NOT NULL,
+        base_url TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT ''
+    )''',
+    '''CREATE TABLE IF NOT EXISTS active_provider_accounts(
+        provider TEXT PRIMARY KEY, account_id TEXT NOT NULL
+    )''',
+    'CREATE INDEX IF NOT EXISTS conversation ON turns(provider, paper, seq)',
+)
+
+
+def _initialize(conn):
+    if conn.execute('PRAGMA user_version').fetchone()[0] >= _SCHEMA_VERSION:
+        return
+    # Concurrent first requests must recheck after acquiring the write lock.
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('PRAGMA user_version').fetchone()[0] >= _SCHEMA_VERSION:
+            return
+        for statement in _SCHEMA:
+            conn.execute(statement)
+        columns = {row['name'] for row in conn.execute('PRAGMA table_info(provider_accounts)')}
+        if 'base_url' not in columns:
+            conn.execute("ALTER TABLE provider_accounts ADD COLUMN base_url TEXT NOT NULL DEFAULT ''")
+        if 'model' not in columns:
+            conn.execute("ALTER TABLE provider_accounts ADD COLUMN model TEXT NOT NULL DEFAULT ''")
+        conn.execute(f'PRAGMA user_version = {_SCHEMA_VERSION}')
+
+
 @contextmanager
 def database():
     directory = Path(os.environ.get('RESEARCH_HUB_DATA_DIR') or Path(__file__).parent / 'data')
@@ -52,26 +88,7 @@ def database():
     os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
     with closing(sqlite3.connect(path, timeout=10)) as conn, conn:
         conn.row_factory = sqlite3.Row
-        conn.executescript('''
-            CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY, value TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS turns(
-                seq INTEGER PRIMARY KEY, provider TEXT NOT NULL, paper TEXT NOT NULL,
-                question TEXT NOT NULL, answer TEXT NOT NULL, model TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS provider_accounts(
-                id TEXT PRIMARY KEY, provider TEXT NOT NULL, label TEXT NOT NULL, secret TEXT NOT NULL,
-                base_url TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT ''
-            );
-            CREATE TABLE IF NOT EXISTS active_provider_accounts(
-                provider TEXT PRIMARY KEY, account_id TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS conversation ON turns(provider, paper, seq);
-        ''')
-        cols = {row['name'] for row in conn.execute('PRAGMA table_info(provider_accounts)')}
-        if 'base_url' not in cols:
-            conn.execute("ALTER TABLE provider_accounts ADD COLUMN base_url TEXT NOT NULL DEFAULT ''")
-        if 'model' not in cols:
-            conn.execute("ALTER TABLE provider_accounts ADD COLUMN model TEXT NOT NULL DEFAULT ''")
+        _initialize(conn)
         yield conn
 
 
@@ -108,6 +125,26 @@ def provider_account(provider, account_id=None):
         if not row:
             raise ValueError('该 AI 账户已移除，请重新选择')
         return dict(row)
+
+
+def provider_configuration():
+    """Read active profile details and default-key availability in one snapshot."""
+    with database() as conn:
+        conn.execute('BEGIN')
+        active = {
+            row['provider']: dict(row) for row in conn.execute("""
+                SELECT a.provider, p.id, p.label, p.base_url, p.model
+                FROM active_provider_accounts AS a
+                JOIN provider_accounts AS p ON p.id = a.account_id AND p.provider = a.provider
+            """)
+        }
+        keys = tuple(API_KEYS.values())
+        placeholders = ','.join('?' for _ in keys)
+        configured_keys = {
+            row['name'] for row in conn.execute(
+                f"SELECT name FROM settings WHERE name IN ({placeholders}) AND value <> ''", keys)
+        }
+    return active, configured_keys
 
 
 def accounts(provider):

@@ -28,6 +28,7 @@ mimetypes.add_type('application/manifest+json', '.webmanifest')
 _CACHE_LOCK = threading.Lock()
 _FEED_CACHE = {}
 _STATIC_CACHE = {}
+_PAPER_SYNC_LOCK = threading.Lock()
 _LAST_PAPERS_SYNC = None
 _COMPRESSIBLE = (
     'application/json',
@@ -46,6 +47,10 @@ def _feed_path(name):
     return seed, True
 
 
+def _feed_key(path, st, seeded):
+    return (str(path), st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size, seeded)
+
+
 def read_feed(name):
     path, seeded = _feed_path(name)
     try:
@@ -54,13 +59,15 @@ def read_feed(name):
         return {'items': [], 'status': 'pending', 'message': '等待首次同步'}
     except OSError:
         return {'items': [], 'status': 'error', 'message': '暂时无法读取同步结果'}
-    cache_key = (str(path), st.st_mtime_ns, st.st_size, seeded)
+    cache_key = _feed_key(path, st, seeded)
     with _CACHE_LOCK:
         cached = _FEED_CACHE.get(name)
         if cached and cached[0] == cache_key:
             return cached[1]
     try:
-        document = json.loads(path.read_text(encoding='utf-8'))
+        with path.open(encoding='utf-8') as source:
+            cache_key = _feed_key(path, os.fstat(source.fileno()), seeded)
+            document = json.load(source)
         if isinstance(document, list):
             parsed = {'items': document}
         elif isinstance(document, dict):
@@ -94,20 +101,26 @@ def _static_asset(candidate):
     return entry
 
 
-def dashboard():
+def _dashboard_papers(directory):
     global _LAST_PAPERS_SYNC
+    with _PAPER_SYNC_LOCK:
+        papers = read_feed('papers')
+        if papers.get('items') and (
+            _LAST_PAPERS_SYNC is None
+            or _LAST_PAPERS_SYNC[0] != directory
+            or _LAST_PAPERS_SYNC[1] is not papers
+        ):
+            sync_papers(directory, papers['items'])
+            # The cached object belongs to the version actually read from disk.
+            _LAST_PAPERS_SYNC = (directory, papers)
+    return papers
+
+
+def dashboard():
     runs = snapshot()
-    news, deadlines, papers = map(read_feed, ('news', 'deadlines', 'papers'))
+    news, deadlines = map(read_feed, ('news', 'deadlines'))
     directory = os.environ['RESEARCH_HUB_DATA_DIR']
-    papers_path, _ = _feed_path('papers')
-    try:
-        pst = papers_path.stat()
-        sync_key = (directory, str(papers_path), pst.st_mtime_ns, pst.st_size)
-    except OSError:
-        sync_key = None
-    if sync_key != _LAST_PAPERS_SYNC:
-        sync_papers(directory, papers.get('items', []))
-        _LAST_PAPERS_SYNC = sync_key
+    papers = _dashboard_papers(directory)
     return {
         'preferences': workbench_settings.preferences(),
         'ideas': list_ideas(directory),
@@ -200,16 +213,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/dashboard':
             result = dashboard()
             # The response's check time changes even when the underlying records are identical.
-            stable = dict(result)
-            del stable['updated_at']
-            payload = json.dumps(stable, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+            checked_at = result.pop('updated_at')
+            payload = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
             etag = 'W/"' + hashlib.sha256(payload).hexdigest() + '"'
             if self.headers.get('If-None-Match') == etag:
                 self.send_response(304)
                 self.send_header('ETag', etag)
+                self.send_header('Vary', 'Accept-Encoding')
                 self.end_headers()
                 return
-            body = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+            body = payload[:-1] + b',"updated_at":' + json.dumps(checked_at).encode() + b'}'
             self.send_bytes(body, 'application/json; charset=utf-8', etag)
         elif path == '/api/connection':
             self.json_response(workbench_settings.connection_status())

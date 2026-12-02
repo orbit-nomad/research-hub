@@ -30,6 +30,7 @@ def database():
             finished REAL, status TEXT NOT NULL DEFAULT 'running',
             progress REAL, exit_code INTEGER, seq INTEGER NOT NULL DEFAULT 0
         );
+        CREATE INDEX IF NOT EXISTS recent_runs ON runs(updated DESC);
         CREATE TABLE IF NOT EXISTS logs (
             run_id TEXT NOT NULL, seq INTEGER NOT NULL, text TEXT NOT NULL,
             PRIMARY KEY (run_id, seq)
@@ -108,6 +109,7 @@ def ingest(conn, data):
         raise Invalid("Run metadata conflict")
     cursor = row["seq"]
     status = row["status"]
+    log_added = False
     for event in events:
         if not isinstance(event, dict) or type(event.get("seq")) is not int:
             raise Invalid("Invalid event sequence")
@@ -121,6 +123,7 @@ def ingest(conn, data):
         value = event.get("value")
         if kind == "log" and isinstance(value, str) and len(value) <= 4000:
             conn.execute("INSERT INTO logs VALUES(?,?,?)", (rid, seq, value))
+            log_added = True
         elif kind == "progress":
             progress = number(value, 0, 100, "progress")
             conn.execute("UPDATE runs SET progress=? WHERE id=?", (progress, rid))
@@ -134,11 +137,13 @@ def ingest(conn, data):
             raise Invalid("Invalid event")
         cursor = seq
         conn.execute("UPDATE runs SET updated=max(updated,?),seq=? WHERE id=?", (at, cursor, rid))
-    # Indexed seek on the run's most recent lines keeps retry and retention costs bounded.
-    oldest = conn.execute("SELECT seq FROM logs WHERE run_id=? ORDER BY seq DESC LIMIT 1 OFFSET ?",
-                          (rid, MAX_LINES - 1)).fetchone()
-    if oldest:
-        conn.execute("DELETE FROM logs WHERE run_id=? AND seq<?", (rid, oldest["seq"]))
+    # Only batches that grow the log can push it past the retention limit.
+    if log_added:
+        conn.execute("""
+            DELETE FROM logs WHERE run_id = ? AND seq < (
+                SELECT seq FROM logs WHERE run_id = ? ORDER BY seq DESC LIMIT 1 OFFSET ?
+            )
+        """, (rid, rid, MAX_LINES - 1))
     return {"ack": cursor}
 
 
