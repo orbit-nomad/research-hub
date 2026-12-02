@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import research_team
+from scripts import research_team
 
 PROVIDERS = [{'id': name, 'configured': True} for name in ('openai', 'deepseek-harness', 'anthropic')]
 PAYLOAD = {'provider': 'anthropic', 'roles': {'analyst': 'openai', 'reviewer': 'deepseek-harness'},
@@ -30,7 +30,7 @@ class ResearchTeamTest(unittest.TestCase):
             return {'text': '独立分析' if '分析员' in system else '独立评审'}
 
         with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'RESEARCH_HUB_DATA_DIR': data}), \
-                patch('ai_providers.providers', return_value=PROVIDERS), patch('ai_providers.generate', side_effect=generate):
+                patch('scripts.ai_providers.providers', return_value=PROVIDERS), patch('scripts.ai_providers.generate', side_effect=generate):
             first = research_team.launch(PAYLOAD, list)
             duplicate = research_team.launch(PAYLOAD, list)
             self.assertEqual(first['id'], duplicate['id'])

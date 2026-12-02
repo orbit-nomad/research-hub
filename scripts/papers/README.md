@@ -1,6 +1,6 @@
 # 每日论文精读
 
-工作台启动时刷新一次，随后按北京时间每天 08:00 运行。单独触发可执行 `python3 papers/refresh.py`。用 `--discover-only` 仅核验选单，已有精读会保留。用 `--data-dir` 或 `RESEARCH_HUB_DATA_DIR` 选择持久化目录。
+工作台启动时刷新一次，随后按北京时间每天 08:00 运行。单独触发可执行 `python3 -m scripts.papers.refresh`。用 `--discover-only` 仅核验选单，已有精读会保留。用 `--data-dir` 或 `RESEARCH_HUB_DATA_DIR` 选择持久化目录。
 
 筛选从 [Embodied AI Radar 的公开索引](https://embodied-ai-radar.com/data/index.json) 获取 arXiv 编号和论文标题，对照 [CCF 第七版](https://www.ccf.org.cn/Academic_Evaluation/By_category/2026-03-31/870181.shtml) 及会议官网。自动节目单覆盖近三届年份范围内的 AAAI、ACL、CVPR、ICCV、ICLR、ICML、NeurIPS；主会报告标签和奖项的公布方式随会议而异。ACL 使用正式长文奖项，AAAI 查主会口头报告和论文奖，其他来源查可识别的主会 Spotlight、Highlight、Oral 或论文奖。另核对图形学与多媒体方向的 ACM MM 2025 最佳论文、2026 主会最佳与杰出论文名单。各来源覆盖范围以官网已经公布且可解析的记录为准。
 

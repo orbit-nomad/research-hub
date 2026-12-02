@@ -2,14 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import os
-import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import ai_quota as q
+from scripts import ai_providers, ai_quota as q
 
 
 class QuotaTests(unittest.TestCase):
@@ -25,12 +23,10 @@ class QuotaTests(unittest.TestCase):
         patches[0].start()
         self.addCleanup(patches[0].stop)
         self.send = Mock()
-        module = types.SimpleNamespace(providers=lambda: [
+        self.providers = self.enterContext(patch.object(ai_providers, "providers", return_value=[
             {"id": "openai", "label": "OpenAI API", "model": "test", "configured": True}
-        ], generate=self.send)
-        modules = patch.dict(sys.modules, {"ai_providers": module})
-        modules.start()
-        self.addCleanup(modules.stop)
+        ]))
+        self.enterContext(patch.object(ai_providers, "generate", self.send))
 
     def view(self):
         return q.snapshot()["providers"][0]
@@ -46,9 +42,7 @@ class QuotaTests(unittest.TestCase):
             self.assertEqual(writer.execute("SELECT COUNT(*) FROM quotas").fetchone()[0], 0)
 
     def test_snapshot_scopes_observations_and_selects_latest_reset(self):
-        import ai_providers
-
-        ai_providers.providers = lambda: [
+        self.providers.return_value = [
             {"id": "openai", "account_id": "active", "configured": True}
         ]
         q.observe("openai", {"X-Ratelimit-Remaining-Requests": "6", "X-Ratelimit-Limit-Requests": "10"})
@@ -119,8 +113,6 @@ print(json.dumps({'id':2,'result':{'rateLimits':{'primary':{'usedPercent':100,'r
         self.assertEqual(headers, {"x-hub-quota-primary-used-percent": 100, "x-hub-quota-primary-reset": 1800000000})
 
     def test_claude_read_only_protocol(self):
-        import ai_providers
-
         fake = Path(self.temp.name) / "claude"
         fake.write_text("""#!/usr/bin/env python3
 import json,sys
@@ -133,8 +125,8 @@ print(json.dumps({'type':'control_response','response':{'request_id':req['reques
     }}}}),flush=True)
 """)
         fake.chmod(0o700)
-        ai_providers._cli_env = os.environ.copy
-        ai_providers.providers = lambda: [{'id': 'claude-cli', 'label': 'Claude', 'configured': True}]
+        self.enterContext(patch.object(ai_providers, "_cli_env", os.environ.copy))
+        self.providers.return_value = [{'id': 'claude-cli', 'label': 'Claude', 'configured': True}]
         headers = q._claude_headers(str(fake))
         q.observe('claude-cli', headers)
         item = self.view()

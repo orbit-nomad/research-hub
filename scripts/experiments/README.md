@@ -16,7 +16,7 @@ export RESEARCH_HUB_AGENT_TOKEN
 在原来的命令前加包装器。它创建运行 ID，合并并上报标准输出与标准错误，同时保留本地终端输出并传回训练进程的退出码。
 
 ```bash
-python3 -m experiments.agent run --name baseline -- python3 -u train.py
+python3 -m scripts.experiments.agent run --name baseline -- python3 -u train.py
 ```
 
 将这条命令放入现有训练脚本或 Slurm 作业，每次作业都会自动注册。工作目录在别处时，把仓库绝对路径加到 `PYTHONPATH`。命令的参数按原样传递。训练程序可在任意时刻输出进度，范围为 0 至 100。
@@ -32,7 +32,7 @@ print(f"RESEARCH_HUB_PROGRESS={100 * step / total_steps:.2f}", flush=True)
 包装器每 12 秒调用一次 `nvidia-smi`，采集每张卡的利用率、显存和温度。CPU 实验同样可以记录日志。要在机器空闲时也上报 GPU，在该机器长期运行下列命令，可用已有的进程管理器托管。
 
 ```bash
-python3 -m experiments.agent monitor
+python3 -m scripts.experiments.agent monitor
 ```
 
 90 秒没有更新时，主机会显示离线，尚未结束的实验标记为失联。GPU 数据按采样时间更新。系统不会依据失联推断实验的退出码。
@@ -40,7 +40,7 @@ python3 -m experiments.agent monitor
 每个实验先将事件写到本机 SQLite 队列。网络恢复后，活动包装器按顺序重试，服务端按运行 ID 与序号去重。实验退出时若仍有未送达的事件，运行以下命令完成续传。
 
 ```bash
-python3 -m experiments.agent sync
+python3 -m scripts.experiments.agent sync
 ```
 
 队列默认位于 `~/.local/state/research-hub/spool`，可用 `RESEARCH_HUB_SPOOL` 修改。服务端状态位于 `RESEARCH_HUB_DATA_DIR/experiments.sqlite3`，工作台进程需有写权限。日志可能包含训练数据或凭据，面板读取权限应由工作台统一控制，训练程序应在输出前清理敏感内容。

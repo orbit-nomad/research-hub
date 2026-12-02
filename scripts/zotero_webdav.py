@@ -8,7 +8,7 @@ from urllib.parse import unquote, urlsplit
 from urllib.request import Request, build_opener
 from xml.etree import ElementTree
 
-from zotero_bridge import NoRedirect, ZoteroError, authors_for
+from scripts.zotero_bridge import NoRedirect, ZoteroError, authors_for
 
 DAV = '{DAV:}'
 PAPER_FILE = re.compile(r'(\d{4}\.\d{4,5})\.ris')

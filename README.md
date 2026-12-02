@@ -90,7 +90,7 @@
     </td>
     <td width="33.3%" valign="top">
       <strong>② 轻量核心引擎（Core）</strong>
-      <p>单文件 <code>server.py</code> 承担 API、ETag 增量同步与鉴权；SQLite + 原子替换 JSON 持久化实验、额度、对话与灵感；内置三角色并行协作引擎。</p>
+      <p>单文件 <code>scripts/server.py</code> 承担 API、ETag 增量同步与鉴权；SQLite + 原子替换 JSON 持久化实验、额度、对话与灵感；内置三角色并行协作引擎。</p>
     </td>
     <td width="33.3%" valign="top">
       <strong>③ 基础设施桥接（Infra &amp; Feeds）</strong>
@@ -124,7 +124,7 @@
     <td width="33.3%" valign="top">
       <h4>全局认知 × 14 节论文精读</h4>
       <p>交叉核验 Embodied AI Radar 与 CCF A 主会官方节目单；新增导师级「<b>0. 全局认知</b>」（问题 / 第一性原理思想 / 证据 / 启发）、粘性目录、KaTeX 公式与 Zotero 归档。</p>
-      <sub>→ <a href="papers/prompt.md">14 节精读提示词</a></sub>
+      <sub>→ <a href="scripts/papers/prompt.md">14 节精读提示词</a></sub>
     </td>
   </tr>
   <tr>
@@ -136,12 +136,12 @@
     <td width="33.3%" valign="top">
       <h4>实验监控 &amp; SQLite 离线 Spool</h4>
       <p>一行包装训练命令或 Slurm 作业脚本即可追踪进度、stdout/stderr 与多机 NVIDIA GPU 指标；断网自动暂存本地队列，恢复连接后按序补传不丢日志。</p>
-      <sub>→ <a href="experiments/README.md">实验与 GPU 接入指南</a></sub>
+      <sub>→ <a href="scripts/experiments/README.md">实验与 GPU 接入指南</a></sub>
     </td>
     <td width="33.3%" valign="top">
       <h4>截稿、快讯、Idea Bank 与 ⌘K</h4>
       <p>CCF A 截稿精准聚焦具身智能、世界模型、视频生成与深度学习顶会（CVPR / ICCV / NeurIPS / ICML / ICLR / AAAI / IJCAI / ACL / SIGGRAPH / ACM MM）；快讯分页并抓取首段；自动沉淀灵感到 Idea Bank；按 <code>⌘K</code> 秒搜全站。</p>
-      <sub>→ <a href="feeds/README.md">数据源与同步说明</a></sub>
+      <sub>→ <a href="scripts/feeds/README.md">数据源与同步说明</a></sub>
     </td>
   </tr>
 </table>
@@ -240,13 +240,13 @@
 ```bash
 git clone https://github.com/orbit-nomad/research-hub.git
 cd research-hub
-python3 server.py
+python3 -m scripts.server
 ```
 
 访问 **http://127.0.0.1:3000** 即可进入完整工作台。
 
 > [!TIP]
-> 默认启动后立即同步一次，随后每 30 分钟更新快讯与截稿、每天北京时间 `08:00` 更新论文雷达。如果只想离线快速浏览仓库内置快照，运行 `python3 server.py --no-updates`。
+> 默认启动后立即同步一次，随后每 30 分钟更新快讯与截稿、每天北京时间 `08:00` 更新论文雷达。如果只想离线快速浏览仓库内置快照，运行 `python3 -m scripts.server --no-updates`。
 
 ### 效率快捷键
 
@@ -279,7 +279,7 @@ read -rsp '阅读密码: ' RESEARCH_HUB_PASSWORD && echo
 read -rsp '采集令牌: ' RESEARCH_HUB_AGENT_TOKEN && echo
 export RESEARCH_HUB_PASSWORD RESEARCH_HUB_AGENT_TOKEN
 export RESEARCH_HUB_PUBLIC_URL="https://hub.example.com" # 可选：设置页一键复制 iPhone 入口
-python3 server.py
+python3 -m scripts.server
 ```
 
 ```caddyfile
@@ -310,13 +310,13 @@ hub.example.com {
 
 ```bash
 # 包装任意训练脚本（自动上报日志、识别进度并透传原退出码）
-python3 -m experiments.agent run --name baseline -- python3 -u train.py
+python3 -m scripts.experiments.agent run --name baseline -- python3 -u train.py
 
 # 后台持续监控本机 NVIDIA GPU 算力、显存与温度
-python3 -m experiments.agent monitor
+python3 -m scripts.experiments.agent monitor
 ```
 
-详见 [experiments/README.md](experiments/README.md)。
+详见 [experiments/README.md](scripts/experiments/README.md)。
 
 </details>
 
@@ -337,9 +337,9 @@ python3 -m experiments.agent monitor
 手动触发刷新（生成新精读需安装 Poppler `pdftotext` 并配置至少一个 AI 渠道）：
 
 ```bash
-python3 -m feeds.sync
-python3 papers/refresh.py --discover-only
-python3 papers/refresh.py
+python3 -m scripts.feeds.sync
+python3 -m scripts.papers.refresh --discover-only
+python3 -m scripts.papers.refresh
 ```
 
 Linux 用户级 `systemd` 常驻托管（运行数据默认写入 `data/`，可用 `RESEARCH_HUB_DATA_DIR` 指定持久卷）：
@@ -369,8 +369,8 @@ systemctl --user enable --now research-hub.service
 | --- | --- |
 | **设计与原生端** | [DESIGN.md（统一设计系统规范）](DESIGN.md) · [Apple/README.md（macOS 原生构建与接入）](Apple/README.md) |
 | **AI 助手与额度** | [docs/providers.md（多渠道 / 中转站 / CLI 账户）](docs/providers.md) · [docs/quota.md（额度监控与自动重置）](docs/quota.md) |
-| **实验与数据源** | [experiments/README.md（实验与 GPU 接入）](experiments/README.md) · [feeds/README.md（快讯与截稿来源）](feeds/README.md) |
-| **论文与文献库** | [papers/README.md（顶会筛选机制）](papers/README.md) · [papers/prompt.md（14 节精读提示词）](papers/prompt.md) · [docs/zotero-webdav.md（Zotero 同步）](docs/zotero-webdav.md) |
+| **实验与数据源** | [experiments/README.md（实验与 GPU 接入）](scripts/experiments/README.md) · [feeds/README.md（快讯与截稿来源）](scripts/feeds/README.md) |
+| **论文与文献库** | [papers/README.md（顶会筛选机制）](scripts/papers/README.md) · [papers/prompt.md（14 节精读提示词）](scripts/papers/prompt.md) · [docs/zotero-webdav.md（Zotero 同步）](docs/zotero-webdav.md) |
 
 <br />
 

@@ -8,7 +8,7 @@ from threading import Thread
 from time import sleep
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SHANGHAI = ZoneInfo('Asia/Shanghai')
 
 
@@ -33,7 +33,7 @@ def repeat(command, delay):
 
 
 def quota_updates():
-    from ai_quota import tick
+    from scripts.ai_quota import tick
 
     while True:
         try:
@@ -48,8 +48,8 @@ def start_updates():
     Thread(target=quota_updates, daemon=True, name='ai-quota').start()
     directory = os.environ['RESEARCH_HUB_DATA_DIR']
     tasks = [
-        (['-m', 'feeds.sync', '--data-dir', directory], lambda: 1800),
-        (['papers/refresh.py', '--data-dir', directory], daily_delay),
+        (['-m', 'scripts.feeds.sync', '--data-dir', directory], lambda: 1800),
+        (['-m', 'scripts.papers.refresh', '--data-dir', directory], daily_delay),
     ]
     for command, delay in tasks:
         Thread(target=repeat, args=(command, delay), daemon=True).start()

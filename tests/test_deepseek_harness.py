@@ -7,7 +7,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-import deepseek_runner
+from scripts import deepseek_runner
 
 
 class MessagesFixture(BaseHTTPRequestHandler):

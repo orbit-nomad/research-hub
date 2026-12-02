@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ideas import list_ideas
-from papers import refresh
+from scripts.ideas import list_ideas
+from scripts.papers import refresh
 
 
 class PaperProviderTest(unittest.TestCase):

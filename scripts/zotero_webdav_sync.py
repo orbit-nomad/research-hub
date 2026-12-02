@@ -11,9 +11,10 @@ from urllib.parse import urlencode
 from urllib.request import Request, build_opener
 from uuid import uuid4
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from zotero_bridge import NoRedirect, ZoteroError, match_paper
-from zotero_webdav import file_names, request
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.zotero_bridge import NoRedirect, ZoteroError, match_paper
+from scripts.zotero_webdav import file_names, request
 
 LOCAL = 'http://127.0.0.1:23119'
 

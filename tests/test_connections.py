@@ -4,11 +4,11 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-import ai_providers
-import ai_quota
-import hub_settings
+from scripts import ai_providers
+from scripts import ai_quota
+from scripts import hub_settings
 from scripts import zotero_webdav_sync
-import zotero_webdav
+from scripts import zotero_webdav
 
 
 class ProviderAccountsTest(unittest.TestCase):

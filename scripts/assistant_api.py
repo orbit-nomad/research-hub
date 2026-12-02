@@ -4,10 +4,10 @@ import os
 import sqlite3
 import threading
 from urllib.parse import parse_qs, urlsplit
-import ai_providers
-import ai_quota
-import research_team
-import hub_settings as settings
+from scripts import ai_providers
+from scripts import ai_quota
+from scripts import research_team
+from scripts import hub_settings as settings
 
 # Concurrent requests for one conversation must see its previous completed turn.
 locks = [threading.Lock() for _ in range(32)]

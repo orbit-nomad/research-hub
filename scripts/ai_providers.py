@@ -14,8 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-import deepseek_runner
-from hub_settings import get_secret, provider_account, provider_configuration
+from scripts import deepseek_runner
+from scripts.hub_settings import get_secret, provider_account, provider_configuration
 
 
 # ID, label, API secret, model override, default API model (CLIs choose their own).
@@ -79,7 +79,7 @@ def _observe(pid, status, headers):
            k.lower().startswith(("x-ratelimit-", "anthropic-ratelimit-", "x-hub-quota-"))
            or k.lower() == "retry-after"}
     stamp = datetime.now(timezone.utc).isoformat()
-    from ai_quota import observe
+    from scripts.ai_quota import observe
     account = ACTIVE_REQUEST_ACCOUNT.get()
     identity = {"account_id": account} if account else {}
     observe(pid, raw, status=status, observed_at=stamp, **identity)

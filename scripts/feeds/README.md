@@ -1,6 +1,6 @@
 # 科技新闻和会议截稿
 
-在仓库根目录运行 `python -m feeds.sync` 更新两个 JSON 快照。可以单独执行 `python -m feeds.sync news` 或 `python -m feeds.sync deadlines`。支持 Python 3.10 及以上版本，时区换算使用系统 tzdata。通过 `--data-dir /path/to/data` 指定服务端读取的数据目录，或设置 `FEEDS_DATA_DIR`。
+在仓库根目录运行 `python -m scripts.feeds.sync` 更新两个 JSON 快照。可以单独执行 `python -m scripts.feeds.sync news` 或 `python -m scripts.feeds.sync deadlines`。支持 Python 3.10 及以上版本，时区换算使用系统 tzdata。通过 `--data-dir /path/to/data` 指定服务端读取的数据目录，或设置 `FEEDS_DATA_DIR`。
 
 | 数据 | 采集方式 | 工作台提供的内容 |
 | --- | --- | --- |

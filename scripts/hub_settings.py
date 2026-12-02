@@ -82,7 +82,7 @@ def _initialize(conn):
 
 @contextmanager
 def database():
-    directory = Path(os.environ.get('RESEARCH_HUB_DATA_DIR') or Path(__file__).parent / 'data')
+    directory = Path(os.environ.get('RESEARCH_HUB_DATA_DIR') or Path(__file__).resolve().parents[1] / 'data')
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = directory / 'assistant.sqlite3'
     os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))

@@ -12,9 +12,10 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-import hub_settings
-import server
-from experiments import backend
+from scripts import hub_settings
+from scripts import server
+from scripts.experiments import backend
+from scripts.ideas import list_ideas, save_idea, sync_papers
 
 
 class BackendPollingTest(unittest.TestCase):
@@ -128,6 +129,20 @@ class BackendPollingTest(unittest.TestCase):
             self.assertEqual(['second', 'third'], [
                 row['text'] for row in db.execute('SELECT text FROM logs ORDER BY seq')
             ])
+
+    def test_reimport_preserves_edits_and_accepts_next_valid_paper(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paper = {'id': 'one', 'summary': '## 13. Follow-up\nOriginal'}
+            sync_papers(directory, [paper])
+            saved = save_idea(directory, {'id': 'one', 'version': 1, 'title': 'My title', 'body': 'My notes'})
+            batch = [dict(paper, summary='## 13. Follow-up\nChanged'), None,
+                     dict(paper, id='two', summary={}), dict(paper, id='two')]
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                list(pool.map(lambda _: sync_papers(directory, batch), range(3)))
+            newest, edited = list_ideas(directory)
+            self.assertEqual('two', newest['id'])
+            self.assertEqual(saved, edited)
+            self.assertEqual('Original', edited['source_body'])
 
 
 if __name__ == '__main__':

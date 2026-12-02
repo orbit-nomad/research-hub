@@ -7,7 +7,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-import hub_settings
+from scripts import hub_settings
 
 
 class ZoteroError(RuntimeError):

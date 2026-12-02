@@ -4,10 +4,10 @@ import os
 import sqlite3
 from urllib.parse import urlsplit
 
-import ai_providers
-import hub_settings
-import zotero_bridge
-import zotero_webdav
+from scripts import ai_providers
+from scripts import hub_settings
+from scripts import zotero_bridge
+from scripts import zotero_webdav
 
 DEFAULTS = {
     'opacity': 70, 'blur': True, 'reduce_motion': False,

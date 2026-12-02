@@ -8,7 +8,7 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
-import ai_providers
+from scripts import ai_providers
 
 POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix='research-team')
 INSTRUCTIONS = {

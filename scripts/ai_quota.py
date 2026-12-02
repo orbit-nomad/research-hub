@@ -17,7 +17,7 @@ from pathlib import Path
 
 UTC = timezone.utc
 PINGING = contextvars.ContextVar("quota_ping_in_progress", default=False)
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[1]
 PROVIDERS = {"openai", "anthropic", "gemini", "compatible", "codex-cli", "gemini-cli", "claude-cli", "deepseek-harness"}
 SCOPES = {
     "openai": "API 请求、Token 限速", "anthropic": "API 请求、Token 限速",
@@ -151,7 +151,7 @@ def account_scope(provider, account_id):
 
 
 def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None, account_id=None):
-    from hub_settings import provider_account
+    from scripts.hub_settings import provider_account
     account = provider_account(provider, account_id)
     provider = account_scope(provider, account["id"] if account else "")
     if not isinstance(auto_hi, bool):
@@ -176,7 +176,7 @@ def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None, acc
 
 
 def snapshot():
-    from ai_providers import providers
+    from scripts.ai_providers import providers
     listed = providers()
     clock = now()
     stamp = iso(clock)
@@ -277,7 +277,7 @@ def _codex_headers(executable):
 
 def _claude_headers(executable):
     """Read Claude Code's own usage control response without sending a prompt."""
-    from ai_providers import _cli_env
+    from scripts.ai_providers import _cli_env
 
     args = [executable, "--print", "--input-format", "stream-json", "--output-format", "stream-json",
             "--verbose", "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
@@ -357,7 +357,7 @@ def poll_account(provider, command, reader, force=False):
 def poll_now():
     """Actively query all installed local CLI agents in parallel for fresh quota windows."""
     from concurrent.futures import ThreadPoolExecutor
-    from ai_providers import providers
+    from scripts.ai_providers import providers
 
     listed = {p["id"]: p for p in providers() if p["configured"]}
     jobs = []
@@ -400,7 +400,7 @@ def reserve(provider, stamp):
 
 
 def tick():
-    from ai_providers import generate, providers
+    from scripts.ai_providers import generate, providers
     listed = {p["id"]: p for p in providers() if p["configured"]}
     if "codex-cli" in listed:
         poll_account("codex-cli", "codex", _codex_headers)

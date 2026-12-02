@@ -10,7 +10,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from server import Handler
+from scripts.server import Handler
 
 
 class CompatibleFixture(BaseHTTPRequestHandler):

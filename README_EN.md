@@ -90,7 +90,7 @@
     </td>
     <td width="33.3%" valign="top">
       <strong>② Lightweight Python Core</strong>
-      <p>Single-node <code>server.py</code> handles REST APIs, ETag conditional sync, and auth; SQLite + atomic JSON snapshots store runs, quotas, chats, and ideas; built-in parallel 3-role synthesis engine.</p>
+      <p>Single-node <code>scripts/server.py</code> handles REST APIs, ETag conditional sync, and auth; SQLite + atomic JSON snapshots store runs, quotas, chats, and ideas; built-in parallel 3-role synthesis engine.</p>
     </td>
     <td width="33.3%" valign="top">
       <strong>③ Infrastructure &amp; Feeds</strong>
@@ -124,7 +124,7 @@
     <td width="33.3%" valign="top">
       <h4>Global Cognition Paper Reader</h4>
       <p>Cross-verifies Embodied AI Radar with official CCF-A programs. Features mentor-grade <b>Section 0: Global Cognition</b> (Problem, First-Principles Insight, Evidence, Inspiration), sticky TOC, KaTeX math, and Zotero export.</p>
-      <sub>→ <a href="papers/prompt.md">14-Section Digest Prompt</a></sub>
+      <sub>→ <a href="scripts/papers/prompt.md">14-Section Digest Prompt</a></sub>
     </td>
   </tr>
   <tr>
@@ -136,12 +136,12 @@
     <td width="33.3%" valign="top">
       <h4>Experiment &amp; GPU Telemetry</h4>
       <p>Wrap any training command or Slurm script to stream logs, progress, and multi-host NVIDIA GPU utilization, VRAM, and temperature via a crash-safe SQLite offline spool queue.</p>
-      <sub>→ <a href="experiments/README.md">Experiment &amp; GPU Setup</a></sub>
+      <sub>→ <a href="scripts/experiments/README.md">Experiment &amp; GPU Setup</a></sub>
     </td>
     <td width="33.3%" valign="top">
       <h4>Deadlines, News, Ideas &amp; ⌘K</h4>
       <p>Focused CCF-A deadlines exclusively for Embodied AI, World Models, Video Generation &amp; Deep Learning (CVPR, ICCV, NeurIPS, ICML, ICLR, AAAI, IJCAI, ACL, SIGGRAPH, ACM MM); paginated news with first-paragraph leads; Idea Bank archiving; Spotlight <code>⌘K</code> palette.</p>
-      <sub>→ <a href="feeds/README.md">Feed Sources &amp; Sync</a></sub>
+      <sub>→ <a href="scripts/feeds/README.md">Feed Sources &amp; Sync</a></sub>
     </td>
   </tr>
 </table>
@@ -240,13 +240,13 @@ Requires **Python 3.10+** on macOS or Linux. Frontend assets, verified paper sna
 ```bash
 git clone https://github.com/orbit-nomad/research-hub.git
 cd research-hub
-python3 server.py
+python3 -m scripts.server
 ```
 
 Open **http://127.0.0.1:3000** in your browser.
 
 > [!TIP]
-> By default, news and deadlines sync every 30 minutes and the paper radar refreshes daily at `08:00` CST (UTC+8). To browse bundled snapshots offline without network refreshes, run `python3 server.py --no-updates`.
+> By default, news and deadlines sync every 30 minutes and the paper radar refreshes daily at `08:00` CST (UTC+8). To browse bundled snapshots offline without network refreshes, run `python3 -m scripts.server --no-updates`.
 
 ### Keyboard Shortcuts
 
@@ -279,7 +279,7 @@ read -rsp 'Read password: ' RESEARCH_HUB_PASSWORD && echo
 read -rsp 'Agent token: ' RESEARCH_HUB_AGENT_TOKEN && echo
 export RESEARCH_HUB_PASSWORD RESEARCH_HUB_AGENT_TOKEN
 export RESEARCH_HUB_PUBLIC_URL="https://hub.example.com" # Optional: one-click iPhone URL copy
-python3 server.py
+python3 -m scripts.server
 ```
 
 ```caddyfile
@@ -310,13 +310,13 @@ Check out the repository on each GPU machine and export `RESEARCH_HUB_URL` plus 
 
 ```bash
 # Wrap any training script (tracks logs, progress, and preserves exit code)
-python3 -m experiments.agent run --name baseline -- python3 -u train.py
+python3 -m scripts.experiments.agent run --name baseline -- python3 -u train.py
 
 # Continuously monitor NVIDIA GPU utilization, VRAM, and temperature
-python3 -m experiments.agent monitor
+python3 -m scripts.experiments.agent monitor
 ```
 
-See [experiments/README.md](experiments/README.md) for details.
+See [experiments/README.md](scripts/experiments/README.md) for details.
 
 </details>
 
@@ -337,9 +337,9 @@ Pure native **SwiftUI + AppKit + WKWebView** with a hover-expandable Notch HUD, 
 Trigger manual refreshes (generating fresh digests requires Poppler `pdftotext` and a configured AI provider):
 
 ```bash
-python3 -m feeds.sync
-python3 papers/refresh.py --discover-only
-python3 papers/refresh.py
+python3 -m scripts.feeds.sync
+python3 -m scripts.papers.refresh --discover-only
+python3 -m scripts.papers.refresh
 ```
 
 Host persistently on Linux with the bundled systemd user unit (runtime state lives in `data/`, configurable via `RESEARCH_HUB_DATA_DIR`):
@@ -369,8 +369,8 @@ systemctl --user enable --now research-hub.service
 | --- | --- |
 | **Design &amp; Native Clients** | [DESIGN.md (Design System Spec)](DESIGN.md) · [Apple/README.md (macOS App Build)](Apple/README.md) |
 | **AI &amp; Quotas** | [docs/providers.md (Relays &amp; CLI Accounts)](docs/providers.md) · [docs/quota.md (Quota HUD &amp; Auto-Reset)](docs/quota.md) |
-| **Research Pipelines** | [experiments/README.md (GPU &amp; Run Tracking)](experiments/README.md) · [feeds/README.md (News &amp; Deadlines)](feeds/README.md) |
-| **Papers &amp; Zotero** | [papers/README.md (Selection Pipeline)](papers/README.md) · [papers/prompt.md (14-Section Digest Prompt)](papers/prompt.md) · [docs/zotero-webdav.md (Zotero Sync)](docs/zotero-webdav.md) |
+| **Research Pipelines** | [experiments/README.md (GPU &amp; Run Tracking)](scripts/experiments/README.md) · [feeds/README.md (News &amp; Deadlines)](scripts/feeds/README.md) |
+| **Papers &amp; Zotero** | [papers/README.md (Selection Pipeline)](scripts/papers/README.md) · [papers/prompt.md (14-Section Digest Prompt)](scripts/papers/prompt.md) · [docs/zotero-webdav.md (Zotero Sync)](docs/zotero-webdav.md) |
 
 <br />
 

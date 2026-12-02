@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import workbench_settings as settings
-import zotero_bridge as zotero
+from scripts import workbench_settings as settings
+from scripts import zotero_bridge as zotero
 
 
 class ZoteroSettingsTest(unittest.TestCase):

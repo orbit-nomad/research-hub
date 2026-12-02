@@ -31,7 +31,7 @@
 
 ## 数据、检索和额度
 
-普通对话把近期消息发送到所选服务；从某篇论文打开助手时，还会发送该论文的题目、链接和现有精读。生成新精读时，服务端用 Poppler 提取 arXiv PDF 全文，然后提交元数据、全文和十三节提示词；稿件需要能够提取足够的文字，消息正文合计上限为 2 MB。模型自身的上下文长度和账户额度仍由供应商决定。[论文筛选与生成](../papers/README.md)
+普通对话把近期消息发送到所选服务；从某篇论文打开助手时，还会发送该论文的题目、链接和现有精读。生成新精读时，服务端用 Poppler 提取 arXiv PDF 全文，然后提交元数据、全文和十三节提示词；稿件需要能够提取足够的文字，消息正文合计上限为 2 MB。模型自身的上下文长度和账户额度仍由供应商决定。[论文筛选与生成](../scripts/papers/README.md)
 
 - OpenAI、Gemini 和 Anthropic API 精读会请求供应商自带的网页搜索。代码从已执行的搜索、引用或 grounding 字段提取网页来源；没有可核验来源的精读会进入失败重试流程。[OpenAI Web Search](https://developers.openai.com/api/docs/guides/tools-web-search) · [Google Search Grounding](https://ai.google.dev/gemini-api/docs/google-search) · [Anthropic Web Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)
 - CLI 和兼容端点精读由服务端按题名查询 Crossref，并按 arXiv 编号查询 Semantic Scholar 的直接引用论文。生成器会收到查询日期、各检索的状态、题名、可用摘要和原始链接。Codex CLI 精读另启用其自身的网页搜索。Crossref 的相关结果用于寻找邻近工作；直接引用关系要由引用记录或原文确认。[Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) · [Semantic Scholar Academic Graph API](https://api.semanticscholar.org/api-docs/graph)

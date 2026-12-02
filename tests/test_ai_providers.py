@@ -8,8 +8,8 @@ import unittest
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 
-import ai_providers as ai
-import ai_quota
+from scripts import ai_providers as ai
+from scripts import ai_quota
 
 
 PROMPT = [{"role": "user", "content": "分析这条记录 @local"}]
