@@ -97,23 +97,23 @@ let runFilter = 'all';
 let newsFilter = '全部';
 let newsPage = 1;
 const NEWS_PAGE_SIZE = 8;
-let deadlineFilter = 'AI';
 let quotaShowAll = false;
 let refreshingQuota = false;
-const deadlineCategoryOrder = ['AI', 'CG', 'DS', 'SE', 'DB', 'NW', 'SC', 'HI', 'CT', 'MX'];
-const deadlineCategoryLabels = {
-  ALL: '全部领域',
-  AI: 'AI 人工智能',
-  CG: 'CG 图形/多媒体',
-  DS: 'DS 系统/体系结构',
-  SE: 'SE 软件工程',
-  DB: 'DB 数据库/挖掘',
-  NW: 'NW 网络',
-  SC: 'SC 安全',
-  HI: 'HI 人机交互',
-  CT: 'CT 理论',
-  MX: 'MX 交叉综合'
-};
+const relevantConferences = new Set([
+  'CVPR',
+  'ICCV',
+  'NeurIPS',
+  'ICML',
+  'ICLR',
+  'AAAI',
+  'IJCAI',
+  'ACL',
+  'ACM SIGGRAPH',
+  'SIGGRAPH',
+  'SIGGRAPH Asia',
+  'ACM MM'
+]);
+const isRelevantDeadline = (d) => relevantConferences.has(String(d?.conference || '').trim());
 function firstParagraph(text) {
   const bylinePrefix = /^(?:机器之心(?:编辑部|报道|整理|编译)|(?:编辑|作者|撰文|编译|整理|来源|选自)\s*[｜|：:]\s*(?:[A-Za-z][A-Za-z._-]{0,18}|[\u4e00-\u9fff·]{2,8}))\s*/;
   const lines = String(text || '')
@@ -197,7 +197,7 @@ function connection(ok, text) {
       .reduce((sum, host) => sum + (host.gpus?.length || 0), 0);
     el('hud-papers').textContent = state.papers.length;
     const next = state.deadlines
-      .filter((item) => Date.parse(item.deadline) > Date.now())
+      .filter((item) => isRelevantDeadline(item) && Date.parse(item.deadline) > Date.now())
       .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline))[0];
     el('hud-next-due').textContent = next
       ? [next.title, shortDate(next.deadline), dueLabel(Date.parse(next.deadline) - Date.now())].join(' · ')
@@ -439,57 +439,10 @@ function dueLabel(ms) {
 }
 function deadlinePanel(full = false) {
   const feed = state.sources.deadlines || {};
-  const allFuture = state.deadlines
-    .filter((d) => Date.parse(d.deadline) > Date.now())
+  const entries = state.deadlines
+    .filter((d) => isRelevantDeadline(d) && Date.parse(d.deadline) > Date.now())
     .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
-  const counts = {};
-  allFuture.forEach((d) => {
-    const cat = d.category || '其他';
-    counts[cat] = (counts[cat] || 0) + 1;
-  });
-  const presentCats = Object.keys(counts).sort((a, b) => {
-    const ia = deadlineCategoryOrder.indexOf(a);
-    const ib = deadlineCategoryOrder.indexOf(b);
-    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    return a.localeCompare(b);
-  });
-  if (deadlineFilter !== 'ALL' && !counts[deadlineFilter]) deadlineFilter = 'ALL';
-  const entries = allFuture.filter((d) => deadlineFilter === 'ALL' || (d.category || '其他') === deadlineFilter);
-  const currentLabel = deadlineCategoryLabels[deadlineFilter] || deadlineFilter;
-  const currentCount = deadlineFilter === 'ALL' ? allFuture.length : counts[deadlineFilter] || 0;
-  const filterMenu =
-    presentCats.length > 0
-      ? '<div class="domain-filter-bar"><details class="domain-menu" id="deadline-domain-menu"><summary class="domain-trigger" aria-label="展开选择会议研究领域"><span class="domain-trigger-label">' +
-        esc(currentLabel) +
-        '</span><span class="domain-trigger-count">' +
-        currentCount +
-        '</span><span class="domain-chevron" aria-hidden="true"></span></summary><div class="domain-popover" role="menu" aria-label="选择研究领域">' +
-        ['AI', 'ALL', ...presentCats.filter((c) => c !== 'AI')]
-          .filter((code) => code === 'ALL' || counts[code])
-          .map((code) => {
-            const label = deadlineCategoryLabels[code] || code;
-            const count = code === 'ALL' ? allFuture.length : counts[code];
-            const active = deadlineFilter === code;
-            return (
-              '<button type="button" class="domain-option" role="menuitemradio" aria-checked="' +
-              active +
-              '" data-action="deadline-filter" data-id="' +
-              esc(code) +
-              '"><span class="domain-check" aria-hidden="true">' +
-              (active ? '✓' : '') +
-              '</span><span class="domain-option-label">' +
-              esc(label) +
-              '</span><span class="chip-count">' +
-              count +
-              '</span></button>'
-            );
-          })
-          .join('') +
-        '</div></details><span class="domain-summary-hint">共 ' +
-        allFuture.length +
-        ' 项 CCF A 截稿</span></div>'
-      : '';
-  let content = filterMenu;
+  let content = '';
   if (entries.length) {
     content +=
       '<div class="list">' +
@@ -511,11 +464,14 @@ function deadlinePanel(full = false) {
             '</b></span><span class="item-content"><span class="item-title">' +
             esc(d.title) +
             '</span><span class="item-meta">' +
-            esc(d.category || 'CCF A') +
-            (d.round ? ' · ' + esc(d.round) : '') +
-            ' · ' +
-            esc(formatDate(d.deadline, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) +
-            (absFuture ? ' · 摘要 ' + esc(shortDate(d.abstract_deadline)) : '') +
+            [
+              d.round || 'CCF A',
+              formatDate(d.deadline, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+              absFuture ? '摘要 ' + shortDate(d.abstract_deadline) : ''
+            ]
+              .filter(Boolean)
+              .map(esc)
+              .join(' · ') +
             '</span></span><span class="deadline-count ' +
             tier +
             '">' +
@@ -526,12 +482,12 @@ function deadlinePanel(full = false) {
         .join('') +
       '</div>';
   } else {
-    content += emptyRow('deadlines', '暂无待截稿会议', feed.message || '等待来源同步最新的 CCF A 会议信息。');
+    content += emptyRow('deadlines', '暂无待截稿会议', feed.message || '等待来源同步最新的 AI / 视觉 / 图形学 CCF A 会议信息。');
   }
-  const metaText = currentLabel + ' · ' + entries.length + ' 项';
+  const metaText = 'AI · 视觉 · 图形学 · ' + entries.length + ' 项';
   content += footer(
     sourceTime(feed),
-    '查看' + (full ? '来源' : '全部 ' + allFuture.length + ' 项'),
+    full ? '查看来源' : '全部 ' + entries.length + ' 项',
     full ? 'source' : 'page',
     'deadlines'
   );
@@ -843,10 +799,8 @@ function paint(force = false) {
     runFilter,
     newsFilter,
     newsPage,
-    deadlineFilter,
     quotaShowAll,
-    refreshingQuota,
-    Math.floor(Date.now() / 60000)
+    refreshingQuota
   ]);
   if (!force && signature === lastSignature) return;
   lastSignature = signature;
@@ -1407,10 +1361,6 @@ document.addEventListener('click', async (ev) => {
       paint(true);
       el('page-surface').scrollTo({ top: 0, behavior: 'smooth' });
       break;
-    case 'deadline-filter':
-      deadlineFilter = id;
-      paint(true);
-      break;
     case 'quota-toggle-all':
       quotaShowAll = !quotaShowAll;
       paint(true);
@@ -1436,17 +1386,6 @@ document.addEventListener('click', async (ev) => {
   }
 });
 el('close').addEventListener('click', () => dialog.close());
-document.addEventListener('pointerdown', (ev) => {
-  const menu = el('deadline-domain-menu');
-  if (menu?.open && !menu.contains(ev.target)) menu.open = false;
-});
-document.addEventListener('keydown', (ev) => {
-  const menu = el('deadline-domain-menu');
-  if (ev.key === 'Escape' && menu?.open) {
-    menu.open = false;
-    menu.querySelector('summary')?.focus();
-  }
-});
 dialog.addEventListener('close', () => {
   activeLog = null;
   document.body.classList.remove('dialog-open');
@@ -1571,7 +1510,7 @@ function buildCommandItems(query) {
       }
     });
     (state.deadlines || [])
-      .filter((d) => Date.parse(d.deadline) > Date.now())
+      .filter((d) => isRelevantDeadline(d) && Date.parse(d.deadline) > Date.now())
       .slice(0, 30)
       .forEach((d) => {
         if (match(d.title, d.area, d.year, d.sub)) {

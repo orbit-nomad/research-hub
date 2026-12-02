@@ -13,6 +13,27 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 SOURCE = "https://ccfddl.com/conference/allconf.json"
 UTC = timezone.utc
 
+# Strictly retain CCF-A venues directly relevant to Embodied AI, World Models,
+# Video Generation, 3D Vision/Graphics, and Deep Learning research.
+RELEVANT_CONFERENCES = frozenset({
+    "CVPR",
+    "ICCV",
+    "NeurIPS",
+    "ICML",
+    "ICLR",
+    "AAAI",
+    "IJCAI",
+    "ACL",
+    "ACM SIGGRAPH",
+    "SIGGRAPH",
+    "SIGGRAPH Asia",
+    "ACM MM",
+})
+
+
+def is_relevant_conference(name):
+    return isinstance(name, str) and name.strip() in RELEVANT_CONFERENCES
+
 
 def iso_utc(value):
     return value.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -42,7 +63,7 @@ def upcoming(series_list, now):
     if not isinstance(series_list, list) or not any(s.get("rank", {}).get("ccf") == "A" for s in series_list):
         raise ValueError("CCFDDL data is missing ranked conference series")
     for series in series_list:
-        if series["rank"].get("ccf") != "A":
+        if series["rank"].get("ccf") != "A" or not is_relevant_conference(series.get("title")):
             continue
         for edition in series["confs"]:
             region = edition.get("timezone")
@@ -86,7 +107,10 @@ def synchronize(data_dir: Path):
                 cached = json.loads(candidate.read_text(encoding="utf-8"))
                 if isinstance(cached.get("items"), list) and cached.get("updated_at"):
                     result.update(cached)
-                    result["items"] = [item for item in cached["items"] if item["deadline"] > iso_utc(now)]
+                    result["items"] = [
+                        item for item in cached["items"]
+                        if item["deadline"] > iso_utc(now) and is_relevant_conference(item.get("conference"))
+                    ]
                     break
             except (OSError, ValueError, TypeError, AttributeError, KeyError):
                 continue

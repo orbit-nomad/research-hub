@@ -912,9 +912,6 @@ html[data-embedded] .desktop-window #workspace-frame {
 }
 .panel[data-type='deadlines'] {
   --panel-accent: var(--status-warn);
-  overflow: visible;
-  position: relative;
-  z-index: 3;
 }
 .panel[data-type='papers'] {
   --panel-accent: var(--status-paper);
