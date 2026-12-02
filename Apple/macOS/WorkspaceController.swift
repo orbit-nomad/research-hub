@@ -132,6 +132,25 @@ private struct WorkspaceView: View {
                 HubConnectionView(store: store)
             }
         }
-        .background(.ultraThinMaterial)
+        .background(NativeGlassBackdrop(material: .hudWindow))
+    }
+}
+
+private struct NativeGlassBackdrop: NSViewRepresentable {
+    let material: NSVisualEffectView.Material
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = material
+        view.blendingMode = .behindWindow
+        view.state = .active
+        view.isEmphasized = false
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.blendingMode = .behindWindow
+        nsView.state = .active
     }
 }

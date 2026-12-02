@@ -62,13 +62,32 @@ button:disabled {
   display: none !important;
 }
 
-/* Apple Liquid Glass Ambient Canvas (No landscape photo; transparent inside native macOS WKWebView) */
+/* Apple Liquid Glass Ambient Canvas (Sculptural monochrome studio light/shadow so frosted blur refracts unmistakably) */
 .landscape {
   position: fixed;
   inset: 0;
   z-index: -1;
   background: var(--glass-ambient);
   background-color: var(--bg-canvas);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.landscape::before,
+.landscape::after {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+}
+
+.landscape::before {
+  background: var(--glass-ribbon-a);
+  transform: rotate(-7deg);
+}
+
+.landscape::after {
+  background: var(--glass-ribbon-b);
 }
 
 html[data-embedded] body {
@@ -2956,6 +2975,8 @@ dialog::backdrop {
     position: sticky;
     top: 0;
     padding-top: env(safe-area-inset-top);
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--border-hair);
     backdrop-filter: var(--blur-bar);
     -webkit-backdrop-filter: var(--blur-bar);
   }
@@ -3090,20 +3111,23 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Native iOS-style Frosted Bottom Tab Bar */
+  /* Native iOS-style Transparent Frosted Bottom Tab Bar */
   .mobile-tabbar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 10px;
+    right: 10px;
+    bottom: max(8px, env(safe-area-inset-bottom));
     z-index: 30;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    background: var(--bg-topbar);
-    border-top: 1px solid var(--border-hair);
-    backdrop-filter: var(--blur-bar);
-    -webkit-backdrop-filter: var(--blur-bar);
+    padding: 5px 6px;
+    border-radius: 22px;
+    background: var(--bg-hud);
+    border: 1px solid var(--border-strong);
+    border-top-color: var(--border-specular);
+    box-shadow: var(--shadow-hud);
+    backdrop-filter: var(--blur-hud);
+    -webkit-backdrop-filter: var(--blur-hud);
   }
 
   .mobile-tabbar a {
