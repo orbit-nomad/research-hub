@@ -1,0 +1,98 @@
+"""Quota metadata and durable delivery tests. No provider credentials or network needed."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import os
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import ai_quota as q
+
+
+class QuotaTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        patches = [
+            patch.dict(os.environ, {"RESEARCH_HUB_DATA_DIR": self.temp.name}),
+            patch.object(q, "now", return_value=datetime(2026, 1, 1, tzinfo=timezone.utc)),
+        ]
+        self.clock = patches[-1].start()
+        self.addCleanup(patches[-1].stop)
+        patches[0].start()
+        self.addCleanup(patches[0].stop)
+        self.send = Mock()
+        module = types.SimpleNamespace(providers=lambda: [
+            {"id": "openai", "label": "OpenAI API", "model": "test", "configured": True}
+        ], generate=self.send)
+        modules = patch.dict(sys.modules, {"ai_providers": module})
+        modules.start()
+        self.addCleanup(modules.stop)
+
+    def view(self):
+        return q.snapshot()["providers"][0]
+
+    def test_unknown_and_nonexhausted_do_not_send(self):
+        q.observe("openai", {"Retry-After": "5"}, 429)
+        self.assertEqual(self.view()["status"], "unknown")
+        q.observe("openai", {"X-Ratelimit-Remaining-Requests": "5", "X-Ratelimit-Limit-Requests": "8",
+                             "X-Ratelimit-Reset-Requests": "2m30s"})
+        self.assertEqual(self.view()["windows"][0]["used_percent"], 37.5)
+        self.assertIsNone(self.view()["next_ping_at"])
+        q.tick()
+        self.send.assert_not_called()
+
+    def test_one_hi_concurrently_and_on_restart(self):
+        headers = {"x-ratelimit-remaining-requests": "0", "x-ratelimit-reset-requests": "1s"}
+        q.observe("openai", headers)
+        self.clock.return_value += timedelta(seconds=2)
+        self.send.side_effect = lambda *a: q.observe("openai", headers)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda _: q.tick(), range(4)))
+        self.send.assert_called_once_with("openai", [{"role":"user", "content":"hi"}])
+        self.assertEqual(self.view()["last_ping"]["status"], "sent")
+        self.clock.return_value += timedelta(minutes=1)
+        q.tick()
+        self.assertIsNone(self.view()["next_ping_at"])
+        self.assertEqual(self.send.call_count, 1)
+
+    def test_manual_schedule_skips_backlog_and_records_ambiguous_failure(self):
+        q.configure("openai", auto_hi=True, next_reset_at="2025-12-30T00:00:00Z", interval_hours=24)
+        self.send.side_effect = TimeoutError
+        q.tick()
+        q.tick()
+        self.assertEqual(self.send.call_count, 1)
+        item = self.view()
+        self.assertEqual(item["schedule"]["next_reset_at"], "2026-01-02T00:00:00Z")
+        self.assertEqual(item["last_ping"]["status"], "failed")
+        q.configure("openai", auto_hi=False)
+        self.assertIsNone(self.view()["next_ping_at"])
+
+    def test_read_only_codex_protocol(self):
+        fake = Path(self.temp.name) / "codex"
+        fake.write_text("""#!/usr/bin/env python3
+import sys,json
+def read(): return json.loads(sys.stdin.readline())
+assert sys.argv[1:] == ['app-server']
+assert read()['method'] == 'initialize'
+print(json.dumps({'id':1, 'result':{'userAgent':'test'}}),flush=True)
+assert read()['method'] == 'initialized'
+assert read()['method'] == 'account/rateLimits/read'
+print(json.dumps({'id':2,'result':{'rateLimits':{'primary':{'usedPercent':100,'resetsAt':1800000000}}}}),flush=True)
+""")
+        fake.chmod(0o700)
+        headers = q._codex_headers(str(fake))
+        self.assertEqual(headers, {"x-hub-quota-primary-used-percent": 100, "x-hub-quota-primary-reset": 1800000000})
+
+    def test_reset_dates_require_timezone(self):
+        with self.assertRaises(ValueError):
+            q.configure("openai", auto_hi=True, next_reset_at="2026-01-02T00:00:00")
+        with self.assertRaises(ValueError):
+            q.configure("openai", auto_hi=True, interval_hours=2)
+
+
+if __name__ == "__main__":
+    unittest.main()

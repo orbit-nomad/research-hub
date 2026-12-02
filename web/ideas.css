@@ -1,0 +1,29 @@
+.idea-panel .title-icon {color: var(--amber);}
+.idea-panel svg {width: 1.2rem; height: 1.2rem;}
+.idea-row {width: 100%; display: grid; gap: .38rem; padding: .85rem 0; text-align: left; border-bottom: 1px solid var(--hair);}
+.idea-row:last-of-type {border-bottom: 0;}
+.idea-row:hover strong, .idea-source a {color: var(--mint);}
+.idea-row-meta, .idea-empty {color: var(--muted); font-size: .82rem;}
+.idea-row-excerpt, .idea-row strong {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;}
+.idea-row-excerpt {font-size: .84rem; line-height: 1.55; color: var(--muted);}
+.idea-panel .panel-heading {margin-bottom: .15rem;}
+.idea-paper-button, .idea-controls button, .idea-conflict button {padding: .55rem .85rem; border: 1px solid var(--hair); border-radius: .65rem; background: rgba(193,236,232,.09);}
+.idea-paper-button {font-size: .85rem; color: var(--mint);}
+.idea-editor {color: var(--ink); width: min(680px, calc(100% - 1.5rem)); max-height: 89dvh; padding: 0; border: 1px solid var(--hair); border-radius: 1.1rem; background: #183646; overflow: auto; overscroll-behavior: contain;}
+.idea-editor::backdrop {background: rgba(7,18,27,.63); backdrop-filter: blur(6px);}
+.idea-editor .dialog-header {padding: 1.2rem;}
+.idea-editor h2 {margin: .25rem 0;}
+.idea-editor .icon-button {font-size: 1.45rem; width: 44px; height: 44px;}
+.idea-form {padding: 0 1.2rem 1.2rem; display: grid; gap: .9rem;}
+.idea-form label {display: grid; gap: .35rem; font-weight: 600;}
+.idea-form input, .idea-form textarea {font: inherit; font-weight: normal; color: var(--ink); border: 1px solid var(--hair); padding: .7rem .8rem; border-radius: .65rem; background: rgba(9,27,41,.6); width: 100%; min-width: 0; font-size: 1rem; line-height: 1.55;}
+.idea-form textarea {resize: vertical;}
+.idea-source {color: var(--muted); font-size: .88rem; overflow-wrap: anywhere;}
+.idea-source summary {cursor: pointer;}
+.idea-original, .idea-conflict pre {line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere;}
+.idea-controls {display: flex; justify-content: flex-end; gap: .55rem;}
+.idea-controls button[type=submit] {background: var(--mint); color: #163e39; font-weight: 650;}
+.idea-status {margin: 0; font-size: .86rem; color: var(--muted); }
+.idea-status:empty {display: none;}
+.idea-conflict {padding: .7rem; border: 1px solid var(--amber); border-radius: .65rem;}
+.idea-conflict pre {font: inherit; max-height: 12rem; overflow: auto;}

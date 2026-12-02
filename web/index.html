@@ -13,7 +13,12 @@
     <link rel="icon" href="/assets/orbit.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+    <link rel="stylesheet" href="/ideas.css" />
+    <link rel="stylesheet" href="/assistant.css" />
+    <script defer src="/ideas.js"></script>
+    <script defer src="/assistant.js"></script>
     <script defer src="/app.js"></script>
+    <script defer src="/workspace.js"></script>
   </head>
   <body>
     <div class="landscape" aria-hidden="true"></div>
@@ -24,7 +29,29 @@
           ><img src="/assets/orbit.svg" alt="" /><span>Research <b>Hub</b></span></a
         >
         <nav class="primary" aria-label="工作台导航" id="navigation"></nav>
-        <div class="identity"><span class="avatar">ON</span><span>orbit-nomad</span></div>
+        <div class="work-tools">
+          <button type="button" id="open-assistant" class="assistant-trigger">
+            <span data-icon="spark"></span> AI 助手
+          </button>
+          <details class="layout-settings" id="layout-settings">
+            <summary aria-label="调整工作区大小" title="调整工作区大小">
+              <span data-icon="tune"></span>
+            </summary>
+            <div class="layout-popover">
+              <h2>工作区大小</h2>
+              <label for="layout-width">宽度 <output id="width-value" for="layout-width">100%</output></label>
+              <input id="layout-width" type="range" min="65" max="100" step="1" value="100" />
+              <label for="layout-height"
+                >高度 <output id="height-value" for="layout-height">100%</output></label
+              >
+              <input id="layout-height" type="range" min="45" max="100" step="1" value="100" />
+              <button type="button" class="chip" id="layout-reset">恢复默认尺寸</button>
+            </div>
+          </details>
+          <div class="identity" title="orbit-nomad">
+            <span class="avatar">ON</span><span>orbit-nomad</span>
+          </div>
+        </div>
       </div>
     </header>
     <main id="workspace" tabindex="-1">
@@ -43,8 +70,13 @@
         </div>
       </div>
       <div id="notice" role="alert" hidden></div>
-      <div id="panels" class="overview" aria-live="off">
-        <section class="panel loading">正在读取工作台…</section>
+      <div id="workspace-frame">
+        <div id="page-surface" tabindex="0" role="region" aria-labelledby="page-title">
+          <div id="panels" class="overview" aria-live="off">
+            <section class="panel loading">正在读取工作台…</section>
+          </div>
+        </div>
+        <nav class="page-dots" id="page-dots" aria-label="工作区分页"></nav>
       </div>
     </main>
     <dialog id="detail" aria-labelledby="detail-title">

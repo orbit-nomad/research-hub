@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the daily radar digest. Python 3.9+, Codex CLI and Poppler."""
+"""Build the daily radar digest. Python 3.9+, configured AI provider and Poppler."""
 import argparse
 import concurrent.futures
 import datetime as dt
@@ -10,16 +10,24 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unicodedata
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-import extra_venues
-from programs import aaai_awards, aaai_orals, acl
-
 HERE = Path(__file__).resolve().parent
+# Allow the documented "python papers/refresh.py" invocation from any directory.
+if not __package__:
+    sys.path.insert(0, str(HERE.parent))
+
+import ai_providers
+from hub_settings import paper_provider
+from ideas import sync_papers
+from papers import extra_venues
+from papers.programs import aaai_awards, aaai_orals, acl
+
 RADAR = "https://embodied-ai-radar.com/data/index.json"
 CCF = "https://www.ccf.org.cn/Academic_Evaluation/By_category/2026-03-31/870181.shtml"
 # Current AI category in the seventh CCF edition (March 2026).
@@ -201,27 +209,31 @@ def generate(paper):
         (work / "paper.pdf").write_bytes(pdf)
         subprocess.run(["pdftotext", "-layout", "paper.pdf", "paper.txt"], check=True,
                        cwd=work, capture_output=True, timeout=120)
-        if (work / "paper.txt").stat().st_size < 1000:
+        paper_text = (work / "paper.txt").read_text(encoding="utf-8")
+        if len(paper_text.strip()) < 1000:
             raise ValueError("PDF 文本提取不完整")
-        prompt = (HERE / "prompt.md").read_text() + "\n待精读论文元数据\n" + json.dumps(
-            {k: paper[k] for k in ("id", "title", "url", "pdfUrl", "evidenceUrl")}, ensure_ascii=False)
-        with (work / "events.jsonl").open("w") as log:
-            result = subprocess.run(["codex", "--search", "exec", "--json", "--ephemeral",
-                                     "--skip-git-repo-check", "--sandbox", "read-only",
-                                     "--output-last-message", str(work / "summary.md"), "-"],
-                                    input=prompt, cwd=work, text=True, stdout=log,
-                                    stderr=subprocess.PIPE, timeout=1800)
-        if result.returncode:
-            if re.search("unauthoriz|sign in|log in|access token", result.stderr, re.I):
-                raise RuntimeError("Codex 登录失效，请在定时任务账户中重新登录")
-            raise RuntimeError(f"Codex 进程退出码 {result.returncode}，请检查 CLI 配置")
-        events = (work / "events.jsonl").read_text()
-        if not re.search(r'"type"\s*:\s*"web_search(?:_call)?"', events):
-            raise ValueError("Codex 未报告实时搜索操作")
-        summary = (work / "summary.md").read_text().strip()
-        if not valid_summary(summary):
-            raise ValueError("精读缺少完整的十三节或来源链接")
-        return summary
+
+    metadata = {k: paper[k] for k in ("id", "title", "url", "pdfUrl", "evidenceUrl")}
+    message = "论文元数据\n" + json.dumps(metadata, ensure_ascii=False) + "\n\nPDF 全文\n" + paper_text
+    provider = paper_provider()
+    result = ai_providers.generate(
+        provider, [{"role": "user", "content": message}],
+        system=(HERE / "prompt.md").read_text(encoding="utf-8"),
+        search=True, research={"title": paper["title"], "id": paper["id"]},
+    )
+    # The shared adapter requires actual search evidence when search=True.
+    summary = result["text"].strip()
+    if not valid_summary(summary):
+        raise ValueError("精读缺少完整的十三节或来源链接")
+    return {
+        "summary": summary,
+        "summaryProvider": result["provider"],
+        "summaryModel": result.get("model"),
+        "summarySources": result.get("sources", []),
+    }
+
+
+SUMMARY_KEYS = ("summary", "summaryProvider", "summaryModel", "summarySources")
 
 
 def run(data, discover_only):
@@ -246,23 +258,29 @@ def run(data, discover_only):
             dt.timezone.utc).isoformat(), "status": "partial" if messages else "ok",
             "message": "；".join(messages) or "已核对会议官网并完成精读", "items": items})
 
+    for paper in items:
+        path = cache / "summaries" / (paper["id"] + ".json")
+        saved = by_id.get(paper["id"], {}) if paper["summary"] else read_json(path, {})
+        if saved.get("summary"):
+            paper.update({k: saved[k] for k in SUMMARY_KEYS if k in saved})
+            paper["summaryStatus"] = "ready"
+
     publish()
     failed = False
     for paper in items:
         path = cache / "summaries" / (paper["id"] + ".json")
-        if not paper["summary"]:
-            paper["summary"] = read_json(path, {}).get("summary", "")
         if not paper["summary"] and not discover_only:
             try:
-                paper["summary"] = generate(paper)
+                paper.update(generate(paper))
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 paper.update(summaryStatus="error", summaryError=str(exc))
                 print(f'{paper["id"]}: {exc}', flush=True)
                 failed = True
         if paper["summary"]:
             paper["summaryStatus"] = "ready"
-            write_json(path, {"summary": paper["summary"]})
+            write_json(path, {k: paper[k] for k in SUMMARY_KEYS if k in paper})
         publish()
+    sync_papers(data, items)
     return int(failed)
 
 
@@ -272,6 +290,7 @@ def main():
         "RESEARCH_HUB_DATA_DIR", HERE.parent / "data")))
     parser.add_argument("--discover-only", action="store_true", help="只核验选单，保留已有精读")
     args = parser.parse_args()
+    os.environ["RESEARCH_HUB_DATA_DIR"] = str(args.data_dir.resolve())
     args.data_dir.mkdir(parents=True, exist_ok=True)
     with (args.data_dir / ".papers.lock").open("a+") as lock:
         try:

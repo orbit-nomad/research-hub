@@ -32,7 +32,20 @@ def repeat(command, delay):
         sleep(delay())
 
 
+def quota_updates():
+    from ai_quota import tick
+
+    while True:
+        try:
+            tick()
+        except Exception as exc:
+            # A quota service failure should not stop the next scheduled check.
+            print(f'额度检查暂不可用 ({type(exc).__name__})', file=sys.stderr, flush=True)
+        sleep(30)
+
+
 def start_updates():
+    Thread(target=quota_updates, daemon=True, name='ai-quota').start()
     directory = os.environ['RESEARCH_HUB_DATA_DIR']
     tasks = [
         (['-m', 'feeds.sync', '--data-dir', directory], lambda: 1800),

@@ -1,6 +1,9 @@
 'use strict';
 
 const icons = {
+  ideas:
+    '<path d="M8 15a6 6 0 1 1 8 0c-1 .9-1.4 1.5-1.5 3h-5c-.1-1.5-.6-2.2-1.5-3Z"/><path d="M10 21h4m-2-5v-5m-2 1 2-1 2 1"/>',
+  spark: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/>',
   overview:
     '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
   experiments: '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>',
@@ -63,7 +66,8 @@ const pages = {
   experiments: ['实验', '实验监控'],
   deadlines: ['截稿', '会议截稿'],
   papers: ['论文', '论文雷达'],
-  news: ['快讯', '科技快讯']
+  news: ['快讯', '科技快讯'],
+  ideas: ['灵感', 'Idea Bank']
 };
 const titles = {
   experiments: '实验监控',
@@ -452,6 +456,7 @@ function paint(force = false) {
     state.papers,
     state.deadlines,
     state.sources,
+    state.ideas,
     page,
     runFilter,
     newsFilter,
@@ -474,13 +479,15 @@ function paint(force = false) {
       newsPanel() +
       '</div><div class="column">' +
       paperPanel() +
+      window.IdeaBank.panel(state.ideas || [], false) +
       '</div>';
   } else {
     const panels = {
       experiments: () => experimentPanel(true) + gpuPanel(),
       deadlines: () => deadlinePanel(true),
       papers: () => paperPanel(true),
-      news: () => newsPanel(true)
+      news: () => newsPanel(true),
+      ideas: () => window.IdeaBank.panel(state.ideas || [], true)
     };
     node.innerHTML = panels[page]();
   }
@@ -736,6 +743,19 @@ function readerLibrary() {
 async function showPaper(id) {
   const p = state.papers.find((item) => String(item.id) === id);
   if (!p) return;
+  const model = [p.summaryProvider, p.summaryModel].filter(Boolean).join(' · ');
+  const researchLinks = (p.summarySources || [])
+    .filter((source) => safeUrl(source.url))
+    .map((source) => '<li>' + link(source.url, source.title || source.url) + '</li>');
+  const provenance =
+    (model ? '<p class="muted">精读模型 · ' + esc(model) + '</p>' : '') +
+    (researchLinks.length
+      ? '<details><summary>检索来源（' +
+        researchLinks.length +
+        '）</summary><ul>' +
+        researchLinks.join('') +
+        '</ul></details>'
+      : '');
   openDetail(
     [p.venue, p.award, p.date].filter(Boolean).join(' · '),
     p.title,
@@ -750,14 +770,22 @@ async function showPaper(id) {
         link(p.ccfUrl, 'CCF 分级'),
         link(p.radarUrl, 'Radar 来源')
       ].join('') +
-      '</div><article class="reader" id="paper-reader"></article>'
+      window.IdeaBank.paperButton(p.id, state.ideas || []) +
+      '<button type="button" class="chip" data-action="ask-paper" data-id="' +
+      esc(p.id) +
+      '">' +
+      icon('spark') +
+      '问 AI 助手</button>' +
+      '</div>' +
+      provenance +
+      '<article class="reader" id="paper-reader"></article>'
   );
   const target = el('paper-reader');
   if (!p.summary) {
     target.textContent =
       p.summaryStatus === 'error'
         ? '解读生成失败。' + (p.summaryError || '')
-        : '已核验入选资格，等待 Codex 生成中文解读。';
+        : '已核验入选资格，等待所选模型生成中文解读。';
     return;
   }
   target.textContent = '正在加载论文解读…';
@@ -784,6 +812,13 @@ document.addEventListener('click', async (ev) => {
   switch (action) {
     case 'page':
       location.hash = id;
+      break;
+    case 'ask-paper':
+      window.dispatchEvent(
+        new CustomEvent('researchhub:assistant', {
+          detail: { paperId: id, paperTitle: state.papers.find((p) => String(p.id) === id)?.title }
+        })
+      );
       break;
     case 'setup':
       showSetup();
@@ -832,12 +867,18 @@ dialog.addEventListener('click', (ev) => {
   if (ev.clientX < box.left || ev.clientX > box.right || ev.clientY < box.top || ev.clientY > box.bottom)
     dialog.close();
 });
+el('open-assistant').addEventListener('click', () => {
+  window.dispatchEvent(new CustomEvent('researchhub:assistant'));
+});
 el('refresh').addEventListener('click', sync);
+window.addEventListener('ideas-updated', sync);
 window.addEventListener('hashchange', () => {
   if (dialog.open) dialog.close();
   page = readPage();
   renderHeader();
   paint(true);
+  el('page-surface').scrollTop = 0;
+  window.dispatchEvent(new CustomEvent('researchhub:page', { detail: { page } }));
   window.scrollTo(0, 0);
 });
 const tick = () => {

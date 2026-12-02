@@ -13,6 +13,8 @@ from urllib.parse import urlsplit, unquote
 
 from experiments.backend import dispatch, snapshot
 from updates import start_updates
+import assistant_api
+from ideas import sync_papers, list_ideas, handle_save
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
@@ -41,7 +43,10 @@ def read_feed(name):
 def dashboard():
     runs = snapshot()
     news, deadlines, papers = map(read_feed, ('news', 'deadlines', 'papers'))
+    directory = os.environ['RESEARCH_HUB_DATA_DIR']
+    sync_papers(directory, papers.get('items', []))
     return {
+        'ideas': list_ideas(directory),
         'experiments': runs['runs'], 'gpus': runs['hosts'],
         'news': news.get('items', []), 'deadlines': deadlines.get('items', []),
         'papers': papers.get('items', []),
@@ -71,15 +76,36 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(data)
 
-    def do_GET(self):
+    def json_response(self, result, status=200):
+        data = json.dumps(result, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def authenticated(self):
         password = os.environ.get('RESEARCH_HUB_PASSWORD')
+        if not password and os.getenv('RESEARCH_HUB_TRUSTED_PROXY') != '1':
+            try:
+                host = urlsplit('//' + self.headers.get('Host', '')).hostname
+            except ValueError:
+                host = None
+            if host not in ('localhost', '127.0.0.1', '::1'):
+                self.send_error(403, 'Private hub requires an authenticated origin')
+                return False
         if password:
             token = base64.b64encode(('hub:' + password).encode()).decode('ascii')
             if not hmac.compare_digest(self.headers.get('Authorization', '').encode(), ('Basic ' + token).encode()):
                 self.send_response(401)
                 self.send_header('WWW-Authenticate', 'Basic realm="Research Hub", charset="UTF-8"')
                 self.end_headers()
-                return
+                return False
+        return True
+
+    def do_GET(self):
+        if not self.authenticated():
+            return
         path = unquote(urlsplit(self.path).path)
         if path == '/api/dashboard':
             result = dashboard()
@@ -95,6 +121,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             body = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
             self.send_bytes(body, 'application/json; charset=utf-8', etag)
+        elif path.startswith('/api/ai/'):
+            assistant_api.handle(self, lambda: read_feed('papers').get('items', []))
         elif path.startswith('/api/'):
             if not dispatch(self):
                 self.send_error(404)
@@ -106,7 +134,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_bytes(candidate.read_bytes(), mimetypes.guess_type(candidate.name)[0] or 'application/octet-stream')
 
     def do_POST(self):
-        if not dispatch(self):
+        path = urlsplit(self.path).path
+        if path.startswith('/api/ai/') or path == '/api/ideas/save':
+            if not self.authenticated():
+                return
+            if path == '/api/ideas/save':
+                handle_save(self, os.environ['RESEARCH_HUB_DATA_DIR'])
+            else:
+                assistant_api.handle(self, lambda: read_feed('papers').get('items', []))
+        elif not dispatch(self):
             self.send_error(404)
 
     def do_HEAD(self):
