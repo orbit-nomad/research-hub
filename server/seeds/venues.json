@@ -1,0 +1,263 @@
+{
+  "ccf_edition": 7,
+  "recency_editions": 3,
+  "ccfddl": {
+    "cvpr": "AI/cvpr",
+    "iccv": "AI/iccv",
+    "neurips": "AI/nips",
+    "icml": "AI/icml",
+    "iclr": "AI/iclr",
+    "aaai": "AI/aaai",
+    "ijcai": "AI/ijcai",
+    "acl": "AI/acl",
+    "siggraph": "CG/sig",
+    "acmmm": "CG/mm"
+  },
+  "venues": {
+    "CVPR": {
+      "rank": "A",
+      "aliases": [
+        "CVPR"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "ICCV": {
+      "rank": "A",
+      "aliases": [
+        "ICCV"
+      ],
+      "cadence": 2,
+      "edition_years": [
+        2021,
+        2023,
+        2025,
+        2027,
+        2029,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "NeurIPS": {
+      "rank": "A",
+      "aliases": [
+        "NeurIPS",
+        "NIPS"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "ICML": {
+      "rank": "A",
+      "aliases": [
+        "ICML"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "ICLR": {
+      "rank": "A",
+      "aliases": [
+        "ICLR"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "AAAI": {
+      "rank": "A",
+      "aliases": [
+        "AAAI"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "IJCAI": {
+      "rank": "A",
+      "aliases": [
+        "IJCAI"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": []
+    },
+    "ACL": {
+      "rank": "A",
+      "aliases": [
+        "ACL"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "oral",
+        "spotlight",
+        "highlight",
+        "award"
+      ]
+    },
+    "SIGGRAPH": {
+      "rank": "A",
+      "aliases": [
+        "SIGGRAPH"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": []
+    },
+    "ACM MM": {
+      "rank": "A",
+      "aliases": [
+        "ACM\\s*MM",
+        "ACM Multimedia",
+        "ACMMM"
+      ],
+      "cadence": 1,
+      "edition_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031
+      ],
+      "distinctions": [
+        "award"
+      ]
+    }
+  }
+}

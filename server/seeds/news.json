@@ -1,0 +1,202 @@
+[
+  {
+    "id": "jiqizhixin:c65e43edda2531d9",
+    "source": "jiqizhixin",
+    "title": "云计算年度发布聚焦智能体",
+    "summary": "主题覆盖企业智能体的开发和运行，重点是如何把模型连接到实际工作流。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077872&idx=1&sn=a55ea2821520983a7af2fb764ab5544b&chksm=85fab6fa6c1055caf1b999b0ff41ac4990213cce678ace0a94778c35b9f985e98519d3946978&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T06:57:48Z"
+  },
+  {
+    "id": "jiqizhixin:ffa196edea03e9bc",
+    "source": "jiqizhixin",
+    "title": "机器人导航研究用生成式场景扩充训练覆盖",
+    "summary": "报道介绍数万个合成环境，以及如何按独立导航基准检查泛化能力。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077872&idx=2&sn=734b781a44d891a9abc40230c14f4263&chksm=85bc42381ab57d5ea6f137331a0826bcc185a4637c739586282dbd7831f4753b003bea438ed6&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T06:57:48Z"
+  },
+  {
+    "id": "jiqizhixin:02fbfd77a59e8302",
+    "source": "jiqizhixin",
+    "title": "VideoRSI 用自反馈训练视频模型",
+    "summary": "团队让视频系统反复分析生成结果并修正后续选择。可点原文核对所用评测和模型规模。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077872&idx=3&sn=7b45d1cb71a0d9e837fcf76266260992&chksm=85c1bb82608ba09466068c1dcf14e99e75ca58b44addcf4a2aa834fab04c65228321da6bccc5&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T06:57:48Z"
+  },
+  {
+    "id": "jiqizhixin:df67e73bacc82043",
+    "source": "jiqizhixin",
+    "title": "openPangu 展示昇腾 950 低精度训练",
+    "summary": "报道讨论低精度计算格式如何用于大模型训练，以及对硬件与软件适配的要求。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077612&idx=1&sn=158eb3482f0e91037b23b4ca8b424492&chksm=857274ae2e804ebfe2445032173f632466db78f9d3309901d4cea1f49aa5d1dc1a65d252865c&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-02T11:14:59Z"
+  },
+  {
+    "id": "jiqizhixin:bafc34e4beeb844b",
+    "source": "jiqizhixin",
+    "title": "开源项目作者在 B 站分享研发经验",
+    "summary": "报道整理中文开源社区在视频平台上的项目讲解、复盘和经验分享。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077612&idx=2&sn=0d2aa0844495a8b976f126e65a6adbbb&chksm=85b196678f94f596c11e14471a1f5d7ef20f7f3e8d9455f94b8eb2465729e91e6989a9cddaa0&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-02T11:14:59Z"
+  },
+  {
+    "id": "jiqizhixin:5c241a04e6b8d654",
+    "source": "jiqizhixin",
+    "title": "可灵开源 VibeVideoAgent",
+    "summary": "该项目在用代码生成视频的流程中加入感知反馈，帮助系统根据成片调整生成。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077612&idx=3&sn=4e3b81178829945a7926e4b7be587db7&chksm=856af6f4c14ff131655653e110ce86b9cee43624b69ec8cbe21690b35b1cd851c0269b460330&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-02T11:14:59Z"
+  },
+  {
+    "id": "jiqizhixin:a7358da89a7196e3",
+    "source": "jiqizhixin",
+    "title": "报道追踪低预算大模型训练",
+    "summary": "团队披露了从零训练模型的成本与方案，适合对照公开训练预算及评测口径阅读。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077389&idx=1&sn=4bc632915933b89ae7f119dc644f6e6f&chksm=8534a852c87522e300b9b8a594d713cf0a62645eace25c33a0a871fa0116ea01c88f272c10f4&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-01T03:35:09Z"
+  },
+  {
+    "id": "jiqizhixin:d6eae4541c3b1c30",
+    "source": "jiqizhixin",
+    "title": "Anthropic 发布多篇后量子密码学研究",
+    "summary": "报道记录研究人员对分析结果和实际影响的不同看法，结论仍需对照原始论文。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077389&idx=2&sn=8f780f4f84a4127c650e980dfb101fc2&chksm=85e0dc3331b868048eff325d25bbf42ec59654e4083329d9981d5605f0a80e2e508165d3fc37&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-01T03:35:09Z"
+  },
+  {
+    "id": "jiqizhixin:b86bb4cfda11bfab",
+    "source": "jiqizhixin",
+    "title": "jetspec++ 用自适应校正加速投机解码",
+    "summary": "报道关注接受率、草稿预测和校正机制如何共同影响生成速度。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077389&idx=3&sn=1da4ce6e26c108ec5f8ee54c6f864afe&chksm=85830b3b20370d3f97d16771f474488a589535186e623e0f3b9860df2eb72576b3444aae83c2&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-01T03:35:09Z"
+  },
+  {
+    "id": "jiqizhixin:202a1aab98762e75",
+    "source": "jiqizhixin",
+    "title": "研究团队探索自动改写网络架构",
+    "summary": "报道介绍在数据和参数规模不变的条件下改进训练速度的实验。",
+    "url": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651077091&idx=1&sn=e0ac6ecfb1a4fae9cd0c88b8ab21065c&chksm=853269601c47700f9fcced5b86006b21718b3f8c8a17b32881b7301839671205778f9de2143b&scene=0&xtrack=1#rd",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-11-30T04:03:06Z"
+  },
+  {
+    "id": "zaihua:859c701e7181a67f",
+    "source": "zaihua",
+    "title": "苹果公布 2025 年 App Store Awards 名单",
+    "summary": "在花整理了 App Store 年度奖项，原帖可查看各设备与类别的获奖应用。",
+    "url": "https://t.me/zaihuapd/45550",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T16:32:46Z"
+  },
+  {
+    "id": "zaihua:d06071c6a838a7ac",
+    "source": "zaihua",
+    "title": "福特因排气系统问题启动召回",
+    "summary": "原帖整理了受影响车辆范围和召回背景，具体型号与维修安排以厂商通知为准。",
+    "url": "https://t.me/zaihuapd/45549",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T15:35:15Z"
+  },
+  {
+    "id": "zaihua:8de3c9eb26259f50",
+    "source": "zaihua",
+    "title": "在花报道 MiniMax M4 发布与模型评测",
+    "summary": "原帖讨论模型参数与长上下文规格；榜单结论对应发布时采用的评测口径。",
+    "url": "https://t.me/zaihuapd/45548",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T15:09:12Z"
+  },
+  {
+    "id": "zaihua:87e09fcf616ea3dd",
+    "source": "zaihua",
+    "title": "微信输入法更新 iOS 语音输入",
+    "summary": "在花报道 4.0.2 版本在部分 iPhone 上提供免跳转语音输入。",
+    "url": "https://t.me/zaihuapd/45547",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T15:01:11Z"
+  },
+  {
+    "id": "zaihua:5e23c34279851d76",
+    "source": "zaihua",
+    "title": "在花转述 DeepSeek V4 Pro 风险评估",
+    "summary": "原帖介绍委托评估中观察到的模型行为，适用范围取决于报告的实验设置。",
+    "url": "https://t.me/zaihuapd/45546",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T14:18:28Z"
+  },
+  {
+    "id": "zaihua:d3a6d4f8256386f8",
+    "source": "zaihua",
+    "title": "在花报道 MiniMax M3 长上下文模型",
+    "summary": "原帖概述多模态支持、稀疏注意力及模型在代码任务上的评测。",
+    "url": "https://t.me/zaihuapd/45545",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T13:37:03Z"
+  },
+  {
+    "id": "zaihua:b366da62a71a21b0",
+    "source": "zaihua",
+    "title": "人形机器人国家标准草案受到关注",
+    "summary": "报道关注互动产品对情感依赖的影响。原帖讨论的是拟议标准。",
+    "url": "https://t.me/zaihuapd/45544",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T13:04:40Z"
+  },
+  {
+    "id": "zaihua:f8f1784f370aedd6",
+    "source": "zaihua",
+    "title": "Google 调整 AI Ultra 的订阅区域",
+    "summary": "在花整理土耳其区订阅变化及香港、澳门的可用性更新。",
+    "url": "https://t.me/zaihuapd/45543",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T12:02:06Z"
+  },
+  {
+    "id": "zaihua:dea66b63f1d42527",
+    "source": "zaihua",
+    "title": "微信更新 iPhone Duo 适配",
+    "summary": "原帖简报微信客户端在新设备上的兼容变化。",
+    "url": "https://t.me/zaihuapd/45542",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T11:06:30Z"
+  },
+  {
+    "id": "zaihua:98d89c657927a535",
+    "source": "zaihua",
+    "title": "在花跟进一宗 AI 应用案件的二审",
+    "summary": "原帖汇总一审判决和后续开庭进度，案件状态以公开司法信息为准。",
+    "url": "https://t.me/zaihuapd/45541",
+    "author": null,
+    "image_url": null,
+    "published_at": "2026-12-03T10:33:56Z"
+  }
+]

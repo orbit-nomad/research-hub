@@ -1,0 +1,417 @@
+[
+  {
+    "id": "2501.03841",
+    "title": "OmniManip: Towards General Robotic Manipulation via Object-Centric Interaction Primitives as Spatial Constraints",
+    "authors": [
+      "Pan, Mingjie",
+      "Zhang, Jiyao",
+      "Wu, Tianshu",
+      "Zhao, Yinghao",
+      "Gao, Wenlong",
+      "Dong, Hao"
+    ],
+    "abstract": "Robotic manipulation is framed as finding object-centric spatial constraints. Vision-language reasoning selects interaction primitives, while 3D grounding turns the resulting constraints into executable motions for unfamiliar objects.",
+    "published_at": "2025-01-07T14:50:33Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2501.03841",
+    "pdf_url": "https://arxiv.org/pdf/2501.03841",
+    "project_url": null,
+    "code_url": null,
+    "topics": [
+      "embodied"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-33901"
+  },
+  {
+    "id": "2503.03751",
+    "title": "GEN3C: 3D-Informed World-Consistent Video Generation with Precise Camera Control",
+    "authors": [
+      "Ren, Xuanchi",
+      "Shen, Tianchang",
+      "Huang, Jiahui",
+      "Ling, Huan",
+      "Lu, Yifan",
+      "Nimier-David, Merlin",
+      "Müller, Thomas",
+      "Keller, Alexander",
+      "Fidler, Sanja",
+      "Gao, Jun"
+    ],
+    "abstract": "GEN3C renders a sparse 3D point cache from requested camera poses and conditions a video diffusion model on those renders. The cache fulfills coarse geometry and viewpoint constraints, while the generator fills regions that were never observed.",
+    "published_at": "2025-03-05T18:59:50Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2503.03751",
+    "pdf_url": "https://arxiv.org/pdf/2503.03751",
+    "project_url": "https://research.nvidia.com/labs/toronto-ai/GEN3C/",
+    "code_url": null,
+    "topics": [
+      "world_model",
+      "video_gen"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-33699"
+  },
+  {
+    "id": "2511.16624",
+    "title": "SAM 3D: 3Dfy Anything in Images",
+    "authors": [
+      "SAM 3D Team",
+      "Xingyu Chen",
+      "Fu-Jen Chu",
+      "Pierre Gleize",
+      "Kevin J Liang",
+      "Alexander Sax",
+      "Hao Tang",
+      "Weiyao Wang",
+      "Michelle Guo",
+      "Thibaut Hardin",
+      "Xiang Li",
+      "Aohan Lin",
+      "Jia-Wei Liu",
+      "Ziqi Ma",
+      "Anushka Sagar",
+      "Bowen Song",
+      "Xiaodong Wang",
+      "Jianing Yang",
+      "Bowen Zhang",
+      "Piotr Dollár",
+      "Georgia Gkioxari",
+      "Matt Feiszli",
+      "Jitendra Malik"
+    ],
+    "abstract": "SAM 3D converts a segmented object in a natural photograph into a reconstruction of its geometry, surface texture and placement in the scene. The training pipeline combines synthetic examples with human and model-assisted 3D alignment on real images to improve reconstruction under clutter and occlusion.",
+    "published_at": "2025-11-20T18:31:46Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2511.16624",
+    "pdf_url": "https://arxiv.org/pdf/2511.16624",
+    "project_url": "https://ai.meta.com/sam3d/",
+    "code_url": "https://github.com/facebookresearch/sam-3d-objects",
+    "topics": [
+      "deep_learning",
+      "world_model"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2026,
+    "distinction": "award",
+    "evidence_url": "https://cvpr.thecvf.com/Conferences/2026/News/Best_Papers"
+  },
+  {
+    "id": "2504.13059",
+    "title": "RoboTwin: Dual-Arm Robot Benchmark with Generative Digital Twins",
+    "authors": [
+      "Mu, Yao",
+      "Chen, Tianxing",
+      "Chen, Zanxin",
+      "Peng, Shijia",
+      "Lan, Zhiqian",
+      "Gao, Zeyu",
+      "Liang, Zhixuan",
+      "Yu, Qiaojun",
+      "Zou, Yude",
+      "Xu, Mingkun",
+      "Lin, Lunkai",
+      "Xie, Zhiqiang",
+      "Ding, Mingyu",
+      "Luo, Ping"
+    ],
+    "abstract": "RoboTwin couples digital twins, scripted demonstrations and a dual-arm benchmark to reduce dependence on manually collected real-robot demonstrations. It evaluates how simulation-only data and mixed simulation/real data support bimanual policy training.",
+    "published_at": "2025-04-17T16:14:24Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2504.13059",
+    "pdf_url": "https://arxiv.org/pdf/2504.13059",
+    "project_url": "https://robotwin-benchmark.github.io/",
+    "code_url": null,
+    "topics": [
+      "embodied"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-33419"
+  },
+  {
+    "id": "2412.04462",
+    "title": "4Real-Video: Learning Generalizable Photo-Realistic 4D Video Diffusion",
+    "authors": [
+      "Wang, Chaoyang",
+      "Zhuang, Peiye",
+      "Ngo, Tuan Duc",
+      "Menapace, Willi",
+      "Siarohin, Aliaksandr",
+      "Vasilkovsky, Michael",
+      "Skorokhodov, Ivan",
+      "Tulyakov, Sergey",
+      "Wonka, Peter",
+      "Lee, Hsin-Ying"
+    ],
+    "abstract": "4Real-Video arranges the generated video in a time-by-view grid. Separate diffusion streams enforce consistency along the two axes, producing sequences of rendered views for dynamic scenes.",
+    "published_at": "2024-12-05T18:59:41Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2412.04462",
+    "pdf_url": "https://arxiv.org/pdf/2412.04462",
+    "project_url": "https://snap-research.github.io/4Real-Video/",
+    "code_url": null,
+    "topics": [
+      "video_gen",
+      "world_model"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-34309"
+  },
+  {
+    "id": "2412.14706",
+    "title": "EnergyMoGen: Compositional Human Motion Generation with Energy-Based Diffusion Model in Latent Space",
+    "authors": [
+      "Zhang, Jianrong",
+      "Fan, Hehe",
+      "Yang, Yi"
+    ],
+    "abstract": "EnergyMoGen composes language-conditioned human motions in latent space using an energy-based diffusion construction. The objective is to preserve semantic parts of a compound instruction while maintaining coherent motion.",
+    "published_at": "2024-12-19T10:19:43Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2412.14706",
+    "pdf_url": "https://arxiv.org/pdf/2412.14706",
+    "project_url": "https://jiro-zhang.github.io/EnergyMoGen/",
+    "code_url": null,
+    "topics": [
+      "deep_learning",
+      "video_gen"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-34658"
+  },
+  {
+    "id": "2503.00948",
+    "title": "Extrapolating and Decoupling Image-to-Video Generation Models: Motion Modeling is Easier Than You Think",
+    "authors": [
+      "Tian, Jie",
+      "Qu, Xiaoye",
+      "Lu, Zhenyi",
+      "Wei, Wei",
+      "Liu, Sichen",
+      "Cheng, Yu"
+    ],
+    "abstract": "This paper separates motion change from appearance preservation in image-to-video diffusion. It studies how decoupling and extrapolation can amplify plausible motion without allowing the input subject to drift.",
+    "published_at": "2025-03-02T16:06:16Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2503.00948",
+    "pdf_url": "https://arxiv.org/pdf/2503.00948",
+    "project_url": null,
+    "code_url": null,
+    "topics": [
+      "video_gen"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-34396"
+  },
+  {
+    "id": "2412.02690",
+    "title": "FoundHand: Large-Scale Domain-Specific Learning for Controllable Hand Image Generation",
+    "authors": [
+      "Chen, Kefan",
+      "Min, Chaerin",
+      "Zhang, Linguang",
+      "Hampali, Shreyas",
+      "Keskin, Cem",
+      "Sridhar, Srinath"
+    ],
+    "abstract": "FoundHand trains a controllable hand-image diffusion model with domain-specific data and conditioning. Single- and dual-hand examples stress occlusion, articulation and interaction with objects.",
+    "published_at": "2024-12-03T18:58:19Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2412.02690",
+    "pdf_url": "https://arxiv.org/pdf/2412.02690",
+    "project_url": null,
+    "code_url": null,
+    "topics": [
+      "embodied",
+      "deep_learning"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-34832"
+  },
+  {
+    "id": "2503.08257",
+    "title": "DexGrasp Anything: Towards Universal Robotic Dexterous Grasping with Physics Awareness",
+    "authors": [
+      "Zhong, Yiming",
+      "Jiang, Qi",
+      "Yu, Jingyi",
+      "Ma, Yuexin"
+    ],
+    "abstract": "DexGrasp Anything synthesizes dexterous grasp poses under physical plausibility constraints. Evaluation tests whether geometrically plausible poses remain effective under simulation and on a robot hand.",
+    "published_at": "2025-03-11T10:21:50Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2503.08257",
+    "pdf_url": "https://arxiv.org/pdf/2503.08257",
+    "project_url": null,
+    "code_url": null,
+    "topics": [
+      "embodied"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-33280"
+  },
+  {
+    "id": "2411.19108",
+    "title": "Timestep Embedding Tells: It's Time to Cache for Video Diffusion Model",
+    "authors": [
+      "Liu, Feng",
+      "Zhang, Shiwei",
+      "Wang, Xiaofeng",
+      "Wei, Yujie",
+      "Qiu, Haonan",
+      "Zhao, Yuzhong",
+      "Zhang, Yingya",
+      "Ye, Qixiang",
+      "Wan, Fang"
+    ],
+    "abstract": "TeaCache uses changes in timestep embeddings to choose when video diffusion network outputs can be reused. An input-aware caching schedule aims to reduce latency while preserving generated video quality.",
+    "published_at": "2024-11-28T12:50:05Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2411.19108",
+    "pdf_url": "https://arxiv.org/pdf/2411.19108",
+    "project_url": "https://liewfeng.github.io/TeaCache",
+    "code_url": null,
+    "topics": [
+      "video_gen",
+      "deep_learning"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-33872"
+  },
+  {
+    "id": "2503.05082",
+    "title": "Taming Video Diffusion Prior with Scene-Grounding Guidance for 3D Gaussian Splatting from Sparse Inputs",
+    "authors": [
+      "Zhong, Yingji",
+      "Li, Zhihao",
+      "Chen, Dave Zhenyu",
+      "Hong, Lanqing",
+      "Xu, Dan"
+    ],
+    "abstract": "The authors use a video diffusion prior to propose novel views and scene-grounding guidance to constrain Gaussian splatting from sparse input. Geometry and generated evidence address extrapolation and occlusions jointly.",
+    "published_at": "2025-03-07T01:59:05Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2503.05082",
+    "pdf_url": "https://arxiv.org/pdf/2503.05082",
+    "project_url": "https://zhongyingji.github.io/guidevd-3dgs/",
+    "code_url": null,
+    "topics": [
+      "video_gen",
+      "world_model"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-34124"
+  },
+  {
+    "id": "2411.17440",
+    "title": "Identity-Preserving Text-to-Video Generation by Frequency Decomposition",
+    "authors": [
+      "Yuan, Shenghai",
+      "Huang, Jinfa",
+      "He, Xianyi",
+      "Ge, Yunyuan",
+      "Shi, Yujun",
+      "Chen, Liuhan",
+      "Luo, Jiebo",
+      "Yuan, Li"
+    ],
+    "abstract": "The paper studies frequency decomposition as a way to preserve the identity of a reference person during text-to-video generation, while enabling the generated scene and motion to follow the text.",
+    "published_at": "2024-11-26T13:58:24Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2411.17440",
+    "pdf_url": "https://arxiv.org/pdf/2411.17440",
+    "project_url": null,
+    "code_url": null,
+    "topics": [
+      "video_gen"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-32871"
+  },
+  {
+    "id": "2502.07685",
+    "title": "Matrix3D: Large Photogrammetry Model All-in-One",
+    "authors": [
+      "Lu, Yuanxun",
+      "Zhang, Jingyang",
+      "Fang, Tian",
+      "Nahmias, Jean-Daniel",
+      "Tsin, Yanghai",
+      "Quan, Long",
+      "Cao, Xun",
+      "Yao, Yao",
+      "Li, Shiwei"
+    ],
+    "abstract": "Matrix3D combines pose estimation, depth prediction and novel-view rendering in one multimodal diffusion model. The unified setup allows different observed modalities to condition the same learned photogrammetry tasks.",
+    "published_at": "2025-02-11T16:36:55Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2502.07685",
+    "pdf_url": "https://arxiv.org/pdf/2502.07685",
+    "project_url": "https://nju-3dv.github.io/projects/matrix3d",
+    "code_url": null,
+    "topics": [
+      "deep_learning",
+      "world_model"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-35246"
+  },
+  {
+    "id": "2412.07774",
+    "title": "UniReal: Universal Image Generation and Editing via Learning Real-world Dynamics",
+    "authors": [
+      "Chen, Xi",
+      "Zhang, Zhifei",
+      "Zhang, He",
+      "Zhou, Yuqian",
+      "Kim, Soo Ye",
+      "Liu, Qing",
+      "Li, Yijun",
+      "Zhang, Jianming",
+      "Zhao, Nanxuan",
+      "Wang, Yilin",
+      "Ding, Hui",
+      "Lin, Zhe",
+      "Zhao, Hengshuang"
+    ],
+    "abstract": "UniReal casts image generation and editing as a shared conditional generation problem in which outputs and inputs can resemble frames from a dynamic world. Temporal training examples teach the model what should change and which content to preserve.",
+    "published_at": "2024-12-10T18:59:55Z",
+    "first_seen_at": "2026-12-03T07:30:00Z",
+    "arxiv_url": "https://arxiv.org/abs/2412.07774",
+    "pdf_url": "https://arxiv.org/pdf/2412.07774",
+    "project_url": "https://xavierchen34.github.io/UniReal-Page/",
+    "code_url": null,
+    "topics": [
+      "video_gen",
+      "deep_learning"
+    ],
+    "venue": "CVPR",
+    "venue_year": 2025,
+    "distinction": "highlight",
+    "evidence_url": "https://cvpr.thecvf.com/virtual/2025/awards_detail#event-34556"
+  }
+]
