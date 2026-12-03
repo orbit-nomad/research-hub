@@ -266,7 +266,7 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
   backBtn.href = '#/papers';
   const topRight = el('div', 'header-actions');
 
-  const btnAssistant = el('button', 'btn btn-sm btn-primary', '分屏助手精读');
+  const btnAssistant = el('button', 'btn btn-sm btn-primary', '助手精读');
   btnAssistant.type = 'button';
   btnAssistant.addEventListener('click', () => onAskPaper && onAskPaper(paper));
 
@@ -298,7 +298,7 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
     }
   });
 
-  const btnRegen = el('button', 'btn btn-sm', reading && reading.status === 'ready' ? '重新生成精读' : '生成 14 节精读');
+  const btnRegen = el('button', 'btn btn-sm', reading && reading.status === 'ready' ? '重生成' : '生成精读');
   btnRegen.type = 'button';
   btnRegen.addEventListener('click', async () => {
     btnRegen.disabled = true;
@@ -330,9 +330,6 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
   if (paper.distinction_detail) {
     badgeRow.append(el('span', 'badge badge-ok', paper.distinction_detail));
   }
-  if (reading && reading.generator) {
-    badgeRow.append(el('span', 'badge', `精读来源: ${reading.generator}`));
-  }
 
   const titleEl = el('h1', 'reader-title', paper.title);
   const authorsEl = el('div', 'card-meta', (paper.authors || []).join(', ') || 'Authors unavailable');
@@ -363,7 +360,7 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
     sum.style.cursor = 'pointer';
     sum.style.fontSize = '12.5px';
     sum.style.color = 'var(--ink-secondary)';
-    sum.textContent = '展开英文 Abstract';
+    sum.textContent = 'Abstract';
     const absP = el('p', 'card-meta', paper.abstract);
     absP.style.marginTop = '8px';
     absP.style.lineHeight = '1.65';
@@ -382,8 +379,8 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
   if (!sections.length) {
     const emptySec = el('section', 'reader-section glass-card');
     emptySec.append(
-      el('h2', '', '尚未生成深度精读'),
-      el('p', 'card-meta', '点击上方「生成 14 节精读」开始解析。'),
+      el('h2', '', '暂无精读'),
+      el('p', 'card-meta', '点击「生成精读」开始解析'),
     );
     mainCol.appendChild(emptySec);
   } else {

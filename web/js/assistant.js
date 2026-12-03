@@ -245,7 +245,7 @@ export function initAssistant({ onRefreshAgents }) {
     const ta = document.createElement('textarea');
     ta.className = 'textarea';
     ta.style.minHeight = '64px';
-    ta.placeholder = '输入科研问题… (⌘/Ctrl + Enter 发送)';
+    ta.placeholder = '输入问题…';
     const sendBtn = el('button', 'btn btn-primary btn-sm', '发送');
     sendBtn.type = 'button';
 
@@ -363,14 +363,14 @@ export function initAssistant({ onRefreshAgents }) {
     const goalInput = document.createElement('textarea');
     goalInput.className = 'textarea';
     goalInput.style.minHeight = '66px';
-    goalInput.placeholder = '输入协作研究目标，例如：拆解论文最脆弱假设并设计决定性反例实验…';
+    goalInput.placeholder = '输入协作目标…';
 
     const modeSel = document.createElement('select');
     modeSel.className = 'select';
     modeSel.innerHTML = '';
     [
-      ['staged', '分阶段接力 (Staged Handoff)'],
-      ['parallel', '并行独立分析 + 综合 (Parallel)'],
+      ['staged', '分阶段接力'],
+      ['parallel', '并行分析 + 综合'],
     ].forEach(([val, lbl]) => {
       const o = document.createElement('option');
       o.value = val;
@@ -378,7 +378,7 @@ export function initAssistant({ onRefreshAgents }) {
       modeSel.appendChild(o);
     });
 
-    const runBtn = el('button', 'btn btn-primary btn-sm', '启动多 Agent 协作');
+    const runBtn = el('button', 'btn btn-primary btn-sm', '启动协作');
     runBtn.type = 'button';
     runBtn.addEventListener('click', async () => {
       const goal = goalInput.value.trim();
@@ -585,8 +585,8 @@ export function initAssistant({ onRefreshAgents }) {
 
     // Add Official API / Third-Party Relay form
     const addCard = el('div', 'card glass-card');
-    addCard.appendChild(el('div', 'card-title', '添加官方 API / 第三方中转站'));
-    const fLabel = Object.assign(document.createElement('input'), { className: 'input', placeholder: '通道名称，例如 DeepSeek 官方 / OpenAI 中转' });
+    addCard.appendChild(el('div', 'card-title', '添加通道'));
+    const fLabel = Object.assign(document.createElement('input'), { className: 'input', placeholder: '通道名称' });
     const fAgent = document.createElement('select');
     fAgent.className = 'select';
     [
@@ -610,9 +610,9 @@ export function initAssistant({ onRefreshAgents }) {
       fProto.appendChild(Object.assign(document.createElement('option'), { value: p, textContent: p })),
     );
 
-    const fBase = Object.assign(document.createElement('input'), { className: 'input', placeholder: 'Base URL (中转站必填，例如 https://relay.example.com/v1)' });
-    const fModel = Object.assign(document.createElement('input'), { className: 'input', placeholder: '模型 ID (例如 deepseek-chat / claude-opus-5-5)' });
-    const fKey = Object.assign(document.createElement('input'), { className: 'input', type: 'password', placeholder: 'API Key (仅服务端存储，永不回显)' });
+    const fBase = Object.assign(document.createElement('input'), { className: 'input', placeholder: 'Base URL (https://.../v1)' });
+    const fModel = Object.assign(document.createElement('input'), { className: 'input', placeholder: '模型 ID' });
+    const fKey = Object.assign(document.createElement('input'), { className: 'input', type: 'password', placeholder: 'API Key' });
     const fBal = document.createElement('select');
     fBal.className = 'select';
     [
@@ -663,9 +663,8 @@ export function initAssistant({ onRefreshAgents }) {
       } catch (_) {}
     }
 
-    const headRow = el('div', 'assistant-top-row');
-    headRow.appendChild(el('span', 'card-meta', '自动检测本机 4 类 Agent 账号与中转余额'));
-    const refBtn = el('button', 'btn btn-sm', '立即刷新');
+    const headRow = el('div', 'view-toolbar end');
+    const refBtn = el('button', 'btn btn-sm', '刷新额度');
     refBtn.type = 'button';
     refBtn.addEventListener('click', async () => {
       refBtn.disabled = true;
@@ -721,7 +720,7 @@ export function initAssistant({ onRefreshAgents }) {
       } else if (ag.balance && ag.balance.amount !== undefined) {
         card.appendChild(el('div', 'mono', `余额: ${ag.balance.currency || 'USD'} ${ag.balance.amount}`));
       } else {
-        card.appendChild(el('div', 'card-meta', ag.error || (ag.detected ? '已检测到本机 CLI，暂无实时额度窗口' : '未检测到本机安装')));
+        card.appendChild(el('div', 'card-meta', ag.error || (ag.detected ? '本地就绪' : '未安装')));
       }
 
       if (ag.install && ag.install.cli_path) {

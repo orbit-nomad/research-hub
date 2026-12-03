@@ -3,12 +3,12 @@ import { api } from './api.js';
 import { showToast } from './motion.js';
 
 const LOCAL_ACTIONS = [
-  { id: 'toggle_theme', title: '切换外观 (跟随系统 / 浅色 / 深色)', subtitle: 'Liquid Glass 三态外观', route: 'action:toggle_theme' },
-  { id: 'detect_quotas', title: '立即检测本地 AI Agent 额度', subtitle: 'Claude Code · Codex · Antigravity · DeepSeek Harness', route: 'action:detect_quotas' },
-  { id: 'refresh_radar', title: '刷新每日顶会论文雷达', subtitle: 'Embodied AI Radar + CCF 7th 顶会筛选', route: 'action:refresh_radar' },
-  { id: 'open_assistant', title: '打开分屏 AI 科研助手', subtitle: '对话 · 多 Agent 协作 · 模型 · 额度', route: 'action:open_assistant' },
-  { id: 'open_widget_setup', title: '打开 iPhone Scriptable 小组件配置', subtitle: '4 尺寸实时预览与脚本一键复制', route: '#/settings/widget' },
-  { id: 'sync_zotero', title: '查看 Zotero 双模式归档状态', subtitle: 'Official Web API · WebDAV 收件箱', route: '#/settings' },
+  { id: 'toggle_theme', title: '切换外观', subtitle: '跟随系统 · 浅色 · 深色', route: 'action:toggle_theme' },
+  { id: 'detect_quotas', title: '检测 Agent 额度', subtitle: 'Claude Code · Codex · Antigravity · DeepSeek', route: 'action:detect_quotas' },
+  { id: 'refresh_radar', title: '刷新论文雷达', subtitle: 'CCF A 顶会筛选', route: 'action:refresh_radar' },
+  { id: 'open_assistant', title: '打开 AI 助手', subtitle: '对话 · 协作 · 模型 · 额度', route: 'action:open_assistant' },
+  { id: 'open_widget_setup', title: 'iOS 小组件', subtitle: 'Scriptable 预览与脚本', route: '#/settings/widget' },
+  { id: 'sync_zotero', title: 'Zotero 归档设置', subtitle: 'Web API · WebDAV', route: '#/settings' },
 ];
 
 const GROUP_LABELS = {

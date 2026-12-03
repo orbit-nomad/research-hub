@@ -369,11 +369,11 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const gpuHead = el('div', 'card-head');
   const gLeft = el('div', 'chip-row');
   gLeft.append(
-    makeTitleWithIcon('h2', 'pulse', 'emerald', '训练实验 & NVIDIA GPU 集群'),
+    makeTitleWithIcon('h2', 'pulse', 'emerald', '实验 & GPU'),
     sourceBadge(data.sources && data.sources.gpu),
   );
   if (data.gpu && data.gpu.is_demo) gLeft.append(el('span', 'badge', 'Demo'));
-  gpuHead.append(gLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部遥测 →'), { href: '#/telemetry' }));
+  gpuHead.append(gLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部 →'), { href: '#/telemetry' }));
   gpuCard.appendChild(gpuHead);
 
   const g = data.gpu || {};
@@ -415,14 +415,14 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const utilCell = el('div', 'gpu-mini-cell list-item tint-blue');
   const utilPct = Math.max(0, Math.min(100, Math.round(g.avg_util_pct || 0)));
   const uHead = el('div', 'meter-head');
-  uHead.append(el('span', 'card-meta', '集群平均算力负载'), el('span', 'mono', `${utilPct}%`));
+  uHead.append(el('span', 'card-meta', '平均算力'), el('span', 'mono', `${utilPct}%`));
   const uTrack = el('div', 'meter-track');
   const uFill = el('div', `meter-fill ${utilPct >= 92 ? 'warn' : 'ok'}`);
   uFill.style.width = `${utilPct}%`;
   uTrack.appendChild(uFill);
   const tHead = el('div', 'meter-head');
   const tempC = Math.round(g.hottest_c || 0);
-  tHead.append(el('span', 'card-meta', '最高核心温度'), el('span', 'mono', `${tempC}°C`));
+  tHead.append(el('span', 'card-meta', '最高温度'), el('span', 'mono', `${tempC}°C`));
   const tTrack = el('div', 'meter-track');
   const tFill = el('div', `meter-fill ${tempC >= 85 ? 'crit' : tempC >= 78 ? 'warn' : 'ok'}`);
   tFill.style.width = `${Math.min(100, tempC)}%`;
@@ -455,8 +455,8 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const ddlCard = el('section', 'card glass-card span-5');
   const ddlHead = el('div', 'card-head');
   const dLeft = el('div', 'chip-row');
-  dLeft.append(makeTitleWithIcon('h2', 'calendar', 'rose', 'CCF A 顶会截稿'), sourceBadge(data.sources && data.sources.deadlines));
-  ddlHead.append(dLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '完整列表 →'), { href: '#/deadlines' }));
+  dLeft.append(makeTitleWithIcon('h2', 'calendar', 'rose', 'CCF A 截稿'), sourceBadge(data.sources && data.sources.deadlines));
+  ddlHead.append(dLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部 →'), { href: '#/deadlines' }));
   ddlCard.appendChild(ddlHead);
 
   const ddlList = el('div', 'list-stack');
@@ -483,18 +483,18 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const papCard = el('section', 'card glass-card span-7');
   const papHead = el('div', 'card-head');
   const pLeft = el('div', 'chip-row');
-  pLeft.append(makeTitleWithIcon('h2', 'book', 'indigo', '每日顶会论文雷达'), sourceBadge(data.sources && data.sources.radar));
-  papHead.append(pLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部论文 →'), { href: '#/papers' }));
+  pLeft.append(makeTitleWithIcon('h2', 'book', 'indigo', '论文雷达'), sourceBadge(data.sources && data.sources.radar));
+  papHead.append(pLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部 →'), { href: '#/papers' }));
   papCard.appendChild(papHead);
 
   const papList = el('div', 'list-stack');
   (data.papers || []).slice(0, 5).forEach((p) => {
     const item = el('div', 'list-item clickable');
     const top = el('div', 'card-head');
-    top.append(
-      el('span', 'badge badge-strong', `${p.venue} ${p.venue_year} · ${(p.distinction || '').toUpperCase()}`),
-      el('span', `badge ${p.reading_status === 'ready' ? 'badge-ok' : ''}`, p.reading_status === 'ready' ? '精读就绪' : '待精读'),
-    );
+    top.append(el('span', 'badge badge-strong', `${p.venue} ${p.venue_year} · ${(p.distinction || '').toUpperCase()}`));
+    if (p.reading_status === 'ready') {
+      top.append(el('span', 'badge badge-ok', '精读就绪'));
+    }
     const title = el('div', '', p.title);
     title.style.fontWeight = '500';
     item.append(top, title, el('div', 'card-meta mono', `arXiv:${p.id} · ${(p.topics || []).join(', ')}`));
@@ -511,7 +511,7 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
 
   const ideaCard = el('section', 'card glass-card');
   const iHead = el('div', 'card-head');
-  iHead.append(makeTitleWithIcon('h2', 'bulb', 'amber', 'Idea Bank · §13 灵感'), Object.assign(el('a', 'btn btn-sm btn-ghost', '灵感库 →'), { href: '#/ideas' }));
+  iHead.append(makeTitleWithIcon('h2', 'bulb', 'amber', 'Idea Bank'), Object.assign(el('a', 'btn btn-sm btn-ghost', '全部 →'), { href: '#/ideas' }));
   ideaCard.appendChild(iHead);
   (data.ideas || []).slice(0, 3).forEach((idea) => {
     const item = el('div', 'list-item clickable');
@@ -528,7 +528,7 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const nHead = el('div', 'card-head');
   const nLeft = el('div', 'chip-row');
   nLeft.append(makeTitleWithIcon('h2', 'news', 'violet', '科技快讯'), sourceBadge(data.sources && data.sources.news));
-  nHead.append(nLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部快讯 →'), { href: '#/news' }));
+  nHead.append(nLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部 →'), { href: '#/news' }));
   newsCard.appendChild(nHead);
   (data.news || []).slice(0, 4).forEach((nw) => {
     const a = el('a', 'list-item clickable');
@@ -751,7 +751,7 @@ export async function renderIdeas(root, selectedId = null) {
     const navIdeas = document.getElementById('nav-count-ideas');
     if (navIdeas) navIdeas.textContent = String(ideas.length);
     listCol.textContent = '';
-    listCol.appendChild(makeTitleWithIcon('div', 'bulb', 'amber', `全部灵感 (${ideas.length})`));
+    listCol.appendChild(makeTitleWithIcon('div', 'bulb', 'amber', `灵感 (${ideas.length})`));
     const stack = el('div', 'list-stack');
     ideas.forEach((it) => {
       const row = el('div', 'list-item clickable' + (activeIdea && activeIdea.id === it.id ? ' selected' : ''));
@@ -764,14 +764,14 @@ export async function renderIdeas(root, selectedId = null) {
       row.addEventListener('click', () => selectIdea(it.id));
       stack.appendChild(row);
     });
-    if (!ideas.length) stack.appendChild(el('div', 'card-meta', '暂无灵感，点击「同步论文 §13」或「+ 新建灵感」'));
+    if (!ideas.length) stack.appendChild(el('div', 'card-meta', '暂无灵感'));
     listCol.appendChild(stack);
 
     const targetId = selectedId ? Number(selectedId) : activeIdea ? activeIdea.id : ideas[0] ? ideas[0].id : null;
     if (targetId) await selectIdea(targetId);
     else {
       editorCol.textContent = '';
-      editorCol.appendChild(el('div', 'card-meta', '选择左侧灵感开始编辑或查看版本历史'));
+      editorCol.appendChild(el('div', 'card-meta', '选择左侧灵感'));
     }
   }
 
@@ -808,7 +808,7 @@ export async function renderIdeas(root, selectedId = null) {
       pLink.href = `#/papers/${encodeURIComponent(activeIdea.paper_id)}`;
       metaBadges.appendChild(pLink);
     }
-    const delBtn = el('button', 'btn btn-sm btn-ghost', '归档删除');
+    const delBtn = el('button', 'btn btn-sm btn-ghost', '删除');
     delBtn.type = 'button';
     delBtn.addEventListener('click', async () => {
       try {
@@ -1144,11 +1144,11 @@ export async function renderDeadlines(root) {
     const meta = el('div', 'list-stack');
     if (d.abstract_deadline_utc) {
       meta.appendChild(
-        el('div', 'card-meta mono', `摘要截止: ${formatLocalTime(d.abstract_deadline_utc)} (原时区: ${d.original_abstract_text || ''} ${d.original_timezone})`),
+        el('div', 'card-meta mono', `摘要 ${formatLocalTime(d.abstract_deadline_utc)} (${d.original_timezone})`),
       );
     }
     meta.appendChild(
-      el('div', 'mono', `全文截止: ${formatLocalTime(d.deadline_utc)} (原时区: ${d.original_deadline_text || 'TBD'} ${d.original_timezone})`),
+      el('div', 'mono', `截稿 ${formatLocalTime(d.deadline_utc)} (${d.original_timezone})`),
     );
     if (d.conf_dates || d.place) {
       meta.appendChild(el('div', 'card-meta', `${d.conf_dates || ''} ${d.place ? '· ' + d.place : ''}`));
@@ -1158,7 +1158,7 @@ export async function renderDeadlines(root) {
     const foot = el('div', 'card-head card-foot');
     foot.appendChild(el('span', 'badge badge-strong', `CCF ${d.ccf_rank || 'A'}`));
     if (d.link) {
-      const a = el('a', 'btn btn-sm', '官网核对 ↗');
+      const a = el('a', 'btn btn-sm', '官网 ↗');
       a.href = d.link;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
@@ -1237,11 +1237,11 @@ export async function renderNews(root) {
         sum.style.lineHeight = '1.62';
 
         const foot = el('div', 'header-actions card-foot');
-        const ext = el('a', 'btn btn-sm', '查看原文 ↗');
+        const ext = el('a', 'btn btn-sm', '原文 ↗');
         ext.href = item.url;
         ext.target = '_blank';
         ext.rel = 'noopener noreferrer';
-        const saveIdea = el('button', 'btn btn-sm', '摘录到 Idea Bank');
+        const saveIdea = el('button', 'btn btn-sm', '存为灵感');
         saveIdea.type = 'button';
         saveIdea.addEventListener('click', async () => {
           try {
@@ -1387,7 +1387,7 @@ export async function renderWidgetStudio(root) {
 
   const toggleMode = el('button', 'btn btn-sm', previewDark ? '浅色预览' : '深色预览');
   toggleMode.type = 'button';
-  const copyScriptBtn = el('button', 'btn btn-sm btn-primary', '复制 Scriptable 脚本');
+  const copyScriptBtn = el('button', 'btn btn-sm btn-primary', '复制脚本');
   copyScriptBtn.type = 'button';
   copyScriptBtn.addEventListener('click', async () => {
     try {
@@ -1511,19 +1511,19 @@ export async function renderSettings(root, { onThemeChange }) {
   const swList = el('div', 'list-stack');
   swList.append(
     makeSwitchRow(
-      '额度耗尽自动暂停全局任务',
-      '任一 Agent 达到上限时暂停协作',
+      '额度耗尽自动暂停',
+      '',
       pauseChecked,
       async (val) => {
         await api.put('/api/settings', { quota: { pause_all_on_exhaustion: val } });
-        showToast(val ? '已开启自动暂停' : '已关闭全局暂停', 'ok', 2000);
+        showToast(val ? '已开启自动暂停' : '已关闭自动暂停', 'ok', 2000);
       },
       'shield',
       'rose',
     ),
     makeSwitchRow(
-      '每日雷达后台自动精读与 §13 归档',
-      '自动写入 ideas.sqlite3',
+      '每日自动精读与 §13 归档',
+      '',
       autoReadChecked,
       async (val) => {
         await api.put('/api/settings', { papers: { auto_read_count: val ? 3 : 0 } });
@@ -1573,14 +1573,14 @@ export async function renderSettings(root, { onThemeChange }) {
     type: 'password',
     placeholder: z.api_key && z.api_key.has_value ? `API Key (${z.api_key.masked})` : 'Zotero API Key',
   });
-  const zDavUrl = Object.assign(document.createElement('input'), { className: 'input span-full', value: z.webdav_url || '', placeholder: 'WebDAV URL (https://dav.example.com/dav/)' });
+  const zDavUrl = Object.assign(document.createElement('input'), { className: 'input span-full', value: z.webdav_url || '', placeholder: 'WebDAV URL' });
   const zDavUser = Object.assign(document.createElement('input'), { className: 'input', value: z.webdav_user || '', placeholder: 'WebDAV 用户名' });
   const zDavPass = Object.assign(document.createElement('input'), {
     className: 'input',
     type: 'password',
     placeholder: z.webdav_password && z.webdav_password.has_value ? `密码 (${z.webdav_password.masked})` : 'WebDAV 应用密码',
   });
-  const zDavInbox = Object.assign(document.createElement('input'), { className: 'input span-full', value: z.webdav_inbox || 'ResearchHubInbox', placeholder: '收件箱目录 (ResearchHubInbox)' });
+  const zDavInbox = Object.assign(document.createElement('input'), { className: 'input span-full', value: z.webdav_inbox || 'ResearchHubInbox', placeholder: '收件箱目录' });
 
   const apiGroup = el('div', 'field-grid');
   apiGroup.append(zLibId, zApiKey);
@@ -1588,7 +1588,7 @@ export async function renderSettings(root, { onThemeChange }) {
   const davGroup = el('div', 'field-grid');
   davGroup.append(zDavUrl, zDavUser, zDavPass, zDavInbox);
 
-  const zCopyCmd = el('button', 'btn btn-sm', '复制 Mac 同步命令');
+  const zCopyCmd = el('button', 'btn btn-sm', '复制同步命令');
   zCopyCmd.type = 'button';
   zCopyCmd.addEventListener('click', async () => {
     await navigator.clipboard.writeText(zotRes.sync_command || 'python3 scripts/zotero_webdav_sync.py --watch').catch(() => {});

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Research Hub" />
-  <title>Research Hub · 个人科研工作台</title>
+  <title>Research Hub</title>
   <link rel="icon" type="image/svg+xml" href="/icons/brand.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -54,11 +54,11 @@
         <div class="nav-section-label">工作台</div>
         <a href="#/overview" class="nav-item" data-nav="overview">
           <span class="ico-badge sm ico-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span>
-          <span>总览 Bento</span>
+          <span>总览</span>
         </a>
         <a href="#/papers" class="nav-item" data-nav="papers">
           <span class="ico-badge sm ico-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 4h10l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M14 4v5h5M8 13h8M8 17h5"/></svg></span>
-          <span>顶会论文精读</span>
+          <span>顶会论文</span>
           <span class="nav-badge" id="nav-count-papers"></span>
         </a>
         <a href="#/ideas" class="nav-item" data-nav="ideas">
@@ -88,7 +88,7 @@
         </a>
         <a href="#/settings" class="nav-item" data-nav="settings">
           <span class="ico-badge sm ico-slate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></span>
-          <span>系统与同步</span>
+          <span>设置</span>
         </a>
       </nav>
 
@@ -158,13 +158,12 @@
     <div class="spotlight-modal glass-elevated">
       <div class="spotlight-input-wrap">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" class="spotlight-input" id="spotlight-input" placeholder="搜索顶会论文、CCF A 截稿、科技快讯、Idea Bank 或输入命令…" autocomplete="off" />
+        <input type="search" class="spotlight-input" id="spotlight-input" placeholder="搜索论文、截稿、灵感或命令…" autocomplete="off" />
         <span class="kbd">ESC</span>
       </div>
       <div class="spotlight-results" id="spotlight-results"></div>
       <div class="spotlight-footer">
-        <span>↑↓ 导航 · Enter 执行 · Tab 切换分组</span>
-        <span>Research Hub Spotlight</span>
+        <span>↑↓ 选择 · ↵ 打开 · Tab 分组</span>
       </div>
     </div>
   </div>
