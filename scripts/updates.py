@@ -33,11 +33,11 @@ def repeat(command, delay):
 
 
 def quota_updates():
-    from scripts.ai_quota import tick
+    from scripts.ai_quota import poll_cli_accounts
 
     while True:
         try:
-            tick()
+            poll_cli_accounts()
         except Exception as exc:
             # A quota service failure should not stop the next scheduled check.
             print(f'额度检查暂不可用 ({type(exc).__name__})', file=sys.stderr, flush=True)

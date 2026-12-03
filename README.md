@@ -119,7 +119,7 @@
     <td width="33.3%" valign="top">
       <h4>多 AI Agent 实时额度 HUD</h4>
       <p>总览顶部紧凑横条同时展示本机全部已连接 AI Agent（Codex CLI、Claude Code CLI、Gemini CLI 及 API 账户）的多窗口用量、重置倒计时与一键并发检测。</p>
-      <sub>→ <a href="docs/quota.md">额度监控与自动重置</a></sub>
+      <sub>→ <a href="docs/quota.md">额度监控</a></sub>
     </td>
     <td width="33.3%" valign="top">
       <h4>全局认知 × 14 节论文精读</h4>
@@ -183,7 +183,7 @@
       <ul>
         <li><b>无级拖拽调宽</b>：左侧边缘常驻微妙拖拽把手，双击还原默认宽度。</li>
         <li><b>Apple 单行分段控件</b>：<code>对话 | 协作 | 模型 | 额度</code> 零折行清晰切换。</li>
-        <li><b>全部 Agent 额度一览</b>：点总览任意 Agent 卡片直达对应渠道详情与自动重置设置。</li>
+        <li><b>全部 Agent 额度一览</b>：点总览任意 Agent 卡片直达对应渠道额度详情。</li>
         <li><b>统一语义色进度条</b>：正常绿 · ≥75% 琥珀预警 · ≥95% 红色告警。</li>
       </ul>
     </td>
@@ -368,7 +368,7 @@ systemctl --user enable --now research-hub.service
 | 类别 | 文档链接 |
 | --- | --- |
 | **设计与原生端** | [DESIGN.md（统一设计系统规范）](DESIGN.md) · [Apple/README.md（macOS 原生构建与接入）](Apple/README.md) |
-| **AI 助手与额度** | [docs/providers.md（多渠道 / 中转站 / CLI 账户）](docs/providers.md) · [docs/quota.md（额度监控与自动重置）](docs/quota.md) |
+| **AI 助手与额度** | [docs/providers.md（多渠道 / 中转站 / CLI 账户）](docs/providers.md) · [docs/quota.md（额度监控）](docs/quota.md) |
 | **实验与数据源** | [experiments/README.md（实验与 GPU 接入）](scripts/experiments/README.md) · [feeds/README.md（快讯与截稿来源）](scripts/feeds/README.md) |
 | **论文与文献库** | [papers/README.md（顶会筛选机制）](scripts/papers/README.md) · [papers/prompt.md（14 节精读提示词）](scripts/papers/prompt.md) · [docs/zotero-webdav.md（Zotero 同步）](docs/zotero-webdav.md) |
 

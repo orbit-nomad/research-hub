@@ -35,7 +35,7 @@
 
 - OpenAI、Gemini 和 Anthropic API 精读会请求供应商自带的网页搜索。代码从已执行的搜索、引用或 grounding 字段提取网页来源；没有可核验来源的精读会进入失败重试流程。[OpenAI Web Search](https://developers.openai.com/api/docs/guides/tools-web-search) · [Google Search Grounding](https://ai.google.dev/gemini-api/docs/google-search) · [Anthropic Web Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)
 - CLI 和兼容端点精读由服务端按题名查询 Crossref，并按 arXiv 编号查询 Semantic Scholar 的直接引用论文。生成器会收到查询日期、各检索的状态、题名、可用摘要和原始链接。Codex CLI 精读另启用其自身的网页搜索。Crossref 的相关结果用于寻找邻近工作；直接引用关系要由引用记录或原文确认。[Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) · [Semantic Scholar Academic Graph API](https://api.semanticscholar.org/api-docs/graph)
-- 回答里的用量计数、服务商返回的限流窗口以及账户订阅额度含义不同。额度面板记录可验证的供应商观测。服务商没有返回相应字段时，面板会显示未知；有凭据的生成和重置问候都可能产生费用或消耗订阅额度。[额度与自动问候](quota.md)
+- 回答里的用量计数、服务商返回的限流窗口以及账户订阅额度含义不同。额度面板记录可验证的供应商观测。服务商没有返回相应字段时，面板会显示未知；模型生成可能产生费用或消耗订阅额度。[额度观测](quota.md)
 
 ## DeepSeek Harness
 

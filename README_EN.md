@@ -119,7 +119,7 @@
     <td width="33.3%" valign="top">
       <h4>Live Multi-Agent Quota HUD</h4>
       <p>Compact top strip monitors every locally connected AI Agent (Codex CLI, Claude Code CLI, Gemini CLI, and API accounts) side-by-side with multi-window bars, reset countdowns, and one-click concurrent probing.</p>
-      <sub>→ <a href="docs/quota.md">Quota HUD &amp; Auto-Reset Guide</a></sub>
+      <sub>→ <a href="docs/quota.md">Quota Monitoring Guide</a></sub>
     </td>
     <td width="33.3%" valign="top">
       <h4>Global Cognition Paper Reader</h4>
@@ -183,7 +183,7 @@
       <ul>
         <li><b>Draggable Width Handle</b>: Subtle left-edge resize grip; double-click resets to default width.</li>
         <li><b>Single-Line Segmented Tabs</b>: Crisp Apple-style 4-tab switcher with zero wrapping.</li>
-        <li><b>All-Agents Quota Glance</b>: Click any Agent card on Overview to jump straight to its windows and reset schedule.</li>
+        <li><b>All-Agents Quota Glance</b>: Click any Agent card on Overview to jump straight to its reported quota windows.</li>
         <li><b>Unified Semantic Meters</b>: Green healthy · amber warning (≥75%) · red critical (≥95%).</li>
       </ul>
     </td>
@@ -368,7 +368,7 @@ systemctl --user enable --now research-hub.service
 | Area | Links |
 | --- | --- |
 | **Design &amp; Native Clients** | [DESIGN.md (Design System Spec)](DESIGN.md) · [Apple/README.md (macOS App Build)](Apple/README.md) |
-| **AI &amp; Quotas** | [docs/providers.md (Relays &amp; CLI Accounts)](docs/providers.md) · [docs/quota.md (Quota HUD &amp; Auto-Reset)](docs/quota.md) |
+| **AI &amp; Quotas** | [docs/providers.md (Relays &amp; CLI Accounts)](docs/providers.md) · [docs/quota.md (Quota Monitoring)](docs/quota.md) |
 | **Research Pipelines** | [experiments/README.md (GPU &amp; Run Tracking)](scripts/experiments/README.md) · [feeds/README.md (News &amp; Deadlines)](scripts/feeds/README.md) |
 | **Papers &amp; Zotero** | [papers/README.md (Selection Pipeline)](scripts/papers/README.md) · [papers/prompt.md (14-Section Digest Prompt)](scripts/papers/prompt.md) · [docs/zotero-webdav.md (Zotero Sync)](docs/zotero-webdav.md) |
 

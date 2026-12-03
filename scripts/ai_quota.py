@@ -1,7 +1,6 @@
-"""Observe provider-reported quota windows and send at most one hi per reset."""
+"""Read and store provider-reported quota windows."""
 
 import contextlib
-import contextvars
 import json
 import math
 import os
@@ -16,7 +15,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 UTC = timezone.utc
-PINGING = contextvars.ContextVar("quota_ping_in_progress", default=False)
 BASE = Path(__file__).resolve().parents[1]
 PROVIDERS = {"openai", "anthropic", "gemini", "compatible", "codex-cli", "gemini-cli", "claude-cli", "deepseek-harness"}
 SCOPES = {
@@ -51,18 +49,9 @@ def connection():
     directory.mkdir(parents=True, exist_ok=True)
     with contextlib.closing(sqlite3.connect(directory / "quota.sqlite3", timeout=10)) as db:
         db.row_factory = sqlite3.Row
-        db.executescript("""
-            CREATE TABLE IF NOT EXISTS quotas (
-                provider TEXT PRIMARY KEY, windows TEXT NOT NULL DEFAULT '[]',
-                auto_hi INTEGER NOT NULL DEFAULT 1, observed_reset TEXT,
-                manual_reset TEXT, interval_hours REAL, last_poll TEXT
-            );
-            CREATE TABLE IF NOT EXISTS resets (
-                provider TEXT, reset_at TEXT, source TEXT NOT NULL,
-                status TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(provider, reset_at)
-            );
-            CREATE INDEX IF NOT EXISTS resets_latest ON resets(provider, at DESC);
-        """)
+        db.execute("""CREATE TABLE IF NOT EXISTS quotas (
+            provider TEXT PRIMARY KEY, windows TEXT NOT NULL DEFAULT '[]', last_poll TEXT
+        )""")
         with db:
             yield db
 
@@ -130,7 +119,7 @@ def observe(provider, headers, status=200, observed_at=None, account_id=""):
     scope = account_scope(provider, account_id)
     with connection() as db:
         ensure(db, scope)
-        old = db.execute("SELECT windows,observed_reset FROM quotas WHERE provider=?", (scope,)).fetchone()
+        old = db.execute("SELECT windows FROM quotas WHERE provider=?", (scope,)).fetchone()
         prior = json.loads(old["windows"])
         if prior and prior[0]["observed_at"] > observed:
             return
@@ -145,48 +134,11 @@ def observe(provider, headers, status=200, observed_at=None, account_id=""):
                     parse_time(window["observed_at"]) + timedelta(hours=1))
                 if expires > at:
                     windows.append(window)
-        exhausted = [w for w in windows if w["name"] not in ("seven_day_opus", "seven_day_sonnet")
-                     and (w["remaining"] == 0 or w["used_percent"] == 100)]
-        pending = old["observed_reset"]
-        if not PINGING.get():
-            if any(w["reset_at"] is None for w in exhausted):
-                pending = None
-            else:
-                due = max((w["reset_at"] for w in exhausted if w["reset_at"] >= observed), default=None)
-                # A replenishment report may arrive before a due greeting is reserved.
-                if due or not pending or pending > observed:
-                    pending = due
-        db.execute("UPDATE quotas SET windows=?, observed_reset=? WHERE provider=?",
-                   (json.dumps(windows), pending, scope))
+        db.execute("UPDATE quotas SET windows=? WHERE provider=?", (json.dumps(windows), scope))
 
 
 def account_scope(provider, account_id):
     return f"{provider}:{account_id}" if account_id else provider
-
-
-def configure(provider, *, auto_hi, next_reset_at=None, interval_hours=None, account_id=None):
-    from scripts.hub_settings import provider_account
-    account = provider_account(provider, account_id)
-    provider = account_scope(provider, account["id"] if account else "")
-    if not isinstance(auto_hi, bool):
-        raise ValueError("auto_hi 需要布尔值")
-    try:
-        reset = iso(parse_time(next_reset_at)) if next_reset_at else None
-    except (TypeError, ValueError, OSError, OverflowError):
-        raise ValueError("重置时间必须为有效的带时区日期") from None
-    hours = None if interval_hours in (None, "") else number(interval_hours)
-    if interval_hours not in (None, "") and (not hours or not reset or hours * 3600 < 1):
-        raise ValueError("重复周期需要有效的首次重置时间和至少一秒的间隔")
-    if hours:
-        try:
-            parse_time(reset) + timedelta(hours=hours)
-        except OverflowError:
-            raise ValueError("重复周期超出日期范围") from None
-    with connection() as db:
-        ensure(db, provider)
-        db.execute("UPDATE quotas SET auto_hi=?,manual_reset=?,interval_hours=? WHERE provider=?",
-                   (int(auto_hi), reset, hours, provider))
-    return {"auto_hi": auto_hi, "next_reset_at": reset, "interval_hours": hours}
 
 
 def snapshot():
@@ -198,47 +150,35 @@ def snapshot():
         return {"providers": [], "checked_at": stamp}
     scopes = [account_scope(entry["id"], entry.get("account_id")) for entry in listed]
     with connection() as db:
-        values = ','.join('(?)' for _ in scopes)
-        rows = {
-            row["scope"]: dict(row) for row in db.execute(f"""
-                WITH selected(scope) AS (VALUES {values})
-                SELECT s.scope, q.windows, q.auto_hi, q.manual_reset, q.interval_hours,
-                       q.observed_reset, r.at, r.status, r.source, r.reset_at
-                FROM selected AS s
-                LEFT JOIN quotas AS q ON q.provider = s.scope
-                LEFT JOIN resets AS r ON r.rowid = (
-                    SELECT rowid FROM resets WHERE provider = s.scope
-                    ORDER BY at DESC, rowid DESC LIMIT 1
-                )
-            """, scopes)
+        values = ','.join('?' for _ in scopes)
+        windows_by_scope = {
+            row["provider"]: json.loads(row["windows"]) for row in db.execute(
+                f"SELECT provider, windows FROM quotas WHERE provider IN ({values})", scopes)
         }
     result = []
     for entry, scope in zip(listed, scopes):
         pid = entry["id"]
-        row = rows[scope]
-        windows = json.loads(row["windows"] or "[]")
-        last = {key: row[key] for key in ("at", "status", "source", "reset_at")} if row["at"] else None
-        auto = row["auto_hi"] is None or bool(row["auto_hi"])
-        due = row["manual_reset"] or row["observed_reset"]
+        windows = windows_by_scope.get(scope, [])
         status = "unknown"
         if not entry["configured"]:
             status = "unconfigured"
         elif windows:
-            latest = parse_time(windows[0]["observed_at"])
-            expired = all(w["reset_at"] and w["reset_at"] <= stamp for w in windows)
-            status = "stale" if expired or clock - latest > timedelta(hours=1) else "observed"
-        result.append({**entry, "scope": SCOPES[pid], "status": status, "windows": windows,
-                       "schedule": {"auto_hi": auto, "next_reset_at": row["manual_reset"],
-                                    "interval_hours": row["interval_hours"]},
-                       "next_ping_at": due if auto and entry["configured"] else None,
-                       "last_ping": last})
+            fresh = any(
+                (not w["reset_at"] or w["reset_at"] > stamp)
+                and clock - parse_time(w["observed_at"]) <= timedelta(hours=1)
+                for w in windows
+            )
+            status = "observed" if fresh else "stale"
+        result.append({**entry, "scope": SCOPES[pid], "status": status, "windows": windows})
     return {"providers": result, "checked_at": stamp}
 
 
 def _codex_headers(executable):
     """Read-only Codex App Server request over its documented JSONL stdio transport."""
+    from scripts.ai_providers import _cli_env
+
     p = subprocess.Popen([executable, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                         stderr=subprocess.DEVNULL)
+                         stderr=subprocess.DEVNULL, env=_cli_env())
     deadline = time.monotonic() + 12
     buffer = b""
 
@@ -368,73 +308,17 @@ def poll_account(provider, command, reader, force=False):
         return False
 
 
-def poll_now():
-    """Actively query all installed local CLI agents in parallel for fresh quota windows."""
+def poll_cli_accounts(force=False):
+    """Read local account telemetry without issuing a model request."""
     from concurrent.futures import ThreadPoolExecutor
-    from scripts.ai_providers import providers
 
-    listed = {p["id"]: p for p in providers() if p["configured"]}
-    jobs = []
-    if "codex-cli" in listed:
-        jobs.append(("codex-cli", "codex", _codex_headers))
-    if "claude-cli" in listed:
-        jobs.append(("claude-cli", "claude", _claude_headers))
-    if jobs:
-        with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
-            list(pool.map(lambda item: poll_account(item[0], item[1], item[2], force=True), jobs))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        codex = pool.submit(poll_account, "codex-cli", "codex", _codex_headers, force)
+        claude = pool.submit(poll_account, "claude-cli", "claude", _claude_headers, force)
+        codex.result()
+        claude.result()
+
+
+def poll_now():
+    poll_cli_accounts(force=True)
     return snapshot()
-
-
-def reserve(provider, stamp):
-    """Commit receipt before sending; ambiguous delivery on process death never replays."""
-    with connection() as db:
-        db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT * FROM quotas WHERE provider=?", (provider,)).fetchone()
-        if not row or not row["auto_hi"]:
-            return
-        manual = row["manual_reset"]
-        due = manual or row["observed_reset"]
-        if not due or due > stamp:
-            return
-        next_manual = None
-        if manual and row["interval_hours"]:
-            step = timedelta(hours=row["interval_hours"])
-            elapsed = parse_time(stamp) - parse_time(manual)
-            due_dt = parse_time(manual) + (elapsed // step) * step
-            due = iso(due_dt)
-            next_manual = iso(due_dt + step)
-        remaining_observed = row["observed_reset"]
-        if remaining_observed and remaining_observed <= stamp:
-            remaining_observed = None
-        db.execute("UPDATE quotas SET manual_reset=?,observed_reset=? WHERE provider=?",
-                   (next_manual, remaining_observed, provider))
-        inserted = db.execute("INSERT OR IGNORE INTO resets VALUES(?,?,?,?,?)",
-                              (provider, due, "manual" if manual else "observed", "reserved", stamp))
-        return due if inserted.rowcount else None
-
-
-def tick():
-    from scripts.ai_providers import generate, providers
-    listed = {p["id"]: p for p in providers() if p["configured"]}
-    if "codex-cli" in listed:
-        poll_account("codex-cli", "codex", _codex_headers)
-    if "claude-cli" in listed:
-        poll_account("claude-cli", "claude", _claude_headers)
-    for pid, entry in listed.items():
-        identity = entry.get("account_id")
-        scope = account_scope(pid, identity)
-        due = reserve(scope, iso(now()))
-        if not due:
-            continue
-        context = PINGING.set(True)
-        try:
-            options = {"account_id": identity} if identity is not None and not pid.endswith("-cli") else {}
-            generate(pid, [{"role": "user", "content": "hi"}], **options)
-            status = "sent"
-        except Exception:
-            status = "failed"
-        finally:
-            PINGING.reset(context)
-        with connection() as db:
-            db.execute("UPDATE resets SET status=?, at=? WHERE provider=? AND reset_at=?",
-                       (status, iso(now()), scope, due))

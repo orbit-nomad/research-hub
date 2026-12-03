@@ -40,11 +40,7 @@
       <div id="ai-quota-all" class="ai-quota-all"></div></div>
       <div class="ai-section">
       <h3>单渠道详情</h3><label>服务<select id="ai-quota-provider"></select></label><div id="ai-quota-state"></div></div>
-      <form class="ai-section" id="ai-schedule"><h3>额度重置</h3><label class="ai-check"><input type="checkbox" id="ai-ping"> 重置后发送一条 hi</label>
-        <label>重置日程<select id="ai-frequency"><option value="observed">使用服务报告的重置时间</option><option value="once">指定一次重置</option><option value="repeat">按固定间隔重复</option></select></label>
-        <label id="ai-date-label" hidden>首次重置（设备当地时间）<input type="datetime-local" id="ai-reset" step="1"></label>
-        <label id="ai-interval-label" hidden>重复间隔（小时）<input type="number" id="ai-interval" step="any" min="0.000278" inputmode="decimal"></label>
-        <button class="ai-main">保存重置设置</button></form></section>
+    </section>
     <div class="ai-notice" role="status" aria-live="polite"><span></span><button type="button" id="ai-retry" hidden>重试加载</button></div>
     </div>`;
   const isOpen = () => !dialog.hidden;
@@ -171,7 +167,7 @@
     panes.forEach((p) => { p.hidden = p.dataset.pane !== active; });
     note('');
     if (!settingsLoaded) return;
-    if (name === 'quota') loadQuota(true);
+    if (name === 'quota') loadQuota();
     if (name === 'chat') loadHistory();
     if (name === 'team') loadJobs();
   }
@@ -334,20 +330,6 @@
       root.append(form, settings);
     }
   }
-  function localDate(value) {
-    if (!value) return '';
-    const d = new Date(value);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,19);
-  }
-  function frequencyFields() {
-    const mode = byId('ai-frequency').value;
-    byId('ai-date-label').hidden = mode === 'observed';
-    byId('ai-interval-label').hidden = mode !== 'repeat';
-    byId('ai-reset').disabled = mode === 'observed';
-    byId('ai-reset').required = mode !== 'observed';
-    byId('ai-interval').disabled = mode !== 'repeat';
-    byId('ai-interval').required = mode === 'repeat';
-  }
   function makeMeter(usedPct, showRemaining, ariaLabel) {
     const used = Math.min(100, Math.max(0, Number(usedPct)));
     const val = showRemaining ? 100 - used : used;
@@ -394,12 +376,12 @@
       }
       btn.addEventListener('click', () => {
         byId('ai-quota-provider').value = entry.id;
-        quotaDisplay(true);
+        quotaDisplay();
       });
       box.append(btn);
     });
   }
-  function quotaDisplay(resetForm) {
+  function quotaDisplay() {
     renderAllQuotas();
     const entry = choose(quota, byId('ai-quota-provider').value);
     if (!entry) return;
@@ -428,28 +410,14 @@
       ].filter(Boolean).join(' · ');
       row.append(data); root.append(row);
     });
-    const detail = document.createElement('p');
-    const last = entry.last_ping;
-    const states = {sent:'已发送',reserved:'已登记发送',failed:'发送失败'};
-    detail.textContent = (entry.next_ping_at ? '下次 hi：' + dateText(entry.next_ping_at) : '尚无待发送的 hi') +
-      (last ? ' · 最近一次：' + (states[last.status] || last.status) + '，' + dateText(last.at) : '');
-    root.append(detail);
-    if (resetForm) {
-      const s = entry.schedule || {};
-      byId('ai-ping').checked = Boolean(s.auto_hi);
-      byId('ai-frequency').value = s.next_reset_at ? (s.interval_hours ? 'repeat' : 'once') : 'observed';
-      byId('ai-reset').value = localDate(s.next_reset_at);
-      byId('ai-interval').value = s.interval_hours || '';
-      frequencyFields();
-    }
   }
-  async function loadQuota(resetForm) {
+  async function loadQuota() {
     const ticket = ++quotaEpoch;
     try {
       const result = await request('/api/ai/quota');
       if (ticket !== quotaEpoch || !isOpen()) return;
       quota = result.providers || [];
-      quotaDisplay(resetForm);
+      quotaDisplay();
     } catch (e) { if (active === 'quota' && ticket === quotaEpoch) note(e.message, true); }
   }
   async function initialize() {
@@ -465,7 +433,7 @@
       settingsLoaded = true;
       modelSelectors(); connectionSetup(); changeThread(true); note('');
       if (active === 'team') await loadJobs();
-      if (active === 'quota') await loadQuota(true);
+      if (active === 'quota') await loadQuota();
     } catch (error) { if (epoch === openEpoch && isOpen()) note(error.message, true); }
   }
   const jobStatus = {waiting:'等待中',queued:'已排队',running:'进行中',completed:'已完成',failed:'失败',skipped:'已跳过'};
@@ -589,7 +557,7 @@
   });
   byId('ai-paper').addEventListener('change', (e) => { paper=e.target.value; jobId=''; teamEpoch++; byId('ai-team-paper').value=paper; restoreTeamDraft(); note(''); changeThread(true); });
   byId('ai-service').addEventListener('change', () => { note(''); connectionSetup(); });
-  byId('ai-quota-provider').addEventListener('change', () => { note(''); quotaDisplay(true); });
+  byId('ai-quota-provider').addEventListener('change', () => { note(''); quotaDisplay(); });
   byId('ai-quota-refresh')?.addEventListener('click', async () => {
     const btn = byId('ai-quota-refresh');
     btn.disabled = true;
@@ -597,7 +565,7 @@
     try {
       const result = await request('/api/ai/quota/refresh', {});
       quota = result.providers || [];
-      quotaDisplay(false);
+      quotaDisplay();
       note('额度检测已更新。');
     } catch (err) {
       note(err.message);
@@ -605,7 +573,6 @@
       btn.disabled = false;
     }
   });
-  byId('ai-frequency').addEventListener('change', frequencyFields);
   byId('ai-compose').addEventListener('submit', async (e) => {
     e.preventDefault();
     const key = pair(), question = byId('ai-question').value;
@@ -628,20 +595,6 @@
     } catch (error) { note(error.message); }
     finally { btn.disabled = false; }
   });
-  byId('ai-schedule').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const mode = byId('ai-frequency').value;
-    const btn = e.target.querySelector('button'); btn.disabled = true;
-    try {
-      const time = mode === 'observed' ? null : new Date(byId('ai-reset').value).toISOString();
-      const pid = byId('ai-quota-provider').value;
-      const account = choose(quota, pid)?.account_id || '';
-      await request('/api/ai/quota', {provider:pid, account, auto_hi:byId('ai-ping').checked,
-        next_reset_at:time, interval_hours:mode === 'repeat' ? Number(byId('ai-interval').value) : null});
-      await loadQuota(true); note('额度重置设置已保存。');
-    } catch (error) { note(error.message); }
-    finally { btn.disabled = false; }
-  });
   window.addEventListener('researchhub:assistant', (e) => {
     const incomingPaper = e.detail?.paperId ? String(e.detail.paperId) : null;
     const incomingPrompt = typeof e.detail?.prompt === 'string' ? e.detail.prompt : '';
@@ -660,7 +613,7 @@
     initialize().then(() => {
       if (incomingQuotaProvider && isOpen()) {
         byId('ai-quota-provider').value = incomingQuotaProvider;
-        quotaDisplay(true);
+        quotaDisplay();
       }
       if (incomingPrompt && isOpen()) {
         setDraft(pair(), incomingPrompt);
@@ -672,6 +625,6 @@
   setInterval(() => {
     if (!isOpen() || !settingsLoaded || document.hidden) return;
     if (active === 'chat') loadHistory();
-    if (active === 'quota' && !$('#ai-schedule button').disabled) loadQuota(false);
+    if (active === 'quota') loadQuota();
   }, 12000);
 })();

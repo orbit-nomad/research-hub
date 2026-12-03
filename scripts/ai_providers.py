@@ -1,5 +1,6 @@
 """Server-side text generation and source attribution for Research Hub."""
 from contextvars import ContextVar
+from http.client import HTTPException
 import json
 import os
 from datetime import datetime, timezone
@@ -7,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -82,7 +84,10 @@ def _observe(pid, status, headers):
     from scripts.ai_quota import observe
     account = ACTIVE_REQUEST_ACCOUNT.get()
     identity = {"account_id": account} if account else {}
-    observe(pid, raw, status=status, observed_at=stamp, **identity)
+    try:
+        observe(pid, raw, status=status, observed_at=stamp, **identity)
+    except (OSError, sqlite3.Error) as exc:
+        print(f"额度观测未能保存 ({type(exc).__name__})", file=sys.stderr, flush=True)
     return {"headers": raw, "observed_at": stamp, "status": status}
 
 
@@ -95,13 +100,17 @@ def _request(pid, url, body, headers):
             data = resp.read(16_000_001)
         if len(data) > 16_000_000:
             raise ProviderError("供应商返回内容过大", quota=quota)
-        return json.loads(data), quota
+        payload = json.loads(data)
+        if not isinstance(payload, dict):
+            raise ProviderError("供应商响应格式无效", quota=quota)
+        return payload, quota
     except HTTPError as exc:
-        quota = _observe(pid, exc.code, exc.headers)
+        with exc:
+            quota = _observe(pid, exc.code, exc.headers)
         msg = {401: "凭据无效", 403: "账户或模型权限不足", 404: "模型或 API 地址不可用",
                429: "供应商额度或速率限制"}.get(exc.code, "供应商请求失败")
         raise ProviderError(f"{SPECS[pid][0]} {msg}（HTTP {exc.code}）", exc.code, quota) from None
-    except (URLError, OSError, ValueError):
+    except (HTTPException, URLError, OSError, ValueError):
         raise ProviderError("供应商通信失败，请检查连接与响应格式") from None
 
 

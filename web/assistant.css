@@ -448,21 +448,6 @@ html.is-resizing-ai * {
   overflow: auto;
 }
 
-.ai-check {
-  display: flex !important;
-  align-items: center;
-  gap: 0.5rem !important;
-  min-height: 32px;
-  color: var(--ink-primary) !important;
-  cursor: pointer;
-}
-
-.ai-check input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--accent);
-}
-
 .ai-quota-head {
   display: flex;
   align-items: center;

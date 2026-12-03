@@ -10,7 +10,8 @@ from scripts import research_team
 from scripts import hub_settings as settings
 
 # Concurrent requests for one conversation must see its previous completed turn.
-locks = [threading.Lock() for _ in range(32)]
+active_chats = set()
+chat_guard = threading.Lock()
 
 
 def string(body, key, limit, optional=False):
@@ -53,6 +54,8 @@ def post(path, body, papers):
         return {'job': research_team.launch(body, papers)}
     if path == '/api/ai/quota/refresh':
         return ai_quota.poll_now()
+    if path not in ('/api/ai/key', '/api/ai/paper-provider', '/api/ai/chat'):
+        raise KeyError(path)
     provider = string(body, 'provider', 64)
     selected = provider_by_id(provider)
     if path == '/api/ai/key':
@@ -71,18 +74,6 @@ def post(path, body, papers):
             raise ValueError('精读需要支持可核验网页搜索的服务')
         settings.put('paper_provider', provider)
         return {'paper_provider': provider}
-    if path == '/api/ai/quota':
-        auto_hi = body.get('auto_hi')
-        if type(auto_hi) is not bool:
-            raise ValueError('请选择是否在重置后发送 hi')
-        options = {k: body[k] for k in ('next_reset_at', 'interval_hours') if k in body}
-        active_account = selected.get('account_id') or ''
-        if 'account' in body and body['account'] != active_account:
-            raise ValueError('当前 AI 账户已切换，请重新打开助手')
-        ai_quota.configure(provider, account_id=active_account, auto_hi=auto_hi, **options)
-        return {'saved': True}
-    if path != '/api/ai/chat':
-        raise KeyError(path)
     question = string(body, 'message', 12000)
     paper_id = string(body, 'paper', 128, optional=True)
     if not selected['configured']:
@@ -98,9 +89,11 @@ def post(path, body, papers):
     if 'account' in body and body['account'] != account:
         raise ValueError('当前 AI 账户已切换，请重新打开助手')
     thread = ai_quota.account_scope(provider, account)
-    lock = locks[hash((thread, paper_id)) % len(locks)]
-    if not lock.acquire(blocking=False):
-        raise ValueError('当前对话正在生成回复，请稍候')
+    conversation = (thread, paper_id)
+    with chat_guard:
+        if conversation in active_chats:
+            raise research_team.RequestConflict('当前对话正在生成回复，请稍候')
+        active_chats.add(conversation)
     try:
         messages = []
         for turn in settings.history(thread, paper_id)[-6:]:
@@ -112,7 +105,8 @@ def post(path, body, papers):
         settings.save_turn(thread, paper_id, question, result['text'], result.get('model'))
         return {'turns': settings.history(thread, paper_id)}
     finally:
-        lock.release()
+        with chat_guard:
+            active_chats.remove(conversation)
 
 
 def handle(handler, papers):
@@ -140,7 +134,7 @@ def handle(handler, papers):
     except research_team.RequestConflict as err:
         handler.json_response({'error': str(err)}, 409)
     except ai_providers.ProviderError as err:
-        handler.json_response({'error':str(err)},502)
+        handler.json_response({'error':str(err)}, err.status if 400 <= err.status < 600 else 502)
     except (ValueError, TypeError, OverflowError) as error:
         handler.json_response({'error':str(error) if isinstance(error, ValueError) and not isinstance(error,json.JSONDecodeError) else '请求格式无效'},400)
     except (OSError, sqlite3.Error):

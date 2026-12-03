@@ -1441,9 +1441,9 @@ function buildCommandItems(query) {
     {
       group: '快捷命令',
       icon: 'spark',
-      title: '查看 AI Agent 额度详情与自动重置',
+      title: '查看 AI Agent 额度详情',
       meta: '打开侧边栏「额度」标签',
-      keywords: 'quota reset hi 额度 重置',
+      keywords: 'quota usage 额度 用量',
       run: () => window.dispatchEvent(new CustomEvent('researchhub:assistant', { detail: { tab: 'quota' } }))
     },
     {
