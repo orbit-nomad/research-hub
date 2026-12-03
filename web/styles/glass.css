@@ -58,7 +58,8 @@ html.macos-native[data-theme="light"] .glass-pane {
   .glass-heavy,
   .glass-pane,
   .glass-card,
-  .glass-elevated {
+  .glass-elevated,
+  .picker-menu {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: var(--surface-solid) !important;

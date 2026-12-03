@@ -85,6 +85,106 @@ function buildSparklineSVG(points) {
   return svg;
 }
 
+function makeSvgIcon(pathD, size = 14) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', pathD);
+  svg.appendChild(p);
+  return svg;
+}
+
+/**
+ * macOS / iOS Liquid Glass Popover Picker (replaces raw browser <select>)
+ */
+function createGlassPicker({ options, value, onChange, full = false }) {
+  let current = value;
+  const wrap = el('div', 'glass-picker' + (full ? ' full' : ''));
+  const trigger = el('button', 'picker-trigger');
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+
+  const labelSpan = el('span', 'truncate-1');
+  const chevron = makeSvgIcon('m6 9 6 6 6-6', 14);
+  trigger.append(labelSpan, chevron);
+
+  const menu = el('div', 'picker-menu');
+  menu.setAttribute('role', 'listbox');
+
+  const close = () => {
+    wrap.classList.remove('open');
+    trigger.setAttribute('aria-expanded', 'false');
+  };
+
+  function syncUI() {
+    const activeOpt = options.find((o) => o.value === current) || options[0];
+    labelSpan.textContent = activeOpt ? activeOpt.label : '';
+    menu.querySelectorAll('.picker-option').forEach((btn) => {
+      const sel = btn.dataset.val === current;
+      btn.classList.toggle('selected', sel);
+      btn.setAttribute('aria-selected', String(sel));
+    });
+  }
+
+  options.forEach((opt) => {
+    const item = el('button', 'picker-option');
+    item.type = 'button';
+    item.dataset.val = opt.value;
+    item.setAttribute('role', 'option');
+    const copy = el('span', 'picker-option-copy');
+    copy.appendChild(el('span', '', opt.label));
+    if (opt.desc) copy.appendChild(el('span', 'picker-option-sub', opt.desc));
+    const check = makeSvgIcon('M5 13l4 4L19 7', 14);
+    check.classList.add('picker-check');
+    item.append(copy, check);
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      current = opt.value;
+      syncUI();
+      close();
+      onChange && onChange(current);
+    });
+    menu.appendChild(item);
+  });
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = !wrap.classList.contains('open');
+    document.querySelectorAll('.glass-picker.open').forEach((other) => {
+      if (other !== wrap) other.classList.remove('open');
+    });
+    wrap.classList.toggle('open', opening);
+    trigger.setAttribute('aria-expanded', String(opening));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (wrap.classList.contains('open') && !wrap.contains(e.target)) close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && wrap.classList.contains('open')) close();
+  });
+
+  syncUI();
+  wrap.append(trigger, menu);
+  return {
+    el: wrap,
+    getValue: () => current,
+    setValue(v) {
+      current = v;
+      syncUI();
+    },
+  };
+}
+
 function makeAgentEmblem(agentId) {
   const wrap = el('span', 'agent-emblem');
   const ns = 'http://www.w3.org/2000/svg';
@@ -141,14 +241,17 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   if (pc && data.papers) pc.textContent = String(data.papers.length);
   if (ic && data.ideas) ic.textContent = String(data.ideas.length);
 
-  // Header
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', '科研工作台总览'),
-    el('p', 'view-sub', '具身智能 · 世界模型 · 视频生成 · 深度学习本地操作中心'),
+  const grid = el('div', 'bento-grid');
+
+  // Card 1 (span-12): 4-Agent Real-Time Quota HUD Bento
+  const agCard = el('section', 'card glass-card span-12');
+  const agHead = el('div', 'card-head');
+  const agHeadLeft = el('div', 'chip-row');
+  agHeadLeft.append(
+    el('h2', 'card-title', 'AI Agent 额度'),
+    sourceBadge(data.sources && data.sources.agents),
   );
-  const hRight = el('div', 'header-actions');
+  const agHeadRight = el('div', 'header-actions');
   const btnDetect = el('button', 'btn btn-sm', '检测额度');
   btnDetect.type = 'button';
   btnDetect.addEventListener('click', async () => {
@@ -158,24 +261,8 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const btnCollab = el('button', 'btn btn-sm btn-primary', '多 Agent 协作');
   btnCollab.type = 'button';
   btnCollab.addEventListener('click', () => onOpenAssistant('collab'));
-  hRight.append(btnDetect, btnCollab);
-  header.append(hLeft, hRight);
-  root.appendChild(header);
-
-  const grid = el('div', 'bento-grid');
-
-  // Card 1 (span-12): 4-Agent Real-Time Quota HUD Bento
-  const agCard = el('section', 'card glass-card span-12');
-  const agHead = el('div', 'card-head');
-  const agHeadLeft = el('div', 'chip-row');
-  agHeadLeft.append(
-    el('h2', 'card-title', 'AI Agent 实时额度监控'),
-    sourceBadge(data.sources && data.sources.agents),
-  );
-  const agOpen = el('button', 'btn btn-sm btn-ghost', '额度详情 →');
-  agOpen.type = 'button';
-  agOpen.addEventListener('click', () => onOpenAssistant('quota'));
-  agHead.append(agHeadLeft, agOpen);
+  agHeadRight.append(btnDetect, btnCollab);
+  agHead.append(agHeadLeft, agHeadRight);
   agCard.appendChild(agHead);
 
   const agGrid = el('div', 'bento-grid');
@@ -223,14 +310,14 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
       const routeHint =
         ag.account_label ||
         (ag.auth_route === 'relay'
-          ? '第三方中转通道已检测'
+          ? 'Relay'
           : ag.auth_route === 'api'
-          ? '官方 API 通道已检测'
+          ? 'Official API'
           : ag.detected
-          ? '本机 CLI 已就绪'
-          : '未检测到本地安装');
+          ? 'Local CLI'
+          : '未安装');
       const mh = el('div', 'meter-head');
-      mh.append(el('span', 'card-meta', routeHint), el('span', 'mono card-meta', ag.auth_route || 'cli'));
+      mh.append(el('span', 'card-meta truncate-1', routeHint), el('span', 'mono card-meta', ag.auth_route || '—'));
       const track = el('div', 'meter-track');
       const fill = el('div', 'meter-fill');
       fill.style.width = ag.detected ? '16%' : '0%';
@@ -434,32 +521,8 @@ export async function renderPapers(root) {
   let activeDist = '';
   let searchText = '';
 
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', '每日顶会论文雷达'),
-    el('p', 'view-sub', 'Embodied AI Radar 索引 · CCF 第七版 A 类近三届主会 Oral / Spotlight / Highlight / 论文奖 & ACM MM 最佳/杰出论文'),
-  );
-  const hRight = el('div', 'header-actions');
-  const badgeSlot = el('span');
-  const refreshBtn = el('button', 'btn btn-sm btn-primary', '立即抓取雷达');
-  refreshBtn.type = 'button';
-  refreshBtn.addEventListener('click', async () => {
-    refreshBtn.disabled = true;
-    try {
-      await api.post('/api/papers/refresh', {});
-      showToast('已启动后台论文雷达抓取与自动精读任务', 'ok', 3200);
-      setTimeout(load, 1500);
-    } catch (e) {
-      showToast(e.message, 'warn');
-    } finally {
-      refreshBtn.disabled = false;
-    }
-  });
-  hRight.append(badgeSlot, refreshBtn);
-  header.append(hLeft, hRight);
-
   const filterCard = el('div', 'card glass-card');
+  const topBar = el('div', 'view-toolbar');
   const venueRow = el('div', 'chip-row');
   const venues = ['', 'CVPR', 'ICCV', 'ICLR', 'ICML', 'NeurIPS', 'AAAI', 'ACL', 'ACM MM'];
   venues.forEach((v) => {
@@ -474,6 +537,26 @@ export async function renderPapers(root) {
     venueRow.appendChild(c);
   });
 
+  const hRight = el('div', 'header-actions');
+  const badgeSlot = el('span');
+  const refreshBtn = el('button', 'btn btn-sm btn-primary', '抓取雷达');
+  refreshBtn.type = 'button';
+  refreshBtn.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    try {
+      await api.post('/api/papers/refresh', {});
+      showToast('已启动后台论文雷达刷新', 'ok', 2800);
+      setTimeout(load, 1500);
+    } catch (e) {
+      showToast(e.message, 'warn');
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  });
+  hRight.append(badgeSlot, refreshBtn);
+  topBar.append(venueRow, hRight);
+
+  const subBar = el('div', 'view-toolbar');
   const distRow = el('div', 'chip-row');
   [
     ['', '全部级别'],
@@ -496,7 +579,8 @@ export async function renderPapers(root) {
   const searchInput = Object.assign(document.createElement('input'), {
     className: 'input',
     type: 'search',
-    placeholder: '筛选论文标题、作者或 arXiv 编号…',
+    style: 'max-width:300px;height:31px;padding:4px 11px;',
+    placeholder: '筛选标题、作者或 arXiv…',
   });
   let tmr = null;
   searchInput.addEventListener('input', () => {
@@ -506,12 +590,13 @@ export async function renderPapers(root) {
       load();
     }, 140);
   });
-  filterCard.append(venueRow, distRow, searchInput);
+  subBar.append(distRow, searchInput);
+  filterCard.append(topBar, subBar);
 
   const listWrap = el('div', 'editorial-grid');
 
   root.textContent = '';
-  root.append(header, filterCard, listWrap);
+  root.append(filterCard, listWrap);
 
   async function load() {
     const qs = new URLSearchParams({ limit: '60' });
@@ -525,7 +610,7 @@ export async function renderPapers(root) {
       listWrap.textContent = '';
       const items = res.items || [];
       if (!items.length) {
-        listWrap.appendChild(el('div', 'card glass-card', '当前筛选条件下暂无符合标准的顶会论文'));
+        listWrap.appendChild(el('div', 'card glass-card', '暂无符合条件的论文'));
         return;
       }
       items.forEach((p) => {
@@ -538,10 +623,10 @@ export async function renderPapers(root) {
           el('span', 'badge mono', `arXiv:${p.id}`),
         );
         if (p.distinction_detail) leftTags.append(el('span', 'badge badge-ok', p.distinction_detail));
-        top.append(
-          leftTags,
-          el('span', `badge ${p.reading_status === 'ready' ? 'badge-ok' : ''}`, p.reading_status === 'ready' ? '14 节精读就绪' : '点击阅读'),
-        );
+        top.append(leftTags);
+        if (p.reading_status === 'ready') {
+          top.append(el('span', 'badge badge-ok', '精读就绪'));
+        }
         const title = el('h3', 'card-title', p.title);
         title.style.fontSize = '15px';
         title.style.lineHeight = '1.38';
@@ -586,19 +671,13 @@ export async function renderIdeas(root, selectedId = null) {
 
   root.textContent = '';
 
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', 'Idea Bank 科研灵感库'),
-    el('p', 'view-sub', '独立 ideas.sqlite3 存储 · 自动提取每日精读 §13 Follow-up 设想 · 保留不可变原始摘录与完整版本历史'),
-  );
-  const hRight = el('div', 'header-actions');
-  const btnSync = el('button', 'btn btn-sm', '同步论文 §13');
+  const toolbar = el('div', 'view-toolbar end');
+  const btnSync = el('button', 'btn btn-sm', '同步 §13');
   btnSync.type = 'button';
   btnSync.addEventListener('click', async () => {
     try {
       const r = await api.post('/api/ideas/sync-from-papers', { paper_id: null });
-      showToast(`同步完成：新增 ${r.created} 条灵感，跳过 ${r.skipped_existing} 条已有`, 'ok');
+      showToast(`新增 ${r.created} 条灵感`, 'ok');
       await loadList();
     } catch (e) {
       showToast(e.message, 'warn');
@@ -622,9 +701,8 @@ export async function renderIdeas(root, selectedId = null) {
       showToast(e.message, 'crit');
     }
   });
-  hRight.append(btnSync, btnNew);
-  header.append(hLeft, hRight);
-  root.appendChild(header);
+  toolbar.append(btnSync, btnNew);
+  root.appendChild(toolbar);
 
   const split = el('div', 'ideas-split');
   const listCol = el('div', 'card glass-card');
@@ -635,6 +713,8 @@ export async function renderIdeas(root, selectedId = null) {
   async function loadList() {
     const res = await api.get('/api/ideas?limit=100');
     ideas = res.items || [];
+    const navIdeas = document.getElementById('nav-ideas-badge');
+    if (navIdeas) navIdeas.textContent = String(ideas.length);
     listCol.textContent = '';
     listCol.appendChild(el('div', 'card-title', `全部灵感 (${ideas.length})`));
     const stack = el('div', 'list-stack');
@@ -729,8 +809,8 @@ export async function renderIdeas(root, selectedId = null) {
       const box = el('div', 'excerpt-box');
       const boxHead = el('div', 'card-head');
       boxHead.append(
-        el('span', 'badge badge-strong', '不可变原始 §13 摘录 (只读)'),
-        el('span', 'card-meta', activeIdea.paper_title || ''),
+        el('span', 'badge badge-strong', '原始 §13 摘录'),
+        el('span', 'card-meta truncate-1', activeIdea.paper_title || ''),
       );
       const md = renderMarkdownSafe(activeIdea.original_excerpt);
       renderMathIn(md);
@@ -746,26 +826,23 @@ export async function renderIdeas(root, selectedId = null) {
     });
 
     const row2 = el('div', 'header-actions');
-    const statusSel = document.createElement('select');
-    statusSel.className = 'select';
-    statusSel.style.width = '180px';
-    [
-      ['seed', 'Seed · 初始构想'],
-      ['validating', 'Validating · 验证中'],
-      ['experimenting', 'Experimenting · 实验中'],
-      ['archived', 'Archived · 已归档'],
-    ].forEach(([v, l]) => {
-      const o = Object.assign(document.createElement('option'), { value: v, textContent: l });
-      if (v === activeIdea.status) o.selected = true;
-      statusSel.appendChild(o);
+    const statusPicker = createGlassPicker({
+      value: activeIdea.status || 'seed',
+      options: [
+        { value: 'seed', label: 'Seed · 初始构想' },
+        { value: 'validating', label: 'Validating · 验证中' },
+        { value: 'experimenting', label: 'Experimenting · 实验中' },
+        { value: 'archived', label: 'Archived · 已归档' },
+      ],
     });
+    statusPicker.el.style.width = '196px';
     const tagsInput = Object.assign(document.createElement('input'), {
       className: 'input',
       style: 'flex:1',
       value: (activeIdea.tags || []).join(', '),
       placeholder: '标签（逗号分隔）',
     });
-    row2.append(statusSel, tagsInput);
+    row2.append(statusPicker.el, tagsInput);
 
     const bodyArea = Object.assign(document.createElement('textarea'), {
       className: 'textarea',
@@ -775,7 +852,7 @@ export async function renderIdeas(root, selectedId = null) {
 
     const saveRow = el('div', 'card-head');
     saveRow.appendChild(
-      el('span', 'card-meta', `最近设备: ${activeIdea.updated_by_device || 'server'} · ${formatRelativeTime(activeIdea.updated_at)}`),
+      el('span', 'card-meta', `${activeIdea.updated_by_device || 'server'} · ${formatRelativeTime(activeIdea.updated_at)}`),
     );
     const saveBtn = el('button', 'btn btn-primary btn-sm', '保存新版本');
     saveBtn.type = 'button';
@@ -785,7 +862,7 @@ export async function renderIdeas(root, selectedId = null) {
           base_revision: activeIdea.revision,
           title: titleInput.value.trim(),
           body: bodyArea.value,
-          status: statusSel.value,
+          status: statusPicker.getValue(),
           tags: tagsInput.value
             .split(',')
             .map((s) => s.trim())
@@ -872,25 +949,18 @@ export async function renderTelemetry(root) {
     return;
   }
 
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', '训练实验遥测 & 多机 NVIDIA GPU 监控'),
-    el('p', 'view-sub', '支持本机 nvidia-smi、远程 SSH 节点与轻量 HTTP Push Agent 实时汇聚'),
-  );
-  const hRight = el('div', 'header-actions');
-  hRight.append(sourceBadge(nodesRes));
-  if (nodesRes.is_demo) hRight.append(el('span', 'badge badge-warn', 'Demo 演示数据（接入真实 GPU 后自动切换）'));
-  const copyAgentBtn = el('button', 'btn btn-sm', '复制远程 GPU 上报命令');
+  const toolbar = el('div', 'view-toolbar end');
+  toolbar.append(sourceBadge(nodesRes));
+  if (nodesRes.is_demo) toolbar.append(el('span', 'badge badge-warn', 'Demo'));
+  const copyAgentBtn = el('button', 'btn btn-sm', '复制 GPU 上报命令');
   copyAgentBtn.type = 'button';
   copyAgentBtn.addEventListener('click', async () => {
     const cmd = `curl -fsSL ${window.location.origin}/api/telemetry/agent-script -o gpu_push_agent.py && python3 gpu_push_agent.py --server ${window.location.origin} --node gpu-node-1 --interval 10`;
     await navigator.clipboard.writeText(cmd).catch(() => {});
-    showToast('已复制 gpu_push_agent.py 启动命令', 'ok');
+    showToast('已复制 gpu_push_agent.py 命令', 'ok');
   });
-  hRight.append(copyAgentBtn);
-  header.append(hLeft, hRight);
-  root.appendChild(header);
+  toolbar.appendChild(copyAgentBtn);
+  root.appendChild(toolbar);
 
   // GPU Nodes Grid
   const grid = el('div', 'bento-grid');
@@ -955,7 +1025,7 @@ export async function renderTelemetry(root) {
 
   // Training Experiment Runs with Sparklines
   const runsCard = el('section', 'card glass-card');
-  runsCard.appendChild(el('h2', 'card-title', '训练实验指标曲线 (POST /api/telemetry/metrics)'));
+  runsCard.appendChild(el('h2', 'card-title', '训练实验'));
   const runsGrid = el('div', 'bento-grid');
   const runs = runsRes.items || [];
   for (const run of runs) {
@@ -1008,28 +1078,21 @@ export async function renderDeadlines(root) {
     return;
   }
 
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', 'CCF A 顶会截稿日历'),
-    el('p', 'view-sub', '同步 CCFDDL 数据集 · 聚焦 CVPR / ICCV / NeurIPS / ICML / ICLR / AAAI / IJCAI / ACL / SIGGRAPH / ACM MM'),
-  );
-  const hRight = el('div', 'header-actions');
-  hRight.append(sourceBadge(res));
+  const toolbar = el('div', 'view-toolbar end');
+  toolbar.append(sourceBadge(res));
   const refBtn = el('button', 'btn btn-sm', '同步 CCFDDL');
   refBtn.type = 'button';
   refBtn.addEventListener('click', async () => {
     try {
       await api.post('/api/deadlines/refresh', {});
-      showToast('已启动 CCFDDL 同步任务', 'ok');
+      showToast('已启动 CCFDDL 同步', 'ok');
       setTimeout(() => renderDeadlines(root), 1500);
     } catch (e) {
       showToast(e.message, 'warn');
     }
   });
-  hRight.append(refBtn);
-  header.append(hLeft, hRight);
-  root.appendChild(header);
+  toolbar.appendChild(refBtn);
+  root.appendChild(toolbar);
 
   const list = el('div', 'editorial-grid');
   (res.items || []).forEach((d) => {
@@ -1079,28 +1142,7 @@ export async function renderNews(root) {
   let activeSource = '';
   root.textContent = '';
 
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', '科技快讯'),
-    el('p', 'view-sub', '机器之心 (Wechat-Scholar RSS / 自定义中继) + 在花科技圈 (Telegram 公开频道，免登录)'),
-  );
-  const hRight = el('div', 'header-actions');
-  const badgeSlot = el('span');
-  const refBtn = el('button', 'btn btn-sm', '刷新快讯');
-  refBtn.type = 'button';
-  refBtn.addEventListener('click', async () => {
-    try {
-      await api.post('/api/news/refresh', {});
-      showToast('正在后台刷新科技快讯…', 'ok');
-      setTimeout(load, 1500);
-    } catch (e) {
-      showToast(e.message, 'warn');
-    }
-  });
-  hRight.append(badgeSlot, refBtn);
-  header.append(hLeft, hRight);
-
+  const toolbar = el('div', 'view-toolbar');
   const filterRow = el('div', 'chip-row');
   [
     ['', '全部来源'],
@@ -1118,8 +1160,24 @@ export async function renderNews(root) {
     filterRow.appendChild(c);
   });
 
+  const hRight = el('div', 'header-actions');
+  const badgeSlot = el('span');
+  const refBtn = el('button', 'btn btn-sm', '刷新快讯');
+  refBtn.type = 'button';
+  refBtn.addEventListener('click', async () => {
+    try {
+      await api.post('/api/news/refresh', {});
+      showToast('正在后台刷新快讯…', 'ok');
+      setTimeout(load, 1500);
+    } catch (e) {
+      showToast(e.message, 'warn');
+    }
+  });
+  hRight.append(badgeSlot, refBtn);
+  toolbar.append(filterRow, hRight);
+
   const list = el('div', 'editorial-grid');
-  root.append(header, filterRow, list);
+  root.append(toolbar, list);
 
   async function load() {
     const qs = activeSource ? `?source=${activeSource}&limit=60` : '?limit=60';
@@ -1281,54 +1339,44 @@ export async function renderWidgetStudio(root) {
   const byteSize = new TextEncoder().encode(JSON.stringify(payload)).length;
   let previewDark = window.RHStore.get('resolvedTheme') !== 'light';
 
-  const header = el('div', 'view-header');
-  const hLeft = el('div');
-  hLeft.append(
-    el('h1', 'view-title', 'iPhone 桌面 & 锁屏小组件 (Scriptable)'),
-    el('p', 'view-sub', '免 Apple 开发者账号 · /api/widget 轻量聚合与离线缓存 · 自动跟随 iOS 深浅色'),
-  );
-  const hRight = el('div', 'header-actions');
-  hRight.append(el('span', `badge ${byteSize <= 2048 ? 'badge-ok' : 'badge-warn'} mono`, `Payload ${byteSize} bytes (~${(byteSize / 1024).toFixed(2)} KB)`));
+  const cfgCard = el('div', 'card glass-card');
+  const cfgRow = el('div', 'view-toolbar');
+  const urlInput = Object.assign(document.createElement('input'), {
+    className: 'input mono',
+    style: 'flex:1;min-width:220px;',
+    value: window.location.origin,
+    placeholder: '服务地址，如 https://hub.local',
+  });
+  const actions = el('div', 'header-actions');
+  actions.append(el('span', `badge ${byteSize <= 2048 ? 'badge-ok' : 'badge-warn'} mono`, `${(byteSize / 1024).toFixed(2)} KB`));
 
-  const toggleMode = el('button', 'btn btn-sm', previewDark ? '切换浅色预览' : '切换深色预览');
+  const toggleMode = el('button', 'btn btn-sm', previewDark ? '浅色预览' : '深色预览');
   toggleMode.type = 'button';
-  const copyScriptBtn = el('button', 'btn btn-sm btn-primary', '一键复制已注入地址的 Scriptable 脚本');
+  const copyScriptBtn = el('button', 'btn btn-sm btn-primary', '复制 Scriptable 脚本');
   copyScriptBtn.type = 'button';
   copyScriptBtn.addEventListener('click', async () => {
     try {
       const serverUrl = urlInput.value.trim() || window.location.origin;
       const scriptText = await api.getText(`/api/widget/script?server=${encodeURIComponent(serverUrl)}`);
       await navigator.clipboard.writeText(scriptText);
-      showToast('已复制 Scriptable 脚本（服务器地址已自动注入）', 'ok', 3400);
+      showToast('已复制 Scriptable 脚本', 'ok', 2800);
     } catch (e) {
       showToast(`复制失败：${e.message}`, 'crit');
     }
   });
-  hRight.append(toggleMode, copyScriptBtn);
-  header.append(hLeft, hRight);
-  root.appendChild(header);
-
-  const cfgCard = el('div', 'card glass-card');
-  const urlInput = Object.assign(document.createElement('input'), {
-    className: 'input mono',
-    value: window.location.origin,
-    placeholder: '你的 Research Hub 访问地址，如 https://hub.local 或 http://192.168.1.10:8765',
-  });
-  cfgCard.append(
-    el('div', 'card-title', '自动注入服务器地址'),
-    urlInput,
-    el('div', 'card-meta', '在 iPhone 安装免费 App「Scriptable」→ 新建脚本并粘贴 → 在主屏幕或锁屏添加 Scriptable 小组件并选中该脚本即可。'),
-  );
+  actions.append(toggleMode, copyScriptBtn);
+  cfgRow.append(urlInput, actions);
+  cfgCard.append(cfgRow);
   root.appendChild(cfgCard);
 
   const previewWrap = el('div', 'widget-grid');
   function drawPreviews() {
     previewWrap.textContent = '';
     [
-      ['large', '大号 Large · 完整 Bento 总览'],
-      ['medium', '中号 Medium · 额度 + GPU + 截稿'],
-      ['small', '小号 Small · 核心指标'],
-      ['lock', '锁屏矩形 · Lock Screen'],
+      ['large', 'Large'],
+      ['medium', 'Medium'],
+      ['small', 'Small'],
+      ['lock', 'Lock Screen'],
     ].forEach(([sz, label]) => {
       const col = el('div', 'card glass-card');
       col.append(el('div', 'card-title', label), renderIosWidgetPreview(payload, sz, previewDark));
@@ -1337,7 +1385,7 @@ export async function renderWidgetStudio(root) {
   }
   toggleMode.addEventListener('click', () => {
     previewDark = !previewDark;
-    toggleMode.textContent = previewDark ? '切换浅色预览' : '切换深色预览';
+    toggleMode.textContent = previewDark ? '浅色预览' : '深色预览';
     drawPreviews();
   });
   drawPreviews();
@@ -1356,17 +1404,6 @@ export async function renderSettings(root, { onThemeChange }) {
   }
 
   const s = settingsRes.settings || {};
-  const header = el('div', 'view-header');
-  header.append(
-    Object.assign(el('div'), {
-      innerHTML: '',
-    }),
-  );
-  header.firstChild.append(
-    el('h1', 'view-title', '系统设置 · Zotero 双模式 · 跨端同步'),
-    el('p', 'view-sub', '纯无色 Liquid Glass 外观锁定、Zotero API / WebDAV 归档与安全访问配置'),
-  );
-  root.appendChild(header);
 
   if (settingsRes.warnings && settingsRes.warnings.length) {
     root.appendChild(el('div', 'banner banner-warn', `安全提示: ${settingsRes.warnings.join(', ')}`));
@@ -1374,11 +1411,11 @@ export async function renderSettings(root, { onThemeChange }) {
 
   // 1. Appearance 3-State Liquid Glass Segmented Control + iOS Native Switches
   const themeCard = el('section', 'card glass-card');
-  themeCard.appendChild(el('h2', 'card-title', '外观与交互行为 (Liquid Glass)'));
+  themeCard.appendChild(el('h2', 'card-title', '外观与自动化'));
   const modes = [
     ['system', '跟随系统'],
-    ['light', '浅色玻璃'],
-    ['dark', '深色玻璃'],
+    ['light', '浅色'],
+    ['dark', '深色'],
   ];
   const currentTheme = window.RHStore.get('theme') || 'system';
   const seg = el('div', 'segmented seg-3');
@@ -1407,7 +1444,8 @@ export async function renderSettings(root, { onThemeChange }) {
   function makeSwitchRow(title, desc, checked, onToggle) {
     const row = el('div', 'switch-row');
     const copy = el('div', 'switch-copy');
-    copy.append(el('span', 'switch-title', title), el('span', 'switch-desc', desc));
+    copy.append(el('span', 'switch-title', title));
+    if (desc) copy.append(el('span', 'switch-desc', desc));
     const sw = el('button', 'ios-switch');
     sw.type = 'button';
     sw.setAttribute('role', 'switch');
@@ -1432,71 +1470,100 @@ export async function renderSettings(root, { onThemeChange }) {
   const swList = el('div', 'list-stack');
   swList.append(
     makeSwitchRow(
-      '任一 Agent 额度耗尽时自动暂停全局任务',
-      '触发阈值（默认 98%）后自动暂停多 Agent 协作与后台生成，等待额度重置',
+      '额度耗尽自动暂停全局任务',
+      '任一 Agent 达到上限时暂停协作',
       pauseChecked,
       async (val) => {
         await api.put('/api/settings', { quota: { pause_all_on_exhaustion: val } });
-        showToast(val ? '已开启额度耗尽全局自动暂停' : '已关闭全局自动暂停（仅阻断耗尽 Agent）', 'ok', 2200);
+        showToast(val ? '已开启自动暂停' : '已关闭全局暂停', 'ok', 2000);
       },
     ),
     makeSwitchRow(
-      '每日雷达刷新后后台自动生成 14 节精读并归档 §13',
-      '关闭浏览器也可在后台完成精读，并自动将 Follow-up 设想写入 ideas.sqlite3',
+      '每日雷达后台自动精读与 §13 归档',
+      '自动写入 ideas.sqlite3',
       autoReadChecked,
       async (val) => {
         await api.put('/api/settings', { papers: { auto_read_count: val ? 3 : 0 } });
-        showToast(val ? '已开启后台自动精读（每日 Top 3）' : '已关闭后台自动精读', 'ok', 2200);
+        showToast(val ? '已开启自动精读' : '已关闭自动精读', 'ok', 2000);
       },
     ),
   );
   themeCard.appendChild(swList);
   root.appendChild(themeCard);
 
-  // 2. Zotero Dual-Mode Archiving
+  // 2. Zotero Dual-Mode Archiving (macOS / iOS Liquid Glass Popover Picker + Adaptive Mode Fields)
   const zCard = el('section', 'card glass-card');
   const zHead = el('div', 'card-head');
   zHead.append(
-    el('h2', 'card-title', 'Zotero 双模式文献归档'),
-    el('span', 'badge badge-strong', `当前模式: ${zotRes.effective_mode || 'none'}`),
+    el('h2', 'card-title', 'Zotero 文献归档'),
+    el('span', 'badge badge-strong', zotRes.effective_mode && zotRes.effective_mode !== 'none' ? zotRes.effective_mode.toUpperCase() : '未配置'),
   );
   zCard.appendChild(zHead);
 
   const z = s.zotero || {};
-  const zMode = document.createElement('select');
-  zMode.className = 'select';
-  [
-    ['auto', '自动选择（优先 Official Web API，否则 WebDAV）'],
-    ['api', '官方 Web API 模式（服务端直连，免电脑在线）'],
-    ['webdav', 'WebDAV 收件箱模式（免 API Key + Mac 自动补同步）'],
-  ].forEach(([v, l]) => {
-    const o = Object.assign(document.createElement('option'), { value: v, textContent: l });
-    if (v === z.mode) o.selected = true;
-    zMode.appendChild(o);
-  });
+  let activeZMode = z.mode || 'auto';
 
-  const zLibId = Object.assign(document.createElement('input'), { className: 'input', value: z.library_id || '', placeholder: 'Zotero Library ID (数字)' });
+  const zModeRow = el('div', 'switch-row');
+  const zModeCopy = el('div', 'switch-copy');
+  zModeCopy.append(el('span', 'switch-title', '归档方式'));
+
+  const zPicker = createGlassPicker({
+    value: activeZMode,
+    options: [
+      { value: 'auto', label: '自动选择', desc: '优先 Web API，否则 WebDAV' },
+      { value: 'api', label: '官方 Web API', desc: '服务端直连入库' },
+      { value: 'webdav', label: 'WebDAV 收件箱', desc: '免 API Key · Mac 自动同步' },
+    ],
+    onChange(nextMode) {
+      activeZMode = nextMode;
+      syncZoteroFields();
+    },
+  });
+  zPicker.el.style.minWidth = '210px';
+  zModeRow.append(zModeCopy, zPicker.el);
+
+  const zLibId = Object.assign(document.createElement('input'), { className: 'input', value: z.library_id || '', placeholder: 'Library ID' });
   const zApiKey = Object.assign(document.createElement('input'), {
     className: 'input',
     type: 'password',
-    placeholder: z.api_key && z.api_key.has_value ? `已配置 (${z.api_key.masked}) — 留空保持不变` : 'Zotero Web API Key',
+    placeholder: z.api_key && z.api_key.has_value ? `API Key (${z.api_key.masked})` : 'Zotero API Key',
   });
-  const zDavUrl = Object.assign(document.createElement('input'), { className: 'input', value: z.webdav_url || '', placeholder: 'WebDAV URL (例如 https://dav.jianguoyun.com/dav/)' });
+  const zDavUrl = Object.assign(document.createElement('input'), { className: 'input span-full', value: z.webdav_url || '', placeholder: 'WebDAV URL (https://dav.example.com/dav/)' });
   const zDavUser = Object.assign(document.createElement('input'), { className: 'input', value: z.webdav_user || '', placeholder: 'WebDAV 用户名' });
   const zDavPass = Object.assign(document.createElement('input'), {
     className: 'input',
     type: 'password',
-    placeholder: z.webdav_password && z.webdav_password.has_value ? `已配置 (${z.webdav_password.masked}) — 留空保持不变` : 'WebDAV 应用密码',
+    placeholder: z.webdav_password && z.webdav_password.has_value ? `密码 (${z.webdav_password.masked})` : 'WebDAV 应用密码',
   });
-  const zDavInbox = Object.assign(document.createElement('input'), { className: 'input', value: z.webdav_inbox || 'ResearchHubInbox', placeholder: '收件箱目录名 (默认 ResearchHubInbox)' });
+  const zDavInbox = Object.assign(document.createElement('input'), { className: 'input span-full', value: z.webdav_inbox || 'ResearchHubInbox', placeholder: '收件箱目录 (ResearchHubInbox)' });
+
+  const apiGroup = el('div', 'field-grid');
+  apiGroup.append(zLibId, zApiKey);
+
+  const davGroup = el('div', 'field-grid');
+  davGroup.append(zDavUrl, zDavUser, zDavPass, zDavInbox);
+
+  const zCopyCmd = el('button', 'btn btn-sm', '复制 Mac 同步命令');
+  zCopyCmd.type = 'button';
+  zCopyCmd.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(zotRes.sync_command || 'python3 scripts/zotero_webdav_sync.py --watch').catch(() => {});
+    showToast('已复制 WebDAV 同步命令', 'ok');
+  });
+
+  function syncZoteroFields() {
+    apiGroup.style.display = activeZMode === 'webdav' ? 'none' : 'grid';
+    davGroup.style.display = activeZMode === 'api' ? 'none' : 'grid';
+    zCopyCmd.style.display = activeZMode === 'api' ? 'none' : 'inline-flex';
+  }
+  syncZoteroFields();
 
   const zActions = el('div', 'header-actions');
-  const zSaveBtn = el('button', 'btn btn-primary btn-sm', '保存 Zotero 配置');
+  const zSaveBtn = el('button', 'btn btn-primary btn-sm', '保存配置');
   zSaveBtn.type = 'button';
   zSaveBtn.addEventListener('click', async () => {
     const patch = {
       zotero: {
-        mode: zMode.value,
+        mode: activeZMode,
         library_id: zLibId.value.trim(),
         webdav_url: zDavUrl.value.trim(),
         webdav_user: zDavUser.value.trim(),
@@ -1514,11 +1581,11 @@ export async function renderSettings(root, { onThemeChange }) {
     }
   });
 
-  const zTestBtn = el('button', 'btn btn-sm', '测试当前模式连通');
+  const zTestBtn = el('button', 'btn btn-sm', '测试连通');
   zTestBtn.type = 'button';
   zTestBtn.addEventListener('click', async () => {
     try {
-      const m = zMode.value === 'auto' ? zotRes.effective_mode || 'webdav' : zMode.value;
+      const m = activeZMode === 'auto' ? zotRes.effective_mode || 'webdav' : activeZMode;
       const r = await api.post('/api/zotero/test', { mode: m });
       showToast(r.ok ? `Zotero (${m}) 连通正常` : `测试失败：${r.detail}`, r.ok ? 'ok' : 'crit');
     } catch (e) {
@@ -1526,27 +1593,7 @@ export async function renderSettings(root, { onThemeChange }) {
     }
   });
 
-  const zCopyCmd = el('button', 'btn btn-sm', '复制 Mac 守护同步命令');
-  zCopyCmd.type = 'button';
-  zCopyCmd.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(zotRes.sync_command || 'python3 scripts/zotero_webdav_sync.py --watch').catch(() => {});
-    showToast('已复制 WebDAV 同步命令', 'ok');
-  });
-
   zActions.append(zSaveBtn, zTestBtn, zCopyCmd);
-  const cmdPre = el('div', 'excerpt-box mono', zotRes.sync_command || 'python3 scripts/zotero_webdav_sync.py --watch');
-  cmdPre.style.fontSize = '12px';
-
-  zCard.append(zMode, zLibId, zApiKey, zDavUrl, zDavUser, zDavPass, zDavInbox, zActions, cmdPre);
+  zCard.append(zModeRow, apiGroup, davGroup, zActions);
   root.appendChild(zCard);
-
-  // 3. Shortcut to Widget Studio
-  const wCard = el('section', 'card glass-card');
-  const wHead = el('div', 'card-head');
-  wHead.append(
-    el('h2', 'card-title', 'iPhone 桌面与锁屏小组件'),
-    Object.assign(el('a', 'btn btn-sm btn-primary', '打开小组件实时预览 →'), { href: '#/settings/widget' }),
-  );
-  wCard.append(wHead, el('div', 'card-meta', '使用真实 /api/widget 数据实时预览 Large / Medium / Small / 锁屏矩形组件，并一键复制 Scriptable 脚本。'));
-  root.appendChild(wCard);
 }

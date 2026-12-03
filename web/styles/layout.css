@@ -27,7 +27,8 @@
 .topbar-cluster {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  height: 38px;
   padding: 4px;
   border-radius: var(--r-pill);
   background: var(--glass-pane-bg);
@@ -57,7 +58,7 @@ html.macos-native .hud-strip {
   font-size: 14px;
   letter-spacing: -0.02em;
   color: var(--ink-strong);
-  height: 36px;
+  height: 38px;
   padding: 0 14px 0 7px;
   border-radius: var(--r-pill);
   background: var(--glass-pane-bg);
@@ -275,9 +276,16 @@ html.macos-native .hud-strip {
 /* Idea Bank Split View */
 .ideas-split {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 310px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+.ideas-split > :first-child {
+  position: sticky;
+  top: 6px;
+  max-height: calc(100dvh - var(--topbar-h) - 52px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Mobile Floating Liquid Glass Dock (hidden on desktop) */

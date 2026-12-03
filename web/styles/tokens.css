@@ -80,6 +80,7 @@
   --glass-pane-bg: linear-gradient(168deg, rgba(30, 30, 34, 0.68) 0%, rgba(19, 19, 22, 0.74) 100%);
   --glass-card-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.072) 0%, rgba(255, 255, 255, 0.032) 48%, rgba(255, 255, 255, 0.048) 100%);
   --glass-elevated-bg: linear-gradient(170deg, rgba(38, 38, 43, 0.88) 0%, rgba(24, 24, 28, 0.92) 100%);
+  --glass-popover-bg: linear-gradient(170deg, rgba(36, 36, 42, 0.72) 0%, rgba(20, 20, 24, 0.78) 100%);
   --surface-solid: #161619;
 
   /* Specular Catch-Lights & Layered Offset Elevation */
@@ -136,6 +137,7 @@
   --glass-pane-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.74) 0%, rgba(245, 246, 249, 0.66) 100%);
   --glass-card-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.62) 100%);
   --glass-elevated-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 249, 252, 0.90) 100%);
+  --glass-popover-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.80) 0%, rgba(246, 247, 251, 0.72) 100%);
   --surface-solid: #ffffff;
 
   --rim-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(0, 0, 0, 0.04);
@@ -184,6 +186,7 @@
     --glass-pane-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.74) 0%, rgba(245, 246, 249, 0.66) 100%);
     --glass-card-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.62) 100%);
     --glass-elevated-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 249, 252, 0.90) 100%);
+    --glass-popover-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.80) 0%, rgba(246, 247, 251, 0.72) 100%);
     --surface-solid: #ffffff;
     --rim-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(0, 0, 0, 0.04);
     --rim-pane: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(0, 0, 0, 0.05);

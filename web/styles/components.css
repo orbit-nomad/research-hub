@@ -164,6 +164,149 @@
   transform: translateX(16px);
 }
 
+/* Native macOS / iOS Liquid Glass Popover Picker (.glass-picker) */
+.glass-picker {
+  position: relative;
+  display: inline-block;
+}
+.glass-picker.full {
+  display: block;
+  width: 100%;
+}
+.picker-trigger {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-strong);
+  background: var(--fill-subtle);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.10);
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-press) var(--ease-out);
+}
+.picker-trigger:active {
+  transform: scale(0.985);
+}
+.picker-trigger svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-out);
+}
+.glass-picker.open .picker-trigger {
+  background: var(--fill-hover);
+  border-color: var(--hairline-strong);
+}
+.glass-picker.open .picker-trigger svg {
+  transform: rotate(180deg);
+}
+.card:has(.glass-picker.open) {
+  position: relative;
+  z-index: 40;
+}
+.switch-row .picker-menu {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
+}
+.picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--glass-popover-bg);
+  -webkit-backdrop-filter: blur(42px) saturate(210%);
+  backdrop-filter: blur(42px) saturate(210%);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--rim-specular), var(--shadow-elevated);
+  z-index: 75;
+  transform-origin: top center;
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.glass-picker.open .picker-menu {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+.picker-option {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.picker-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.picker-option-sub {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+}
+.picker-option.selected {
+  background: var(--fill-pill-active);
+  color: var(--ink-strong);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.14);
+}
+.picker-check {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0;
+}
+.picker-option.selected .picker-check {
+  opacity: 1;
+}
+
+/* Slim Action Strip (replaces redundant view h1/subtitle headers) */
+.view-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.view-toolbar.end {
+  justify-content: flex-end;
+}
+
+/* Form Field Grid for Clean Settings Disclosure */
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field-grid .span-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 720px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Inputs, Textareas & Custom macOS Liquid Glass Select */
 .input, .textarea, .select {
   width: 100%;
@@ -242,6 +385,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .card-title {
   margin: 0;
@@ -977,6 +1121,16 @@
 
 /* Hover rules gated strictly for fine pointers */
 @media (hover: hover) and (pointer: fine) {
+  .picker-trigger:hover {
+    background: var(--fill-hover);
+    border-color: var(--hairline-strong);
+  }
+  .picker-option:hover:not(.selected) {
+    background: var(--fill-hover);
+  }
+  .card.clickable:hover {
+    border-color: var(--hairline-strong);
+  }
   .btn:hover:not(:disabled):not(.btn-primary) {
     background: var(--fill-hover);
     border-color: var(--hairline-strong);

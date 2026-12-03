@@ -1,5 +1,5 @@
 /* Research Hub Service Worker — Offline App Shell + Resilient Read Cache */
-const SHELL_CACHE = 'rh-shell-v5';
+const SHELL_CACHE = 'rh-shell-v6';
 const API_CACHE = 'rh-api-v1';
 
 const SHELL_ASSETS = [

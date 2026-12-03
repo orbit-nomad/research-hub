@@ -389,9 +389,10 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
     const emptySec = el('section', 'reader-section glass-card');
     emptySec.append(
       el('h2', '', '尚未生成深度精读'),
-      el('p', 'card-meta', '点击右上角「生成 14 节精读」，系统将在后台完成 §0 全局认知至 §13 Follow-up 设想并自动归档至 Idea Bank。'),
+      el('p', 'card-meta', '点击上方「生成 14 节精读」开始解析。'),
     );
     mainCol.appendChild(emptySec);
+    layout.style.gridTemplateColumns = 'minmax(0, 1fr)';
   } else {
     sections.forEach((sec, idx) => {
       const secId = `sec-${sec.index !== undefined ? sec.index : idx}`;
@@ -424,7 +425,8 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
     );
   }
 
-  layout.append(mainCol, tocAside);
+  layout.append(mainCol);
+  if (sections.length) layout.append(tocAside);
   root.appendChild(layout);
 
   // Live Scroll-Spy via IntersectionObserver + Reading Progress Rail

@@ -172,10 +172,7 @@ export function initAssistant({ onRefreshAgents }) {
     bodyEl.textContent = '';
     if (!currentMessages.length) {
       const empty = el('div', 'card glass-card');
-      empty.append(
-        el('div', 'card-title', '随时开始单模型精读或提问'),
-        el('div', 'card-meta', '支持自动带入当前论文标题、arXiv 链接与 14 节精读上下文，调用本机 CLI 账号、官方 API 或第三方中转站。'),
-      );
+      empty.append(el('div', 'card-title', '快捷提问'));
       const qWrap = el('div', 'list-stack');
       QUICK_PROMPTS.forEach((p) => {
         const b = el('button', 'list-item clickable', p);
@@ -260,7 +257,7 @@ export function initAssistant({ onRefreshAgents }) {
     });
 
     const row = el('div', 'assistant-top-row');
-    row.append(el('span', 'card-meta', '⌘↵ 发送 · 离线 KaTeX 支持'), sendBtn);
+    row.append(el('span', 'card-meta mono', '⌘↵'), sendBtn);
     composerEl.append(bar, ta, row);
   }
 
@@ -342,10 +339,7 @@ export function initAssistant({ onRefreshAgents }) {
 
     // Create new multi-agent collaboration card
     const formCard = el('div', 'card glass-card');
-    formCard.append(
-      el('div', 'card-title', '多 Agent 协作编排 (Orca 模式)'),
-      el('div', 'card-meta', '支持并行圆桌或分阶段接力（规划 → 质疑 → 验证 → 综合），任一 Agent 额度耗尽时自动暂停。'),
-    );
+    formCard.append(el('div', 'card-title', '多 Agent 协作'));
 
     const presetRow = el('div', 'chip-row');
     collabPresets.forEach((p) => {
