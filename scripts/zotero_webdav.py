@@ -1,6 +1,7 @@
 """WebDAV inbox transport. Zotero bibliographic records are imported on the Mac."""
 import base64
 from html import unescape
+from http.client import HTTPException
 import os
 import re
 from urllib.error import HTTPError
@@ -13,6 +14,10 @@ from scripts.zotero_bridge import NoRedirect, ZoteroError, authors_for
 DAV = '{DAV:}'
 PAPER_FILE = re.compile(r'(\d{4}\.\d{4,5})\.ris')
 LIMIT = 2_000_000
+
+
+class WebDAVResponseTooLarge(ZoteroError):
+    pass
 
 
 def endpoint():
@@ -38,11 +43,11 @@ def request(method, suffix='', body=None, headers=None):
         with build_opener(NoRedirect()).open(req, timeout=16) as response:
             data = response.read(LIMIT + 1)
         if len(data) > LIMIT:
-            raise ZoteroError('WebDAV 响应超过大小限制')
+            raise WebDAVResponseTooLarge('WebDAV 响应超过大小限制')
         return data
     except HTTPError:
         raise
-    except OSError:
+    except (OSError, HTTPException):
         raise ZoteroError('WebDAV 连接失败，请检查 HTTPS 地址和网络') from None
 
 
@@ -57,7 +62,7 @@ def file_names():
         raise ZoteroError('WebDAV 未提供有效的目录列表')
     names = set()
     directory = unquote(urlsplit(endpoint()).path)
-    for href in root.iter(DAV + 'href'):
+    for href in root.findall(f'{DAV}response/{DAV}href'):
         path = unquote(urlsplit(href.text or '').path)
         name = path.removeprefix(directory) if path.startswith(directory) else path
         if PAPER_FILE.fullmatch(name):

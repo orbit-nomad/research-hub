@@ -1,6 +1,7 @@
 """Save arXiv papers to a personal Zotero library using its Web API."""
 import hashlib
 from html.parser import HTMLParser
+from http.client import HTTPException
 import json
 import re
 from urllib.error import HTTPError
@@ -55,7 +56,7 @@ def request(key, path, body=None, token=None):
         if exc.code == 404:
             raise ZoteroError('Zotero 文库或收藏夹不存在', 404) from None
         raise ZoteroError(f'Zotero 请求失败（HTTP {exc.code}）') from None
-    except (OSError, ValueError):
+    except (OSError, HTTPException, ValueError):
         raise ZoteroError('无法确认 Zotero 响应，请稍后重试') from None
 
 
@@ -101,7 +102,7 @@ def authors_for(paper, url):
         req = Request(url, headers={'User-Agent': 'Research-Hub/1.0'})
         with build_opener(NoRedirect()).open(req, timeout=6) as response:
             parser.feed(response.read(2_000_000).decode('utf-8', errors='replace'))
-    except OSError:
+    except (OSError, HTTPException):
         pass
     authors = paper.get('authors') or []
     if isinstance(authors, str):
@@ -117,14 +118,46 @@ def authors_for(paper, url):
             for name in authors if isinstance(name, str) and name.strip()]
 
 
+ARXIV_ID = r'(\d{4}\.\d{4,5}|[a-z][a-z.-]*/\d{7})(?:v\d+)?'
+ARCHIVE = re.compile(r'(?:arxiv:\s*)?' + ARXIV_ID + r'(?:\s+\[[\w.-]+\])?', re.I)
+DOI = re.compile(r'(?:https?://(?:dx\.)?doi\.org/)?10\.48550/arxiv\.' + ARXIV_ID, re.I)
+ARXIV_URL = re.compile(r'https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf|html)/' + ARXIV_ID
+                       + r'(?:\.pdf)?/?(?:[?#].*)?', re.I)
+
+
 def match_paper(entry, paper_id, title):
     data = entry.get('data', {})
-    if data.get('deleted'):
+    if data.get('deleted') or data.get('itemType') in ('attachment', 'note', 'annotation'):
         return False
-    evidence = '\n'.join(str(data.get(field, '')) for field in ('archiveID', 'DOI', 'url', 'extra'))
-    if re.search(r'(?<![\w.])' + re.escape(paper_id) + r'(?:v\d+)?(?![\d.])', evidence, re.I):
-        return True
+    for field, pattern in (('archiveID', ARCHIVE), ('DOI', DOI), ('url', ARXIV_URL)):
+        match = pattern.fullmatch(str(data.get(field, '')).strip())
+        if match:
+            return match[1] == paper_id
+    for line in str(data.get('extra', '')).splitlines():
+        label, _, value = line.partition(':')
+        pattern = {'arxiv': ARCHIVE, 'doi': DOI, 'pdf': ARXIV_URL}.get(label.strip().lower())
+        if pattern:
+            match = pattern.fullmatch(value.strip())
+            if match:
+                return match[1] == paper_id
     return ' '.join(data.get('title', '').casefold().split()) == ' '.join(title.casefold().split())
+
+
+def find_paper(paper_id, title, fetch_page):
+    start = 0
+    previous = None
+    while True:
+        query = urlencode({'q': title, 'limit': 100, 'start': start})
+        entries = fetch_page(query)
+        if not isinstance(entries, list) or entries == previous:
+            raise ZoteroError('Zotero 未返回有效的搜索结果页，请重试')
+        for entry in entries:
+            if match_paper(entry, paper_id, title):
+                return entry
+        if len(entries) < 100:
+            return None
+        previous = entries
+        start += len(entries)
 
 
 def save_paper(paper):
@@ -138,13 +171,13 @@ def save_paper(paper):
     path = f'/users/{user_id}/items'
 
     def existing():
-        query = urlencode({'q': paper['title'], 'limit': 100})
-        results = request(key, f'{path}/top?{query}')
-        for entry in results:
-            item_key = entry.get('key', '')
-            if re.fullmatch(r'[A-Z0-9]{8}', item_key) and match_paper(entry, paper_id, paper['title']):
-                return item_key
-        return None
+        entry = find_paper(paper_id, paper['title'], lambda query: request(key, f'{path}/top?{query}'))
+        if entry is None:
+            return None
+        item_key = entry.get('key')
+        if not isinstance(item_key, str) or not re.fullmatch(r'[A-Z0-9]{8}', item_key):
+            raise ZoteroError('Zotero 未返回有效的条目键，请重试')
+        return item_key
 
     item_key = existing()
     already = item_key is not None
