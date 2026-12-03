@@ -20,11 +20,24 @@
 
 .glass-card {
   background: var(--glass-card-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
-  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: var(--rim-specular), var(--shadow-card);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+/* Selective Soft Sky-Blue / Glacial-Ice Translucent Glass Surfaces */
+.glass-tint-blue {
+  background: var(--glass-blue-bg);
+  border-color: var(--glass-blue-border);
+  box-shadow: var(--glass-blue-rim), var(--shadow-card);
+}
+.glass-tint-ice {
+  background: var(--glass-ice-bg);
+  border-color: var(--glass-ice-border);
+  box-shadow: var(--glass-blue-rim), var(--shadow-card);
 }
 
 .glass-elevated {

@@ -128,14 +128,14 @@ html.macos-native .hud-strip {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 11px;
+  padding: 7px 9px;
   border-radius: var(--r-sm);
   color: var(--ink-secondary);
   font-size: 13.5px;
   font-weight: 500;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast), transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast);
 }
-.nav-item svg {
+.nav-item > svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -147,9 +147,9 @@ html.macos-native .hud-strip {
 .nav-item.active {
   background: var(--fill-pill-active);
   color: var(--ink-strong);
-  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.20), 0 2px 8px rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 10px rgba(14, 165, 233, 0.14);
 }
-.nav-item.active svg {
+.nav-item.active > svg {
   opacity: 1;
 }
 .nav-badge {

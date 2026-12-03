@@ -102,12 +102,38 @@ function makeSvgIcon(pathD, size = 14) {
   return svg;
 }
 
+const ICON_PATHS = {
+  spark: 'M12 3c.9 4.5 4.5 8.1 9 9-4.5.9-8.1 4.5-9 9-.9-4.5-4.5-8.1-9-9 4.5-.9 8.1-4.5 9-9Z',
+  cpu: 'M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M7 7h10v10H7z',
+  pulse: 'M3 12h4l3-7 4 14 3-7h4',
+  calendar: 'M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
+  book: 'M5 4h10l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM14 4v5h5M8 13h8M8 17h5',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.4 1.5 2.4h4.6c.2-1 .8-1.8 1.5-2.4A6 6 0 0 0 12 3Z',
+  news: 'M4 6h16M4 12h10M4 18h14',
+  sliders: 'M4 7h10M18 7h2M14 5v4M4 17h6M14 17h6M10 15v4',
+  archive: 'M3 7h18v3H3zM5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9M10 14h4',
+  shield: 'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3Z',
+  phone: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM10 18h4',
+};
+
+export function makeIconBadge(name, tone = 'sky', small = false) {
+  const wrap = el('span', `ico-badge${small ? ' sm' : ''} ico-${tone}`);
+  wrap.appendChild(makeSvgIcon(ICON_PATHS[name] || ICON_PATHS.spark, small ? 12 : 14));
+  return wrap;
+}
+
+function makeTitleWithIcon(tag, iconName, tone, text) {
+  const h = el(tag, 'card-title');
+  h.append(makeIconBadge(iconName, tone, true), document.createTextNode(text));
+  return h;
+}
+
 /**
  * macOS / iOS Liquid Glass Popover Picker (replaces raw browser <select>)
  */
-function createGlassPicker({ options, value, onChange, full = false }) {
+export function createGlassPicker({ options, value, onChange, full = false, openUp = false }) {
   let current = value;
-  const wrap = el('div', 'glass-picker' + (full ? ' full' : ''));
+  const wrap = el('div', 'glass-picker' + (full ? ' full' : '') + (openUp ? ' open-up' : ''));
   const trigger = el('button', 'picker-trigger');
   trigger.type = 'button';
   trigger.setAttribute('aria-haspopup', 'listbox');
@@ -186,7 +212,15 @@ function createGlassPicker({ options, value, onChange, full = false }) {
 }
 
 function makeAgentEmblem(agentId) {
-  const wrap = el('span', 'agent-emblem');
+  const tone =
+    agentId === 'claude_code'
+      ? 'tone-claude'
+      : agentId === 'codex'
+      ? 'tone-codex'
+      : agentId === 'antigravity'
+      ? 'tone-antigravity'
+      : 'tone-deepseek';
+  const wrap = el('span', `agent-emblem ${tone}`);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -243,12 +277,12 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
 
   const grid = el('div', 'bento-grid');
 
-  // Card 1 (span-12): 4-Agent Real-Time Quota HUD Bento
-  const agCard = el('section', 'card glass-card span-12');
+  // Card 1 (span-12): 4-Agent Real-Time Quota HUD Bento (Soft Sky-Blue Hero Glass)
+  const agCard = el('section', 'card glass-card glass-tint-blue span-12');
   const agHead = el('div', 'card-head');
   const agHeadLeft = el('div', 'chip-row');
   agHeadLeft.append(
-    el('h2', 'card-title', 'AI Agent 额度'),
+    makeTitleWithIcon('h2', 'spark', 'sky', 'AI Agent 额度'),
     sourceBadge(data.sources && data.sources.agents),
   );
   const agHeadRight = el('div', 'header-actions');
@@ -335,7 +369,7 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const gpuHead = el('div', 'card-head');
   const gLeft = el('div', 'chip-row');
   gLeft.append(
-    el('h2', 'card-title', '训练实验 & NVIDIA GPU 集群'),
+    makeTitleWithIcon('h2', 'pulse', 'emerald', '训练实验 & NVIDIA GPU 集群'),
     sourceBadge(data.sources && data.sources.gpu),
   );
   if (data.gpu && data.gpu.is_demo) gLeft.append(el('span', 'badge', 'Demo'));
@@ -376,9 +410,9 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   }
   gpuCard.appendChild(runList);
 
-  // Balanced Cluster Health & Live Loss Sparkline Strip (eliminates dead vertical space)
+  // Balanced Cluster Health & Live Loss Sparkline Strip (Soft Ice-Blue Accent)
   const miniGrid = el('div', 'gpu-mini-grid');
-  const utilCell = el('div', 'gpu-mini-cell');
+  const utilCell = el('div', 'gpu-mini-cell list-item tint-blue');
   const utilPct = Math.max(0, Math.min(100, Math.round(g.avg_util_pct || 0)));
   const uHead = el('div', 'meter-head');
   uHead.append(el('span', 'card-meta', '集群平均算力负载'), el('span', 'mono', `${utilPct}%`));
@@ -421,7 +455,7 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const ddlCard = el('section', 'card glass-card span-5');
   const ddlHead = el('div', 'card-head');
   const dLeft = el('div', 'chip-row');
-  dLeft.append(el('h2', 'card-title', 'CCF A 顶会截稿'), sourceBadge(data.sources && data.sources.deadlines));
+  dLeft.append(makeTitleWithIcon('h2', 'calendar', 'rose', 'CCF A 顶会截稿'), sourceBadge(data.sources && data.sources.deadlines));
   ddlHead.append(dLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '完整列表 →'), { href: '#/deadlines' }));
   ddlCard.appendChild(ddlHead);
 
@@ -445,11 +479,11 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   ddlCard.appendChild(ddlList);
   grid.appendChild(ddlCard);
 
-  // Card 4 (span-7): Today's Top Venue Paper Radar
-  const papCard = el('section', 'card glass-card span-7');
+  // Card 4 (span-7): Today's Top Venue Paper Radar (Soft Ice-Blue Glass)
+  const papCard = el('section', 'card glass-card glass-tint-ice span-7');
   const papHead = el('div', 'card-head');
   const pLeft = el('div', 'chip-row');
-  pLeft.append(el('h2', 'card-title', '每日顶会论文雷达'), sourceBadge(data.sources && data.sources.radar));
+  pLeft.append(makeTitleWithIcon('h2', 'book', 'indigo', '每日顶会论文雷达'), sourceBadge(data.sources && data.sources.radar));
   papHead.append(pLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部论文 →'), { href: '#/papers' }));
   papCard.appendChild(papHead);
 
@@ -477,7 +511,7 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
 
   const ideaCard = el('section', 'card glass-card');
   const iHead = el('div', 'card-head');
-  iHead.append(el('h2', 'card-title', 'Idea Bank · §13 灵感'), Object.assign(el('a', 'btn btn-sm btn-ghost', '灵感库 →'), { href: '#/ideas' }));
+  iHead.append(makeTitleWithIcon('h2', 'bulb', 'amber', 'Idea Bank · §13 灵感'), Object.assign(el('a', 'btn btn-sm btn-ghost', '灵感库 →'), { href: '#/ideas' }));
   ideaCard.appendChild(iHead);
   (data.ideas || []).slice(0, 3).forEach((idea) => {
     const item = el('div', 'list-item clickable');
@@ -493,7 +527,7 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const newsCard = el('section', 'card glass-card');
   const nHead = el('div', 'card-head');
   const nLeft = el('div', 'chip-row');
-  nLeft.append(el('h2', 'card-title', '科技快讯'), sourceBadge(data.sources && data.sources.news));
+  nLeft.append(makeTitleWithIcon('h2', 'news', 'violet', '科技快讯'), sourceBadge(data.sources && data.sources.news));
   nHead.append(nLeft, Object.assign(el('a', 'btn btn-sm btn-ghost', '全部快讯 →'), { href: '#/news' }));
   newsCard.appendChild(nHead);
   (data.news || []).slice(0, 4).forEach((nw) => {
@@ -521,7 +555,7 @@ export async function renderPapers(root) {
   let activeDist = '';
   let searchText = '';
 
-  const filterCard = el('div', 'card glass-card');
+  const filterCard = el('div', 'card glass-card glass-tint-blue');
   const topBar = el('div', 'view-toolbar');
   const venueRow = el('div', 'chip-row');
   const venues = ['', 'CVPR', 'ICCV', 'ICLR', 'ICML', 'NeurIPS', 'AAAI', 'ACL', 'ACM MM'];
@@ -614,7 +648,8 @@ export async function renderPapers(root) {
         return;
       }
       items.forEach((p) => {
-        const card = el('article', 'card glass-card clickable');
+        const isFeatured = p.reading_status === 'ready' || Boolean(p.distinction_detail);
+        const card = el('article', 'card glass-card clickable' + (isFeatured ? ' glass-tint-ice' : ''));
         card.style.cursor = 'pointer';
         const top = el('div', 'card-head');
         const leftTags = el('div', 'chip-row');
@@ -713,10 +748,10 @@ export async function renderIdeas(root, selectedId = null) {
   async function loadList() {
     const res = await api.get('/api/ideas?limit=100');
     ideas = res.items || [];
-    const navIdeas = document.getElementById('nav-ideas-badge');
+    const navIdeas = document.getElementById('nav-count-ideas');
     if (navIdeas) navIdeas.textContent = String(ideas.length);
     listCol.textContent = '';
-    listCol.appendChild(el('div', 'card-title', `全部灵感 (${ideas.length})`));
+    listCol.appendChild(makeTitleWithIcon('div', 'bulb', 'amber', `全部灵感 (${ideas.length})`));
     const stack = el('div', 'list-stack');
     ideas.forEach((it) => {
       const row = el('div', 'list-item clickable' + (activeIdea && activeIdea.id === it.id ? ' selected' : ''));
@@ -964,11 +999,11 @@ export async function renderTelemetry(root) {
 
   // GPU Nodes Grid
   const grid = el('div', 'bento-grid');
-  (nodesRes.items || []).forEach((node) => {
-    const card = el('section', 'card glass-card span-6');
+  (nodesRes.items || []).forEach((node, idx) => {
+    const card = el('section', 'card glass-card span-6' + (idx === 0 ? ' glass-tint-blue' : ''));
     const head = el('div', 'card-head');
     head.append(
-      el('h2', 'card-title', `${node.name} (${node.kind})`),
+      makeTitleWithIcon('h2', 'cpu', idx === 0 ? 'sky' : 'emerald', `${node.name} (${node.kind})`),
       el('span', `badge ${node.online ? 'badge-ok' : 'badge-crit'}`, node.online ? '在线' : '离线'),
     );
     card.appendChild(head);
@@ -1025,7 +1060,7 @@ export async function renderTelemetry(root) {
 
   // Training Experiment Runs with Sparklines
   const runsCard = el('section', 'card glass-card');
-  runsCard.appendChild(el('h2', 'card-title', '训练实验'));
+  runsCard.appendChild(makeTitleWithIcon('h2', 'pulse', 'indigo', '训练实验'));
   const runsGrid = el('div', 'bento-grid');
   const runs = runsRes.items || [];
   for (const run of runs) {
@@ -1411,7 +1446,7 @@ export async function renderSettings(root, { onThemeChange }) {
 
   // 1. Appearance 3-State Liquid Glass Segmented Control + iOS Native Switches
   const themeCard = el('section', 'card glass-card');
-  themeCard.appendChild(el('h2', 'card-title', '外观与自动化'));
+  themeCard.appendChild(makeTitleWithIcon('h2', 'sliders', 'sky', '外观与自动化'));
   const modes = [
     ['system', '跟随系统'],
     ['light', '浅色'],
@@ -1441,11 +1476,17 @@ export async function renderSettings(root, { onThemeChange }) {
   });
   themeCard.appendChild(seg);
 
-  function makeSwitchRow(title, desc, checked, onToggle) {
+  function makeSwitchRow(title, desc, checked, onToggle, iconName = 'spark', tone = 'sky') {
     const row = el('div', 'switch-row');
+    const left = el('div');
+    left.style.display = 'flex';
+    left.style.alignItems = 'center';
+    left.style.gap = '10px';
+    left.style.minWidth = '0';
     const copy = el('div', 'switch-copy');
     copy.append(el('span', 'switch-title', title));
     if (desc) copy.append(el('span', 'switch-desc', desc));
+    left.append(makeIconBadge(iconName, tone, true), copy);
     const sw = el('button', 'ios-switch');
     sw.type = 'button';
     sw.setAttribute('role', 'switch');
@@ -1461,7 +1502,7 @@ export async function renderSettings(root, { onThemeChange }) {
         showToast(`更新失败：${e.message}`, 'crit');
       }
     });
-    row.append(copy, sw);
+    row.append(left, sw);
     return row;
   }
 
@@ -1477,6 +1518,8 @@ export async function renderSettings(root, { onThemeChange }) {
         await api.put('/api/settings', { quota: { pause_all_on_exhaustion: val } });
         showToast(val ? '已开启自动暂停' : '已关闭全局暂停', 'ok', 2000);
       },
+      'shield',
+      'rose',
     ),
     makeSwitchRow(
       '每日雷达后台自动精读与 §13 归档',
@@ -1486,16 +1529,18 @@ export async function renderSettings(root, { onThemeChange }) {
         await api.put('/api/settings', { papers: { auto_read_count: val ? 3 : 0 } });
         showToast(val ? '已开启自动精读' : '已关闭自动精读', 'ok', 2000);
       },
+      'book',
+      'indigo',
     ),
   );
   themeCard.appendChild(swList);
   root.appendChild(themeCard);
 
-  // 2. Zotero Dual-Mode Archiving (macOS / iOS Liquid Glass Popover Picker + Adaptive Mode Fields)
-  const zCard = el('section', 'card glass-card');
+  // 2. Zotero Dual-Mode Archiving (Soft Sky-Blue Glass + Liquid Glass Popover Picker)
+  const zCard = el('section', 'card glass-card glass-tint-blue');
   const zHead = el('div', 'card-head');
   zHead.append(
-    el('h2', 'card-title', 'Zotero 文献归档'),
+    makeTitleWithIcon('h2', 'archive', 'cyan', 'Zotero 文献归档'),
     el('span', 'badge badge-strong', zotRes.effective_mode && zotRes.effective_mode !== 'none' ? zotRes.effective_mode.toUpperCase() : '未配置'),
   );
   zCard.appendChild(zHead);

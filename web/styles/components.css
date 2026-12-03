@@ -58,8 +58,9 @@
 .btn-primary {
   background: var(--fill-contrast);
   color: var(--ink-on-contrast);
-  border-color: transparent;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  border-color: rgba(186, 230, 253, 0.34);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(56, 189, 248, 0.24);
 }
 .btn-ghost {
   background: transparent;
@@ -215,6 +216,15 @@
   left: auto;
   right: 0;
   transform-origin: top right;
+}
+.glass-picker.open-up .picker-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom center;
+  transform: scale(0.96) translateY(4px);
+}
+.glass-picker.open-up.open .picker-menu {
+  transform: scale(1) translateY(0);
 }
 .picker-menu {
   position: absolute;
@@ -435,7 +445,42 @@
   flex-shrink: 0;
 }
 
-/* Monochrome Agent Emblem Badges */
+/* Jewel-Toned Multi-Color Mini Icon Badges (.ico-badge) */
+.ico-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 7.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.ico-badge.sm {
+  width: 20px;
+  height: 20px;
+  border-radius: 6.5px;
+}
+.ico-badge svg {
+  width: 13.5px;
+  height: 13.5px;
+  display: block;
+}
+.ico-badge.sm svg {
+  width: 12px;
+  height: 12px;
+}
+.ico-sky     { color: var(--ico-sky);     background: var(--ico-sky-bg);     border-color: rgba(56, 189, 248, 0.24); }
+.ico-indigo  { color: var(--ico-indigo);  background: var(--ico-indigo-bg);  border-color: rgba(129, 140, 248, 0.24); }
+.ico-amber   { color: var(--ico-amber);   background: var(--ico-amber-bg);   border-color: rgba(251, 191, 36, 0.24); }
+.ico-emerald { color: var(--ico-emerald); background: var(--ico-emerald-bg); border-color: rgba(52, 211, 153, 0.24); }
+.ico-rose    { color: var(--ico-rose);    background: var(--ico-rose-bg);    border-color: rgba(251, 113, 133, 0.24); }
+.ico-violet  { color: var(--ico-violet);  background: var(--ico-violet-bg);  border-color: rgba(192, 132, 252, 0.24); }
+.ico-cyan    { color: var(--ico-cyan);    background: var(--ico-cyan-bg);    border-color: rgba(34, 211, 238, 0.24); }
+.ico-slate   { color: var(--ico-slate);   background: var(--ico-slate-bg);   border-color: rgba(148, 163, 184, 0.22); }
+
+/* Brand-Tinted Agent Emblem Badges */
 .agent-emblem {
   width: 28px;
   height: 28px;
@@ -445,10 +490,14 @@
   justify-content: center;
   background: var(--fill-active);
   border: 1px solid var(--hairline);
-  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
   color: var(--ink-strong);
   flex-shrink: 0;
 }
+.agent-emblem.tone-claude { color: var(--ico-amber); background: var(--ico-amber-bg); border-color: rgba(251, 191, 36, 0.26); }
+.agent-emblem.tone-codex { color: var(--ico-emerald); background: var(--ico-emerald-bg); border-color: rgba(52, 211, 153, 0.26); }
+.agent-emblem.tone-antigravity { color: var(--ico-sky); background: var(--ico-sky-bg); border-color: rgba(56, 189, 248, 0.28); }
+.agent-emblem.tone-deepseek { color: var(--ico-indigo); background: var(--ico-indigo-bg); border-color: rgba(129, 140, 248, 0.26); }
 .agent-emblem svg {
   width: 15px;
   height: 15px;
@@ -660,7 +709,9 @@
 .chip.active {
   background: var(--fill-contrast);
   color: var(--ink-on-contrast);
-  border-color: transparent;
+  border-color: rgba(186, 230, 253, 0.34);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 3px 10px rgba(56, 189, 248, 0.22);
 }
 
 /* Lists & Concentric Inner Rows (No heavy double-bordered nesting) */
@@ -685,9 +736,13 @@
 .list-item.clickable:active {
   transform: scale(0.99);
 }
+.list-item.tint-blue {
+  background: var(--glass-ice-bg);
+  border-color: var(--glass-ice-border);
+}
 .list-item.selected {
   background: var(--fill-active);
-  border-color: var(--hairline-strong);
+  border-color: var(--glass-blue-border);
 }
 
 /* Paper Deep Reader Typography & Sticky TOC (Clean pill active state, no one-sided bar) */
@@ -880,6 +935,8 @@
   gap: 10px;
 }
 .assistant-composer {
+  position: relative;
+  z-index: 6;
   padding: 12px 15px 14px 18px;
   border-top: 1px solid var(--hairline-soft);
   display: flex;
@@ -1053,12 +1110,12 @@
   display: block;
 }
 
-/* Idea Bank Immutable Excerpt Box */
+/* Idea Bank Immutable Excerpt Box — Soft Ice-Blue Frosted Accent */
 .excerpt-box {
   padding: 13px 15px;
   border-radius: var(--r-md);
-  background: var(--fill-subtle);
-  border: 1px dashed var(--hairline-strong);
+  background: var(--glass-ice-bg);
+  border: 1px dashed var(--glass-blue-border);
 }
 
 /* Toast Stack (Sonner-inspired, interruptible CSS transitions) */

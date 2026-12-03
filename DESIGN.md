@@ -1,20 +1,21 @@
-# Research Hub — Pure Achromatic Liquid Glass Frontend Design System (`DESIGN.md`)
+# Research Hub — Glacial Sky-Blue Liquid Glass Frontend Design System (`DESIGN.md`)
 
-> Synthesized from Apple macOS / iOS Human Interface Guidelines & WWDC *Designing Fluid Interfaces*, `jazzenchen/agent-hud-open` HUD surface tokens & quota telemetry choreography, Emil Kowalski's design engineering craft, and `mobile-native` iOS Standalone PWA best practices.
+> Synthesized from Apple macOS 26 / iOS 26 Liquid Glass & WWDC *Designing Fluid Interfaces*, `jazzenchen/agent-hud-open` HUD surface tokens & quota telemetry choreography, Emil Kowalski's design engineering craft, and `mobile-native` iOS Standalone PWA best practices.
 
 ---
 
-## 1. Aesthetic Philosophy: Pure Achromatic Liquid Glass
+## 1. Aesthetic Philosophy: Luminous Sky-Blue Liquid Glass
 
 Research Hub is a daily-driver personal research cockpit for Embodied AI, World Models, Video Generation, and Deep Learning researchers. It is opened dozens of times per day across macOS Desktop, Browser, and iPhone Standalone PWA.
 
-1. **Zero Decorative Color Chrome (纯无色毛玻璃)**
-   - Every structural surface, sidebar, toolbar, card, segmented control, modal, and popover is **strictly achromatic** — pure neutral black/white ink, translucent frosted glass, optical depth, and specular edge highlights.
-   - **Color is strictly reserved for live semantic telemetry** (inspired by `agent-hud-open/src/packages/hud/src/tokens.ts`):
+1. **Airy High-Transparency Glass + Selective Soft Sky-Blue Tints**
+   - Structural panes, floating toolbars, cards, and popovers use **high-translucency frosted glass** (`backdrop-filter: blur(28px–42px) saturate(190%–210%)`) over a soft glacial-sky ambient light field so depth and refraction are genuinely visible in both Dark and Light modes.
+   - Select hero & focal surfaces (`.glass-tint-blue`, `.glass-tint-ice` — e.g. AI Agent Quota panel, Paper Radar filter & ready papers, Zotero Archiving card, immutable §13 excerpt box) carry a **delicate sky-blue frosted glass wash** to create visual hierarchy without heavy borders.
+   - **Multi-Color Jewel-Toned Mini Icons (`.ico-badge`)** provide instant module scannability across navigation, card titles, Agent emblems, switches, and quick prompts (`sky`, `indigo`, `amber`, `emerald`, `rose`, `violet`, `cyan`, `slate`).
+   - **Live semantic telemetry** remains unmistakable:
      - Healthy / Active / Ok (`< 70%` quota, GPU idle/running healthy): `#30d158` (dark) / `#248a3d` (light)
      - Warning (`70%–89%` quota, approaching deadline `< 7d`, high GPU temp): `#ffd60a` / `#ff9f0a` (dark) / `#b25000` (light)
      - Critical (`>= 90%` quota, deadline `< 48h`, OOM/error): `#ff453a` (dark) / `#d70015` (light)
-     - Interactive Focus Ring / Active Indicator: monochrome high-contrast ink pill (`rgba(255,255,255,0.16)` dark / `rgba(0,0,0,0.08)` light) with subtle hairline edge; never neon gradients or rainbow accents.
 2. **See-Through Ink Tints (`agent-hud-open` Vibrancy Rule)**
    - Never use flat opaque hex greys (`#888`) over blurred translucent glass — they turn muddy when content scrolls behind them.
    - All secondary/tertiary labels, hairlines, meter tracks, and subtle fills are **alpha tints of the primary ink** (`rgba(255,255,255, α)` in Dark mode, `rgba(0,0,0, α)` in Light mode), ensuring consistent vibrancy and WCAG AA/AAA contrast on every translucent ground.

@@ -2,6 +2,7 @@
 import { api, streamSSE, formatRelativeTime } from './api.js';
 import { attachSplitResize, showToast } from './motion.js';
 import { renderMarkdownSafe, renderMathIn } from './reader.js';
+import { createGlassPicker, makeIconBadge } from './views.js';
 
 const PANELS = ['chat', 'collab', 'models', 'quota'];
 const QUICK_PROMPTS = [
@@ -171,14 +172,26 @@ export function initAssistant({ onRefreshAgents }) {
 
     bodyEl.textContent = '';
     if (!currentMessages.length) {
-      const empty = el('div', 'card glass-card');
-      empty.append(el('div', 'card-title', '快捷提问'));
+      const empty = el('div', 'card glass-card glass-tint-ice');
+      const title = el('div', 'card-title');
+      title.append(makeIconBadge('spark', 'sky', true), document.createTextNode('快捷提问'));
+      empty.append(title);
       const qWrap = el('div', 'list-stack');
-      QUICK_PROMPTS.forEach((p) => {
-        const b = el('button', 'list-item clickable', p);
+      const promptIcons = [
+        ['bulb', 'amber'],
+        ['shield', 'rose'],
+        ['pulse', 'emerald'],
+      ];
+      QUICK_PROMPTS.forEach((p, idx) => {
+        const b = el('button', 'list-item clickable');
         b.type = 'button';
+        b.style.flexDirection = 'row';
+        b.style.alignItems = 'center';
+        b.style.gap = '9px';
         b.style.textAlign = 'left';
         b.style.fontSize = '12.5px';
+        const [ico, tone] = promptIcons[idx] || ['spark', 'sky'];
+        b.append(makeIconBadge(ico, tone, true), el('span', '', p));
         b.addEventListener('click', () => sendChatMessage(p));
         qWrap.appendChild(b);
       });
@@ -208,32 +221,26 @@ export function initAssistant({ onRefreshAgents }) {
       bodyEl.scrollTop = bodyEl.scrollHeight;
     }
 
-    // Composer
+    // Composer (macOS / iOS Liquid Glass Popover Picker opening upward)
     composerEl.textContent = '';
     const bar = el('div', 'assistant-top-row');
-    const sel = document.createElement('select');
-    sel.className = 'select';
-    sel.style.height = '30px';
-    sel.style.padding = '2px 8px';
-    sel.style.fontSize = '12px';
-    if (!channels.length) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = '未配置模型通道（前往「模型」添加）';
-      sel.appendChild(opt);
-    } else {
-      channels.forEach((ch) => {
-        const opt = document.createElement('option');
-        opt.value = ch.id;
-        opt.textContent = `${ch.label} (${ch.kind})`;
-        if (ch.id === selectedChannelId) opt.selected = true;
-        sel.appendChild(opt);
-      });
-    }
-    sel.addEventListener('change', () => {
-      selectedChannelId = sel.value;
+    const pickerOpts = !channels.length
+      ? [{ value: '', label: '未配置模型通道（前往「模型」添加）' }]
+      : channels.map((ch) => ({
+          value: ch.id,
+          label: ch.label,
+          desc: ch.kind,
+        }));
+    const chPicker = createGlassPicker({
+      options: pickerOpts,
+      value: selectedChannelId || (pickerOpts[0] && pickerOpts[0].value) || '',
+      full: true,
+      openUp: true,
+      onChange(val) {
+        selectedChannelId = val;
+      },
     });
-    bar.appendChild(sel);
+    bar.appendChild(chPicker.el);
 
     const ta = document.createElement('textarea');
     ta.className = 'textarea';

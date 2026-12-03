@@ -321,8 +321,8 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
   const tocAside = el('aside', 'reader-toc glass-card');
   tocAside.setAttribute('aria-label', '精读目录');
 
-  // Paper Hero Card
-  const hero = el('section', 'reader-hero glass-card');
+  // Paper Hero Card (Soft Ice-Blue Glass Accent)
+  const hero = el('section', 'reader-hero glass-card glass-tint-ice');
   const badgeRow = el('div', 'chip-row');
   badgeRow.append(
     el('span', 'badge badge-strong', `${paper.venue} ${paper.venue_year} · ${(paper.distinction || '').toUpperCase()}`),
