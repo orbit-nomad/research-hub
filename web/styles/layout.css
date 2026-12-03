@@ -251,26 +251,20 @@ html.macos-native .hud-strip {
   height: 64px;
 }
 
-/* 14-Section Paper Deep Reader + Sticky TOC */
+/* 14-Section Paper Deep Reader — Full Editorial Column + Floating Top TOC Bar */
 .reader-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 238px;
-  gap: 20px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
 }
 .reader-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.reader-toc {
-  position: sticky;
-  top: 8px;
-  padding: 14px 12px;
-  max-height: calc(100dvh - var(--topbar-h) - 48px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 /* Idea Bank Split View */
@@ -297,10 +291,6 @@ html.macos-native .hud-strip {
   .span-8, .span-7, .span-5, .span-4 {
     grid-column: span 6;
   }
-  .reader-layout {
-    grid-template-columns: minmax(0, 1fr) 204px;
-    gap: 16px;
-  }
 }
 
 @media (max-width: 959px) {
@@ -325,15 +315,8 @@ html.macos-native .hud-strip {
   .bento-grid > * {
     grid-column: span 12 !important;
   }
-  .reader-layout,
   .ideas-split {
     grid-template-columns: 1fr;
-  }
-  .reader-toc {
-    position: relative;
-    top: 0;
-    order: -1;
-    max-height: 220px;
   }
 
   /* Assistant transforms into native iOS Liquid Glass Sheet on mobile */

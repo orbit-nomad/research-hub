@@ -49,7 +49,7 @@
   color-scheme: dark;
 
   --canvas-bg: #09090c;
-  --canvas-field-1: rgba(96, 185, 255, 0.085);
+  --canvas-field-1: rgba(96, 185, 255, 0.032);
   --canvas-field-2: rgba(255, 255, 255, 0.052);
   --canvas-field-3: rgba(255, 255, 255, 0.030);
 
@@ -82,12 +82,12 @@
   --glass-elevated-bg: linear-gradient(170deg, rgba(26, 27, 32, 0.62) 0%, rgba(16, 17, 21, 0.70) 100%);
   --glass-popover-bg: linear-gradient(170deg, rgba(28, 29, 34, 0.46) 0%, rgba(18, 19, 24, 0.54) 100%);
 
-  /* Whisper-Subtle Light-Blue Accent Glass Surfaces (just a touch!) */
-  --glass-blue-bg: linear-gradient(155deg, rgba(125, 211, 252, 0.062) 0%, rgba(255, 255, 255, 0.018) 65%, rgba(255, 255, 255, 0.012) 100%);
-  --glass-blue-border: rgba(147, 215, 255, 0.17);
-  --glass-blue-rim: inset 0 1px 0 rgba(224, 242, 254, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
-  --glass-ice-bg: linear-gradient(162deg, rgba(125, 211, 252, 0.038) 0%, rgba(255, 255, 255, 0.012) 68%);
-  --glass-ice-border: rgba(147, 215, 255, 0.13);
+  /* Whisper-Subtle Light-Blue Accent Glass Surfaces (very faint touch) */
+  --glass-blue-bg: linear-gradient(155deg, rgba(125, 211, 252, 0.034) 0%, rgba(255, 255, 255, 0.014) 68%);
+  --glass-blue-border: rgba(147, 215, 255, 0.14);
+  --glass-blue-rim: inset 0 1px 0 rgba(224, 242, 254, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  --glass-ice-bg: linear-gradient(162deg, rgba(125, 211, 252, 0.022) 0%, rgba(255, 255, 255, 0.010) 70%);
+  --glass-ice-border: rgba(147, 215, 255, 0.11);
   --accent-blue: #60c4ff;
   --accent-blue-soft: rgba(96, 196, 255, 0.13);
   --surface-solid: #141418;
@@ -128,7 +128,7 @@
   color-scheme: light;
 
   --canvas-bg: #eef0f4;
-  --canvas-field-1: rgba(125, 211, 252, 0.18);
+  --canvas-field-1: rgba(125, 211, 252, 0.08);
   --canvas-field-2: rgba(255, 255, 255, 0.94);
   --canvas-field-3: rgba(218, 222, 230, 0.56);
 
@@ -158,11 +158,11 @@
   --glass-elevated-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.68) 0%, rgba(248, 249, 252, 0.60) 100%);
   --glass-popover-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.52) 0%, rgba(248, 250, 253, 0.44) 100%);
 
-  --glass-blue-bg: linear-gradient(155deg, rgba(224, 242, 254, 0.38) 0%, rgba(255, 255, 255, 0.36) 72%);
-  --glass-blue-border: rgba(56, 189, 248, 0.19);
+  --glass-blue-bg: linear-gradient(155deg, rgba(224, 242, 254, 0.22) 0%, rgba(255, 255, 255, 0.34) 75%);
+  --glass-blue-border: rgba(56, 189, 248, 0.16);
   --glass-blue-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(0, 0, 0, 0.03);
-  --glass-ice-bg: linear-gradient(162deg, rgba(232, 246, 255, 0.28) 0%, rgba(255, 255, 255, 0.32) 75%);
-  --glass-ice-border: rgba(56, 189, 248, 0.14);
+  --glass-ice-bg: linear-gradient(162deg, rgba(232, 246, 255, 0.16) 0%, rgba(255, 255, 255, 0.30) 76%);
+  --glass-ice-border: rgba(56, 189, 248, 0.12);
   --accent-blue: #0284c7;
   --accent-blue-soft: rgba(14, 165, 233, 0.11);
   --surface-solid: #ffffff;
@@ -198,7 +198,7 @@
   :root:not([data-theme="dark"]):not([data-theme="light"]) {
     color-scheme: light;
     --canvas-bg: #eef0f4;
-    --canvas-field-1: rgba(125, 211, 252, 0.18);
+    --canvas-field-1: rgba(125, 211, 252, 0.08);
     --canvas-field-2: rgba(255, 255, 255, 0.94);
     --canvas-field-3: rgba(218, 222, 230, 0.56);
     --ink-rgb: 0, 0, 0;
@@ -223,11 +223,11 @@
     --glass-card-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.26) 100%);
     --glass-elevated-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.68) 0%, rgba(248, 249, 252, 0.60) 100%);
     --glass-popover-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.52) 0%, rgba(248, 250, 253, 0.44) 100%);
-    --glass-blue-bg: linear-gradient(155deg, rgba(224, 242, 254, 0.38) 0%, rgba(255, 255, 255, 0.36) 72%);
-    --glass-blue-border: rgba(56, 189, 248, 0.19);
+    --glass-blue-bg: linear-gradient(155deg, rgba(224, 242, 254, 0.22) 0%, rgba(255, 255, 255, 0.34) 75%);
+    --glass-blue-border: rgba(56, 189, 248, 0.16);
     --glass-blue-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(0, 0, 0, 0.03);
-    --glass-ice-bg: linear-gradient(162deg, rgba(232, 246, 255, 0.28) 0%, rgba(255, 255, 255, 0.32) 75%);
-    --glass-ice-border: rgba(56, 189, 248, 0.14);
+    --glass-ice-bg: linear-gradient(162deg, rgba(232, 246, 255, 0.16) 0%, rgba(255, 255, 255, 0.30) 76%);
+    --glass-ice-border: rgba(56, 189, 248, 0.12);
     --accent-blue: #0284c7;
     --accent-blue-soft: rgba(14, 165, 233, 0.11);
     --surface-solid: #ffffff;

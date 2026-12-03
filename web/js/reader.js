@@ -318,10 +318,8 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
 
   const layout = el('div', 'reader-layout');
   const mainCol = el('div', 'reader-main');
-  const tocAside = el('aside', 'reader-toc glass-card');
-  tocAside.setAttribute('aria-label', '精读目录');
 
-  // Paper Hero Card (Soft Ice-Blue Glass Accent)
+  // Paper Hero Card (Whisper-Subtle Ice-Blue Glass Accent)
   const hero = el('section', 'reader-hero glass-card glass-tint-ice');
   const badgeRow = el('div', 'chip-row');
   badgeRow.append(
@@ -374,16 +372,12 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
   }
   mainCol.appendChild(hero);
 
-  // Sections 0..13
+  // Sections 0..13 + Sticky Top Liquid Glass 目录 Bar (Expandable Outline Popover + §0..§13 Quick Jump)
   const sections = (reading && Array.isArray(reading.sections) ? reading.sections : []);
-  tocAside.appendChild(el('div', 'toc-title', '粘性目录 · 0–13 节'));
-  const progressTrack = el('div', 'toc-progress-track');
-  const progressFill = el('div', 'toc-progress-fill');
-  progressTrack.appendChild(progressFill);
-  tocAside.appendChild(progressTrack);
-
   const tocLinks = [];
+  const tocPills = [];
   const sectionNodes = [];
+  let progressFill = null;
 
   if (!sections.length) {
     const emptySec = el('section', 'reader-section glass-card');
@@ -392,13 +386,99 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
       el('p', 'card-meta', '点击上方「生成 14 节精读」开始解析。'),
     );
     mainCol.appendChild(emptySec);
-    layout.style.gridTemplateColumns = 'minmax(0, 1fr)';
   } else {
+    const tocBar = el('nav', 'reader-toc-bar');
+    tocBar.setAttribute('aria-label', '目录');
+
+    const trigWrap = el('div', 'reader-toc-trigger-wrap');
+    const trigBtn = el('button', 'reader-toc-trigger');
+    trigBtn.type = 'button';
+    trigBtn.setAttribute('aria-expanded', 'false');
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const listIcon = document.createElementNS(ns, 'svg');
+    listIcon.setAttribute('viewBox', '0 0 24 24');
+    listIcon.setAttribute('width', '13');
+    listIcon.setAttribute('height', '13');
+    listIcon.setAttribute('fill', 'none');
+    listIcon.setAttribute('stroke', 'var(--accent-blue)');
+    listIcon.setAttribute('stroke-width', '2');
+    listIcon.setAttribute('stroke-linecap', 'round');
+    const lp = document.createElementNS(ns, 'path');
+    lp.setAttribute('d', 'M4 6h16M4 12h12M4 18h14');
+    listIcon.appendChild(lp);
+
+    const chev = document.createElementNS(ns, 'svg');
+    chev.setAttribute('viewBox', '0 0 24 24');
+    chev.setAttribute('class', 'chev');
+    chev.setAttribute('fill', 'none');
+    chev.setAttribute('stroke', 'currentColor');
+    chev.setAttribute('stroke-width', '2');
+    chev.setAttribute('stroke-linecap', 'round');
+    chev.setAttribute('stroke-linejoin', 'round');
+    const cp = document.createElementNS(ns, 'path');
+    cp.setAttribute('d', 'm6 9 6 6 6-6');
+    chev.appendChild(cp);
+
+    trigBtn.append(listIcon, el('span', '', '目录'), chev);
+
+    const oldPortal = document.getElementById('rh-reader-toc-menu');
+    if (oldPortal) oldPortal.remove();
+    const tocMenu = el('div', 'reader-toc-menu');
+    tocMenu.id = 'rh-reader-toc-menu';
+    document.body.appendChild(tocMenu);
+    const pillsRow = el('div', 'reader-toc-pills');
+
+    const closeMenu = () => {
+      trigWrap.classList.remove('open');
+      tocMenu.classList.remove('open');
+      trigBtn.setAttribute('aria-expanded', 'false');
+    };
+    const positionMenu = () => {
+      const r = trigBtn.getBoundingClientRect();
+      const left = Math.max(12, Math.min(r.left, window.innerWidth - 356));
+      tocMenu.style.left = `${left}px`;
+      tocMenu.style.top = `${r.bottom + 8}px`;
+    };
+    trigBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opening = !tocMenu.classList.contains('open');
+      if (opening) positionMenu();
+      trigWrap.classList.toggle('open', opening);
+      tocMenu.classList.toggle('open', opening);
+      trigBtn.setAttribute('aria-expanded', String(opening));
+    });
+    const onDocClick = (e) => {
+      if (!document.body.contains(trigWrap)) {
+        tocMenu.remove();
+        document.removeEventListener('click', onDocClick);
+        document.removeEventListener('keydown', onDocKey);
+        return;
+      }
+      if (tocMenu.classList.contains('open') && !trigWrap.contains(e.target) && !tocMenu.contains(e.target)) {
+        closeMenu();
+      }
+    };
+    const onDocKey = (e) => {
+      if (e.key === 'Escape' && tocMenu.classList.contains('open')) closeMenu();
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onDocKey);
+
+    const progressTrack = el('div', 'toc-progress-track');
+    progressFill = el('div', 'toc-progress-fill');
+    progressTrack.appendChild(progressFill);
+
+    trigWrap.append(trigBtn);
+    tocBar.append(trigWrap, pillsRow, progressTrack);
+    mainCol.appendChild(tocBar);
+
     sections.forEach((sec, idx) => {
-      const secId = `sec-${sec.index !== undefined ? sec.index : idx}`;
+      const secNum = sec.index !== undefined ? sec.index : idx;
+      const secId = `sec-${secNum}`;
       const card = el('section', 'reader-section glass-card');
       card.id = secId;
-      const h2 = el('h2', '', sec.title || `§${idx}`);
+      const h2 = el('h2', '', sec.title || `§${secNum}`);
       card.appendChild(h2);
       const mdDom = renderMarkdownSafe(sec.markdown || '');
       card.appendChild(mdDom);
@@ -406,36 +486,50 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
       mainCol.appendChild(card);
       sectionNodes.push(card);
 
-      const link = el('a', 'toc-link', sec.title || `§${idx}`);
-      link.href = `#/papers/${encodeURIComponent(paper.id)}`;
-      link.addEventListener('click', (e) => {
+      const jump = (e) => {
         e.preventDefault();
+        closeMenu();
         card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-      tocAside.appendChild(link);
-      tocLinks.push(link);
-    });
-  }
+      };
 
-  if (reading && reading.completed_at) {
-    tocAside.appendChild(
-      Object.assign(el('div', 'card-meta', `更新于 ${formatRelativeTime(reading.completed_at)}`), {
-        style: 'margin-top:10px;padding:0 6px;font-size:11px;',
-      }),
-    );
+      const link = el('a', 'toc-link', sec.title || `§${secNum}`);
+      link.href = `#/papers/${encodeURIComponent(paper.id)}`;
+      link.addEventListener('click', jump);
+      tocMenu.appendChild(link);
+      tocLinks.push(link);
+
+      const pill = el('button', 'toc-pill', `§${secNum}`);
+      pill.type = 'button';
+      pill.title = sec.title || `§${secNum}`;
+      pill.addEventListener('click', jump);
+      pillsRow.appendChild(pill);
+      tocPills.push(pill);
+    });
+
+    if (reading && reading.completed_at) {
+      tocMenu.appendChild(
+        Object.assign(el('div', 'card-meta', `更新于 ${formatRelativeTime(reading.completed_at)}`), {
+          style: 'margin-top:8px;padding:6px 10px 2px;font-size:11px;border-top:1px solid var(--hairline-soft);',
+        }),
+      );
+    }
   }
 
   layout.append(mainCol);
-  if (sections.length) layout.append(tocAside);
   root.appendChild(layout);
 
-  // Live Scroll-Spy via IntersectionObserver + Reading Progress Rail
+  // Live Scroll-Spy via IntersectionObserver + Reading Progress Bar
   const viewport = document.getElementById('main-viewport');
-  if (sectionNodes.length && viewport) {
+  if (sectionNodes.length && viewport && progressFill) {
     let activeIdx = 0;
     const setActive = (idx) => {
       activeIdx = idx;
       tocLinks.forEach((l, i) => l.classList.toggle('active', i === idx));
+      tocPills.forEach((p, i) => p.classList.toggle('active', i === idx));
+      const activePill = tocPills[idx];
+      if (activePill && activePill.scrollIntoView) {
+        activePill.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
       const pct = sectionNodes.length > 1 ? Math.round((idx / (sectionNodes.length - 1)) * 100) : 100;
       progressFill.style.width = `${Math.max(8, pct)}%`;
     };
@@ -451,7 +545,7 @@ export async function renderPaperReader(root, paperId, { onAskPaper }) {
           if (i !== -1 && i !== activeIdx) setActive(i);
         }
       },
-      { root: viewport, rootMargin: '-12% 0px -65% 0px', threshold: 0.05 },
+      { root: viewport, rootMargin: '-14% 0px -62% 0px', threshold: 0.05 },
     );
     sectionNodes.forEach((n) => obs.observe(n));
   }
