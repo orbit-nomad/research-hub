@@ -1,17 +1,27 @@
-/* Research Hub — Pure Achromatic Liquid Glass Materials (DESIGN.md §2.2) */
+/* Research Hub — Authentic macOS 26 / iOS 26 Liquid Glass Material Tiers */
 
 .glass-heavy {
   background: var(--glass-heavy-bg);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
   border: 1px solid var(--hairline);
-  box-shadow: var(--rim-specular);
+  box-shadow: var(--rim-pane);
+}
+
+/* Detached Floating Liquid Glass Sidebars & Split Panes */
+.glass-pane {
+  background: var(--glass-pane-bg);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  backdrop-filter: blur(32px) saturate(195%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pane);
+  box-shadow: var(--rim-pane), var(--shadow-pane);
 }
 
 .glass-card {
   background: var(--glass-card-bg);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: var(--rim-specular), var(--shadow-card);
@@ -19,8 +29,8 @@
 
 .glass-elevated {
   background: var(--glass-elevated-bg);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(42px) saturate(210%);
+  backdrop-filter: blur(42px) saturate(210%);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--r-lg);
   box-shadow: var(--rim-specular), var(--shadow-elevated);
@@ -30,20 +40,23 @@
   background: var(--fill-subtle);
   border: 1px solid var(--hairline);
   border-radius: var(--r-pill);
-  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.08);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.12);
 }
 
-/* Native macOS vibrancy adjustments */
-html.macos-native .glass-heavy {
-  background: rgba(20, 20, 22, 0.48);
+/* Native macOS Window Vibrancy Mode (NSVisualEffectView shines through cleanly) */
+html.macos-native .glass-heavy,
+html.macos-native .glass-pane {
+  background: rgba(20, 20, 24, 0.44);
 }
-html.macos-native[data-theme="light"] .glass-heavy {
-  background: rgba(248, 248, 250, 0.56);
+html.macos-native[data-theme="light"] .glass-heavy,
+html.macos-native[data-theme="light"] .glass-pane {
+  background: rgba(252, 252, 254, 0.52);
 }
 
-/* Accessibility overrides */
+/* Accessibility: Reduced Transparency, High Contrast, Reduced Motion */
 @media (prefers-reduced-transparency: reduce) {
   .glass-heavy,
+  .glass-pane,
   .glass-card,
   .glass-elevated {
     -webkit-backdrop-filter: none !important;
@@ -54,6 +67,7 @@ html.macos-native[data-theme="light"] .glass-heavy {
 
 @media (prefers-contrast: more) {
   .glass-heavy,
+  .glass-pane,
   .glass-card,
   .glass-elevated,
   .glass-pill {

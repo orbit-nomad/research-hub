@@ -49,8 +49,8 @@
 
     <!-- Main 3-Zone Workspace -->
     <div class="workspace">
-      <!-- Desktop Left Navigation Rail -->
-      <nav class="left-rail glass-heavy" id="left-rail" aria-label="主导航">
+      <!-- Desktop Left Navigation Rail (Floating macOS 26 Liquid Glass Pane) -->
+      <nav class="left-rail glass-pane" id="left-rail" aria-label="主导航">
         <div class="nav-section-label">工作台</div>
         <a href="#/overview" class="nav-item" data-nav="overview">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -101,15 +101,17 @@
         <div class="view-container" id="view-root"></div>
       </main>
 
-      <!-- Non-Occluding Resizable Split-Screen AI Assistant -->
-      <aside class="assistant-pane glass-heavy collapsed" id="assistant-pane" aria-label="分屏 AI 科研助手">
+      <!-- Non-Occluding Resizable Floating Liquid Glass Split-Screen AI Assistant -->
+      <aside class="assistant-pane glass-pane collapsed" id="assistant-pane" aria-label="分屏 AI 科研助手">
         <div class="drag-handle" id="assistant-drag-handle" title="拖拽无级调宽 · 双击恢复默认 (420px)" role="separator" aria-orientation="vertical"></div>
         <div class="assistant-header">
           <div class="assistant-top-row">
             <span class="card-title">AI 科研助手</span>
             <div style="display:flex;gap:6px;align-items:center">
               <button type="button" class="btn btn-sm btn-ghost" id="btn-assistant-new" title="新建对话">+ 新建</button>
-              <button type="button" class="btn btn-icon btn-sm btn-ghost" id="btn-assistant-close" aria-label="关闭助手">✕</button>
+              <button type="button" class="btn btn-icon btn-sm btn-ghost" id="btn-assistant-close" aria-label="关闭助手">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
             </div>
           </div>
           <!-- Single-row 4-panel Segmented Control: 对话 | 协作 | 模型 | 额度 -->

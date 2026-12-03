@@ -60,9 +60,16 @@ Never stack two light translucent surfaces on top of each other. Use distinct ma
   - Light: `border: 1px solid rgba(0,0,0,0.08); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 10px 30px rgba(0,0,0,0.07);`
 - **macOS Native Vibrancy Mode** (`html.macos-native`): Canvas becomes `transparent` so `NSVisualEffectView` (`.underWindowBackground`, `.hudWindow` / `.sidebar`) shines natively from behind the macOS window.
 
-### 2.3 Radii & Spacing Scale
+### 2.3 Concentric Radii, Switches & Spacing Scale
 
-- Radii: `--r-xs: 6px` (chips/badges), `--r-sm: 10px` (buttons/inputs), `--r-md: 14px` (inner cards/segments), `--r-lg: 20px` (Bento cards/sheets), `--r-pill: 9999px` (floating iOS Tab Bar, pills, HUD chips).
+- **Apple Concentric Squircle Radii (`R_outer = R_inner + inset`)**:
+  - Floating macOS Glass Panes (Left Rail, Split Assistant): `--r-pane: 20px` with `10px` floating window gutter (`--pane-gap: 10px`).
+  - Outer Bento Cards / Dialogs: `--r-lg: 22px` (`18px–20px` inner padding).
+  - Inner Rows / Nested Sub-cards: `--r-md: 13px` (subtle tonal fill + `0.06` soft hairline, avoiding heavy double-bordered nesting).
+  - Buttons / Inputs / Segmented Thumbs: `--r-sm: 10px`.
+  - Pills / HUD Capsules / Toggle Switches / Floating iOS Tab Bar: `--r-pill: 9999px`.
+- **iOS / macOS Liquid Glass Toggle Switches (`.ios-switch`)**: `46×26px` pill track with inset depth shadow, `20px` circular white specular thumb, spring-elastic horizontal stretch (`24px`) on `:active` press, semantic ok green track when checked, keyboard-accessible `role="switch"`.
+- **Authored SVG Iconography**: Zero Unicode glyphs for controls — every navigation, theme (System/Light/Dark), close, and action icon uses uniform `1.7–1.8px` stroke SVGs.
 - Spacing grid: 4px base (`4, 8, 12, 16, 20, 24, 32`).
 
 ---

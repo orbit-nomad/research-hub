@@ -1,4 +1,4 @@
-/* Research Hub — Adaptive Desktop Split-Screen & iPhone Standalone PWA Layout */
+/* Research Hub — macOS 26 Floating Liquid Glass Window Harmony & iPhone Standalone PWA Layout */
 
 .app-shell {
   display: flex;
@@ -8,22 +8,23 @@
   overflow: hidden;
 }
 
-/* Topbar with macOS traffic-light safe area & Live Agent HUD Strip */
+/* Translucent Floating macOS Toolbar */
 .topbar {
   height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 16px 0 16px;
+  padding: env(safe-area-inset-top, 0px) 18px 0 18px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   border-top: 0;
   border-left: 0;
   border-right: 0;
+  border-bottom: 1px solid var(--hairline-soft);
   z-index: 30;
   flex-shrink: 0;
 }
 
 html.macos-native .topbar {
-  padding-left: 84px;
+  padding-left: 86px;
   -webkit-app-region: drag;
 }
 html.macos-native .topbar button,
@@ -39,11 +40,11 @@ html.macos-native .hud-strip {
   gap: 9px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 14.5px;
   letter-spacing: -0.02em;
   color: var(--ink-strong);
-  padding: 5px 8px;
-  border-radius: var(--r-sm);
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--r-pill);
   transition: transform var(--dur-press) var(--ease-out), background var(--dur-fast);
   flex-shrink: 0;
 }
@@ -51,8 +52,8 @@ html.macos-native .hud-strip {
   transform: scale(0.97);
 }
 .brand-mark {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   display: block;
 }
 
@@ -64,17 +65,19 @@ html.macos-native .hud-strip {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex-shrink: 0;
 }
 
-/* Workspace Body: Left Rail | Main Viewport | Non-Occluding Split Assistant */
+/* Workspace Body: Detached Floating Left Sidebar | Main Viewport | Floating Split Assistant */
 .workspace {
   flex: 1;
   min-height: 0;
   display: flex;
   position: relative;
   overflow: hidden;
+  padding: var(--pane-gap);
+  gap: var(--pane-gap);
 }
 
 .left-rail {
@@ -83,10 +86,7 @@ html.macos-native .hud-strip {
   display: flex;
   flex-direction: column;
   padding: 14px 10px;
-  gap: 4px;
-  border-top: 0;
-  border-bottom: 0;
-  border-left: 0;
+  gap: 3px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -97,33 +97,36 @@ html.macos-native .hud-strip {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-tertiary);
-  padding: 10px 10px 4px;
+  padding: 12px 11px 4px;
+}
+.nav-section-label:first-child {
+  padding-top: 4px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 8px 11px;
   border-radius: var(--r-sm);
   color: var(--ink-secondary);
   font-size: 13.5px;
   font-weight: 500;
-  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast), transform var(--dur-press) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast), transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast);
 }
 .nav-item svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  opacity: 0.78;
+  opacity: 0.76;
 }
 .nav-item:active {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 .nav-item.active {
   background: var(--fill-pill-active);
   color: var(--ink-strong);
-  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.14);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.20), 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 .nav-item.active svg {
   opacity: 1;
@@ -138,25 +141,25 @@ html.macos-native .hud-strip {
 
 .rail-footer {
   margin-top: auto;
-  padding: 10px 8px 2px;
-  border-top: 1px solid var(--hairline);
+  padding: 12px 10px 2px;
+  border-top: 1px solid var(--hairline-soft);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
-/* Main scrolling viewport */
+/* Main Scrolling Viewport with Harmonious Breathing Room */
 .main-viewport {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 20px 24px 36px;
+  padding: 12px 16px 36px;
   scroll-behavior: smooth;
 }
 
 .view-container {
-  max-width: 1220px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -176,23 +179,22 @@ html.macos-native .hud-strip {
 .span-5 { grid-column: span 5; }
 .span-4 { grid-column: span 4; }
 
-/* Non-Occluding Resizable Split-Screen Assistant (Desktop >= 960px) */
+/* Non-Occluding Resizable Floating Split-Screen Assistant (Desktop >= 960px) */
 .assistant-pane {
   position: relative;
   display: flex;
   flex-direction: column;
   width: var(--assistant-w);
   flex-shrink: 0;
-  border-top: 0;
-  border-bottom: 0;
-  border-right: 0;
-  transition: width var(--dur-sheet) var(--ease-drawer), opacity var(--dur-ui) var(--ease-out);
+  transition: width var(--dur-sheet) var(--ease-drawer), opacity var(--dur-ui) var(--ease-out), margin var(--dur-sheet) var(--ease-drawer);
   overflow: hidden;
   z-index: 20;
 }
 .assistant-pane.collapsed {
   width: 0 !important;
-  border-left-width: 0;
+  margin-left: calc(var(--pane-gap) * -1);
+  border-width: 0;
+  box-shadow: none;
   opacity: 0;
   pointer-events: none;
 }
@@ -200,12 +202,13 @@ html.macos-native .hud-strip {
   transition: none !important;
 }
 
+/* Permanent Left-Edge Liquid Glass Drag Handle */
 .drag-handle {
   position: absolute;
-  left: -4px;
+  left: 0;
   top: 0;
   bottom: 0;
-  width: 10px;
+  width: 12px;
   cursor: col-resize;
   z-index: 25;
   display: flex;
@@ -216,33 +219,33 @@ html.macos-native .hud-strip {
 .drag-handle::after {
   content: "";
   width: 3px;
-  height: 40px;
+  height: 44px;
   border-radius: 99px;
   background: rgba(var(--ink-rgb), 0.22);
-  transition: background var(--dur-fast), height var(--dur-fast);
+  transition: background var(--dur-fast), height var(--dur-fast) var(--ease-out);
 }
 .drag-handle:hover::after,
 .assistant-pane.dragging .drag-handle::after {
-  background: rgba(var(--ink-rgb), 0.62);
-  height: 58px;
+  background: rgba(var(--ink-rgb), 0.68);
+  height: 64px;
 }
 
 /* 14-Section Paper Deep Reader + Sticky TOC */
 .reader-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 232px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 238px;
+  gap: 20px;
   align-items: start;
 }
 .reader-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 .reader-toc {
   position: sticky;
-  top: 12px;
+  top: 8px;
   padding: 14px 12px;
   max-height: calc(100dvh - var(--topbar-h) - 48px);
   overflow-y: auto;
@@ -257,18 +260,17 @@ html.macos-native .hud-strip {
   align-items: start;
 }
 
-/* Mobile Floating Liquid Glass Tab Bar (hidden on desktop) */
+/* Mobile Floating Liquid Glass Dock (hidden on desktop) */
 .mobile-tabbar {
   display: none;
 }
 
-/* Responsive Breakpoints */
 @media (max-width: 1180px) {
   .span-8, .span-7, .span-5, .span-4 {
     grid-column: span 6;
   }
   .reader-layout {
-    grid-template-columns: minmax(0, 1fr) 200px;
+    grid-template-columns: minmax(0, 1fr) 204px;
     gap: 16px;
   }
 }
@@ -280,13 +282,17 @@ html.macos-native .hud-strip {
   #btn-assistant-toggle {
     display: none;
   }
+  .workspace {
+    padding: 0;
+    gap: 0;
+  }
   .topbar {
     padding-left: 12px;
     padding-right: 12px;
     gap: 8px;
   }
   .main-viewport {
-    padding: 14px 14px calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 14px calc(94px + env(safe-area-inset-bottom, 0px));
   }
   .bento-grid > * {
     grid-column: span 12 !important;
@@ -302,7 +308,7 @@ html.macos-native .hud-strip {
     max-height: 220px;
   }
 
-  /* Assistant becomes full-height Liquid Glass Sheet on mobile */
+  /* Assistant transforms into native iOS Liquid Glass Sheet on mobile */
   .assistant-pane {
     position: fixed;
     left: 0;
@@ -310,7 +316,8 @@ html.macos-native .hud-strip {
     bottom: 0;
     top: calc(env(safe-area-inset-top, 0px) + 12px);
     width: 100% !important;
-    border-radius: 24px 24px 0 0;
+    margin: 0 !important;
+    border-radius: 26px 26px 0 0;
     border: 1px solid var(--hairline-strong);
     z-index: 60;
     transform: translateY(0);
@@ -319,6 +326,7 @@ html.macos-native .hud-strip {
   }
   .assistant-pane.collapsed {
     width: 100% !important;
+    margin: 0 !important;
     transform: translateY(105%);
     opacity: 0;
     pointer-events: none;
@@ -327,7 +335,7 @@ html.macos-native .hud-strip {
     display: none;
   }
 
-  /* Floating iOS Liquid Glass Tab Bar */
+  /* Authentic iOS 26 Floating Liquid Glass Dock */
   .mobile-tabbar {
     display: flex;
     align-items: center;
@@ -337,9 +345,10 @@ html.macos-native .hud-strip {
     right: 14px;
     bottom: max(12px, env(safe-area-inset-bottom, 0px));
     height: var(--tabbar-h);
-    padding: 6px;
+    padding: 5px;
     border-radius: var(--r-pill);
     z-index: 45;
+    box-shadow: var(--rim-specular), var(--shadow-elevated);
   }
   .tab-item {
     flex: 1;
@@ -360,16 +369,16 @@ html.macos-native .hud-strip {
     height: 19px;
   }
   .tab-item:active {
-    transform: scale(0.94);
+    transform: scale(0.93);
   }
   .tab-item.active {
     background: var(--fill-pill-active);
     color: var(--ink-strong);
-    box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.16);
+    box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.22), 0 2px 10px rgba(0, 0, 0, 0.16);
   }
 }
 
-/* Hover rules gated to fine pointers only (mobile-native rule) */
+/* Hover states gated strictly to fine pointers (mobile-native rule) */
 @media (hover: hover) and (pointer: fine) {
   .nav-item:hover:not(.active) {
     background: var(--fill-hover);

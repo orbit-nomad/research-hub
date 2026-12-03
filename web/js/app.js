@@ -35,10 +35,46 @@ function el(tag, cls, text) {
   return node;
 }
 
+function makeThemeSvg(mode) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  if (mode === 'dark') {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M20.2 14.4A8.5 8.5 0 1 1 9.6 3.8a7 7 0 0 0 10.6 10.6Z');
+    svg.appendChild(p);
+  } else if (mode === 'light') {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '12');
+    c.setAttribute('cy', '12');
+    c.setAttribute('r', '4');
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4');
+    svg.append(c, p);
+  } else {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '12');
+    c.setAttribute('cy', '12');
+    c.setAttribute('r', '8.5');
+    const half = document.createElementNS(ns, 'path');
+    half.setAttribute('d', 'M12 3.5a8.5 8.5 0 0 1 0 17V3.5Z');
+    half.setAttribute('fill', 'currentColor');
+    half.setAttribute('stroke', 'none');
+    svg.append(c, half);
+  }
+  return svg;
+}
+
 function updateThemeButton() {
   if (!themeBtn) return;
   const mode = store.get('theme') || 'system';
-  themeBtn.textContent = mode === 'dark' ? '☾' : mode === 'light' ? '☀' : '◐';
+  themeBtn.textContent = '';
+  themeBtn.appendChild(makeThemeSvg(mode));
   themeBtn.title = `外观：${mode === 'dark' ? '深色' : mode === 'light' ? '浅色' : '跟随系统'}（点击切换）`;
 }
 

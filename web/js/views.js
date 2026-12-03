@@ -1261,26 +1261,85 @@ export async function renderSettings(root, { onThemeChange }) {
     root.appendChild(el('div', 'banner banner-warn', `安全提示: ${settingsRes.warnings.join(', ')}`));
   }
 
-  // 1. Appearance 3-State Persistence
+  // 1. Appearance 3-State Liquid Glass Segmented Control + iOS Native Switches
   const themeCard = el('section', 'card glass-card');
-  themeCard.appendChild(el('h2', 'card-title', '外观模式 (三态持久化锁定)'));
-  const tRow = el('div', 'chip-row');
+  themeCard.appendChild(el('h2', 'card-title', '外观与交互行为 (Liquid Glass)'));
+  const modes = [
+    ['system', '跟随系统'],
+    ['light', '浅色玻璃'],
+    ['dark', '深色玻璃'],
+  ];
   const currentTheme = window.RHStore.get('theme') || 'system';
-  [
-    ['system', '跟随系统 (System)'],
-    ['light', '浅色毛玻璃 (Light)'],
-    ['dark', '深色毛玻璃 (Dark)'],
-  ].forEach(([mode, lbl]) => {
-    const c = el('button', 'chip' + (mode === currentTheme ? ' active' : ''), lbl);
-    c.type = 'button';
-    c.addEventListener('click', () => {
+  const seg = el('div', 'segmented seg-3');
+  seg.setAttribute('role', 'tablist');
+  const thumb = el('div', 'seg-thumb');
+  const initialIdx = Math.max(0, modes.findIndex(([m]) => m === currentTheme));
+  thumb.style.transform = `translateX(${initialIdx * 100}%)`;
+  seg.appendChild(thumb);
+  modes.forEach(([mode, lbl], idx) => {
+    const btn = el('button', 'seg-btn' + (mode === currentTheme ? ' active' : ''), lbl);
+    btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(mode === currentTheme));
+    btn.addEventListener('click', () => {
       onThemeChange(mode);
-      tRow.querySelectorAll('.chip').forEach((x) => x.classList.remove('active'));
-      c.classList.add('active');
+      thumb.style.transform = `translateX(${idx * 100}%)`;
+      seg.querySelectorAll('.seg-btn').forEach((x, i) => {
+        x.classList.toggle('active', i === idx);
+        x.setAttribute('aria-selected', String(i === idx));
+      });
     });
-    tRow.appendChild(c);
+    seg.appendChild(btn);
   });
-  themeCard.appendChild(tRow);
+  themeCard.appendChild(seg);
+
+  function makeSwitchRow(title, desc, checked, onToggle) {
+    const row = el('div', 'switch-row');
+    const copy = el('div', 'switch-copy');
+    copy.append(el('span', 'switch-title', title), el('span', 'switch-desc', desc));
+    const sw = el('button', 'ios-switch');
+    sw.type = 'button';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', String(Boolean(checked)));
+    sw.setAttribute('aria-label', title);
+    sw.addEventListener('click', async () => {
+      const next = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(next));
+      try {
+        await onToggle(next);
+      } catch (e) {
+        sw.setAttribute('aria-checked', String(!next));
+        showToast(`更新失败：${e.message}`, 'crit');
+      }
+    });
+    row.append(copy, sw);
+    return row;
+  }
+
+  const pauseChecked = !s.quota || s.quota.pause_all_on_exhaustion !== false;
+  const autoReadChecked = !s.papers || (s.papers.auto_read_count === undefined ? true : Number(s.papers.auto_read_count) > 0);
+  const swList = el('div', 'list-stack');
+  swList.append(
+    makeSwitchRow(
+      '任一 Agent 额度耗尽时自动暂停全局任务',
+      '触发阈值（默认 98%）后自动暂停多 Agent 协作与后台生成，等待额度重置',
+      pauseChecked,
+      async (val) => {
+        await api.put('/api/settings', { quota: { pause_all_on_exhaustion: val } });
+        showToast(val ? '已开启额度耗尽全局自动暂停' : '已关闭全局自动暂停（仅阻断耗尽 Agent）', 'ok', 2200);
+      },
+    ),
+    makeSwitchRow(
+      '每日雷达刷新后后台自动生成 14 节精读并归档 §13',
+      '关闭浏览器也可在后台完成精读，并自动将 Follow-up 设想写入 ideas.sqlite3',
+      autoReadChecked,
+      async (val) => {
+        await api.put('/api/settings', { papers: { auto_read_count: val ? 3 : 0 } });
+        showToast(val ? '已开启后台自动精读（每日 Top 3）' : '已关闭后台自动精读', 'ok', 2200);
+      },
+    ),
+  );
+  themeCard.appendChild(swList);
   root.appendChild(themeCard);
 
   // 2. Zotero Dual-Mode Archiving
