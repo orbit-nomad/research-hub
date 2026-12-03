@@ -253,11 +253,18 @@
               <p id="hub-connection-status" class="muted" role="status"></p>
             </div>
             <label class="settings-field">iPhone 工作台链接<input id="hub-mobile-url" readonly type="url"></label>
+            <div class="widget-entry-card">
+              <div class="widget-entry-copy">
+                <strong>iPhone 桌面小组件 · Scriptable</strong>
+                <span class="muted">大号科研总览 Bento、中号双栏、小号与锁屏小组件，自动匹配深浅色</span>
+              </div>
+              <button class="chip" type="button" data-action="widget-guide">预览与安装</button>
+            </div>
             <div class="settings-actions">
               <button class="chip" id="hub-connection-check" type="button">检查连接</button>
               <button class="chip is-primary" id="hub-mobile-copy" type="button" disabled>复制链接</button>
             </div>
-            <p class="muted">在 iPhone Safari 打开链接并「添加到主屏幕」，即可作为独立全屏 App 运行。</p>
+            <p class="muted">Safari 打开链接点「添加到主屏幕」即可以独立全屏 App 运行。</p>
           </section>
         </div>
 
@@ -585,6 +592,11 @@
     });
     get('hub-quota-display').addEventListener('change', () => {
       savePreferencesNow({ quota_display: get('hub-quota-display').value }, feedback);
+    });
+    count.addEventListener('change', () => {
+      const val = Math.min(20, Math.max(1, Math.round(count.valueAsNumber || 5)));
+      count.value = String(val);
+      savePreferencesNow({ paper_count: val }, feedback);
     });
 
     get('hub-defaults').addEventListener('click', () => {

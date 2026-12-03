@@ -218,7 +218,7 @@
 | Capability | Native macOS App | iPhone / iPad PWA | Desktop Browser |
 | --- | :---: | :---: | :---: |
 | Pure Colorless Liquid Glass (Dark / Light / System) | ✅ | ✅ | ✅ |
-| Notch HUD (Hover Expand / Always-on-Top / All Spaces) | ✅ | — | Web Pill HUD |
+| Notch HUD / Home Screen Widgets | ✅ Native Notch HUD | ✅ Scriptable Large/Med/Small/Lock | Web Pill HUD |
 | Live Multi-Agent Quota HUD & One-Click Probe | ✅ | ✅ | ✅ |
 | Resizable Split-View AI Sidebar & 3-Role Team | ✅ | Full-Screen Glass Sheet | ✅ |
 | 14-Section Paper Reader (Global Cognition + KaTeX + Zotero) | ✅ | ✅ | ✅ |
@@ -367,7 +367,7 @@ systemctl --user enable --now research-hub.service
 
 | Area | Links |
 | --- | --- |
-| **Design &amp; Native Clients** | [DESIGN.md (Design System Spec)](DESIGN.md) · [Apple/README.md (macOS App Build)](Apple/README.md) |
+| **Design &amp; Native Clients** | [DESIGN.md (Design System Spec)](DESIGN.md) · [Apple/README.md (macOS App Build)](Apple/README.md) · [ios/README.md (iPhone Scriptable Widgets)](ios/README.md) |
 | **AI &amp; Quotas** | [docs/providers.md (Relays &amp; CLI Accounts)](docs/providers.md) · [docs/quota.md (Quota Monitoring)](docs/quota.md) |
 | **Research Pipelines** | [experiments/README.md (GPU &amp; Run Tracking)](scripts/experiments/README.md) · [feeds/README.md (News &amp; Deadlines)](scripts/feeds/README.md) |
 | **Papers &amp; Zotero** | [papers/README.md (Selection Pipeline)](scripts/papers/README.md) · [papers/prompt.md (14-Section Digest Prompt)](scripts/papers/prompt.md) · [docs/zotero-webdav.md (Zotero Sync)](docs/zotero-webdav.md) |

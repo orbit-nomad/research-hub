@@ -218,7 +218,7 @@
 | 能力特性 | macOS 原生客户端 | iPhone / iPad PWA | 桌面浏览器 |
 | --- | :---: | :---: | :---: |
 | 纯无色 Liquid Glass（深色 / 浅色 / 跟随系统） | ✅ | ✅ | ✅ |
-| 刘海悬浮 HUD（悬停展开 / 窗口置顶 / 跨 Space） | ✅ | — | 网页横条 HUD |
+| 刘海悬浮 HUD / 桌面小组件 | ✅ 原生刘海 HUD | ✅ Scriptable 大/中/小/锁屏小组件 | 网页横条 HUD |
 | 多 AI Agent 实时额度总览 & 一键检测 | ✅ | ✅ | ✅ |
 | 可拖拽调宽分屏 AI 助手 & 三角色协作 | ✅ | 全屏毛玻璃抽屉 | ✅ |
 | 14 节论文精读（全局认知 + KaTeX + Zotero） | ✅ | ✅ | ✅ |
@@ -367,7 +367,7 @@ systemctl --user enable --now research-hub.service
 
 | 类别 | 文档链接 |
 | --- | --- |
-| **设计与原生端** | [DESIGN.md（统一设计系统规范）](DESIGN.md) · [Apple/README.md（macOS 原生构建与接入）](Apple/README.md) |
+| **设计与原生端** | [DESIGN.md（统一设计系统规范）](DESIGN.md) · [Apple/README.md（macOS 原生构建与接入）](Apple/README.md) · [ios/README.md（iPhone Scriptable 小组件）](ios/README.md) |
 | **AI 助手与额度** | [docs/providers.md（多渠道 / 中转站 / CLI 账户）](docs/providers.md) · [docs/quota.md（额度监控）](docs/quota.md) |
 | **实验与数据源** | [experiments/README.md（实验与 GPU 接入）](scripts/experiments/README.md) · [feeds/README.md（快讯与截稿来源）](scripts/feeds/README.md) |
 | **论文与文献库** | [papers/README.md（顶会筛选机制）](scripts/papers/README.md) · [papers/prompt.md（14 节精读提示词）](scripts/papers/prompt.md) · [docs/zotero-webdav.md（Zotero 同步）](docs/zotero-webdav.md) |

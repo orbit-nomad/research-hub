@@ -3,6 +3,7 @@
 const icons = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+  widget: '<rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="5" rx="1.8"/><rect x="13" y="10" width="8" height="11" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/>',
   pin: '<path d="m9 3 10 3-2 2-.8 5.5 1.6 2.5-4.7-1.4-3 6.8 1-7.4L6 12.5l2.6-1.4 2.3-5L9 3Z"/>',
   minimize: '<path d="M5 12h14"/>',
   ideas:
@@ -922,6 +923,235 @@ function showSetup() {
       command(gpuCommand, 'gpu')
   );
 }
+
+let cachedWidgetPayload = null;
+let currentWidgetSize = 'large';
+
+function renderIosWidgetMock(data, size) {
+  const agents = (data?.agents || []).slice(0, 2);
+  const ddls = (data?.deadlines || []).slice(0, 3);
+  const papers = (data?.papers || []).slice(0, 2);
+  const topNews = (data?.news || [])[0];
+  const runCount = data?.experiments?.running || 0;
+  const doneCount = data?.experiments?.succeeded || 0;
+  const gpuTotal = data?.gpus?.total_gpus || 0;
+  const clock = localClock(data?.updated_at || new Date()).slice(0, 5);
+
+  const barHtml = (pct) => {
+    const v = pct != null && Number.isFinite(Number(pct)) ? Math.max(0, Math.min(100, Number(pct))) : 0;
+    const cls = v >= 95 ? 'is-critical' : v >= 75 ? 'is-high' : '';
+    return '<div class="iosw-bar ' + cls + '"><i style="width:' + v.toFixed(1) + '%"></i></div>';
+  };
+
+  const head =
+    '<div class="iosw-head"><span class="iosw-brand">✦ Research Hub</span><span class="iosw-sync"><i></i>' +
+    esc(clock) +
+    '</span></div>';
+
+  if (size === 'small') {
+    const ag = agents[0];
+    const next = ddls[0];
+    return (
+      '<div class="ios-widget is-small">' +
+      head +
+      '<div class="iosw-card"><div class="iosw-row"><strong>' +
+      esc(ag ? ag.name : 'AI Agent') +
+      '</strong><span>' +
+      esc(ag && ag.used_percent != null ? Math.round(ag.used_percent) + '%' : '待观测') +
+      '</span></div>' +
+      barHtml(ag?.used_percent ?? 0) +
+      '</div>' +
+      '<div class="iosw-mini-line"><span class="iosw-dot-green">●</span>' +
+      esc(runCount + ' 运行 · ' + gpuTotal + ' GPU') +
+      '</div>' +
+      '<div class="iosw-mini-line"><span class="iosw-dot-amber">●</span>' +
+      esc(next ? next.title + ' · ' + next.days_left + '天' : '暂无近期截稿') +
+      '</div></div>'
+    );
+  }
+
+  if (size === 'medium') {
+    const next = ddls[0];
+    const p0 = papers[0];
+    return (
+      '<div class="ios-widget is-medium">' +
+      head +
+      '<div class="iosw-cols">' +
+      '<div class="iosw-card"><div class="iosw-card-title"><span>✦ Agent 额度</span><small>' +
+      agents.length +
+      '</small></div>' +
+      (agents.length
+        ? agents
+            .map(
+              (ag) =>
+                '<div class="iosw-ag-item"><div class="iosw-row"><b>' +
+                esc(ag.name) +
+                '</b><span>' +
+                esc(ag.used_percent != null ? Math.round(ag.used_percent) + '%' : '待测') +
+                '</span></div>' +
+                barHtml(ag.used_percent ?? 0) +
+                '</div>'
+            )
+            .join('')
+        : '<div class="iosw-muted">暂无已连接 Agent</div>') +
+      '</div>' +
+      '<div class="iosw-card"><div class="iosw-card-title"><span>⌘ 科研动态</span><small>' +
+      runCount +
+      ' 运行</small></div>' +
+      '<div class="iosw-mini-line"><span class="iosw-dot-amber">●</span>' +
+      esc(next ? next.title + ' · 剩 ' + next.days_left + ' 天' : '暂无近期截稿') +
+      '</div>' +
+      '<div class="iosw-paper-clamp">' +
+      esc(p0 ? p0.venue + ' · ' + p0.title : '等待论文同步') +
+      '</div></div></div></div>'
+    );
+  }
+
+  return (
+    '<div class="ios-widget is-large">' +
+    head +
+    '<div class="iosw-card">' +
+    '<div class="iosw-card-title"><span>✦ AI Agent 实时额度</span><small>' +
+    agents.length +
+    ' 已连接</small></div>' +
+    '<div class="iosw-ag-grid">' +
+    (agents.length
+      ? agents
+          .map((ag) => {
+            const rst = resetCountdown(ag.reset_at);
+            return (
+              '<div class="iosw-ag-col"><div class="iosw-row"><b>' +
+              esc(ag.name) +
+              '</b><span class="' +
+              (ag.used_percent >= 75 ? 'is-warn' : '') +
+              '">' +
+              esc(ag.used_percent != null ? Math.round(ag.used_percent) + '%' : '待观测') +
+              '</span></div>' +
+              barHtml(ag.used_percent ?? 0) +
+              '<small class="iosw-sub">' +
+              esc(ag.used_percent != null ? (ag.window_label || '主窗口') + (rst ? ' · ' + rst : '') : '已就绪 · 对话或检测后读取') +
+              '</small></div>'
+            );
+          })
+          .join('')
+      : '<div class="iosw-muted">前往工作台配置 CLI 登录或 API 账户</div>') +
+    '</div></div>' +
+    '<div class="iosw-cols">' +
+    '<div class="iosw-card"><div class="iosw-card-title"><span class="iosw-title-inline">' +
+    icon('experiments') +
+    '实验 &amp; GPU</span><small>' +
+    runCount +
+    ' 运行</small></div>' +
+    '<div class="iosw-kpi">' +
+    esc(runCount + ' 运行 · ' + doneCount + ' 完成 · ' + gpuTotal + ' 卡') +
+    '</div>' +
+    '<div class="iosw-muted">' +
+    esc(
+      data?.experiments?.top?.[0]?.name ||
+        (data?.gpus?.online_hosts > 0 ? 'GPU 节点空闲待命' : '等待实验与 GPU 接入')
+    ) +
+    '</div></div>' +
+    '<div class="iosw-card"><div class="iosw-card-title"><span class="iosw-title-inline">' +
+    icon('deadlines') +
+    '会议截稿</span><small>CCF A</small></div>' +
+    (ddls.length
+      ? ddls
+          .map(
+            (d) =>
+              '<div class="iosw-row iosw-ddl-row"><b>' +
+              esc(d.title) +
+              '</b><span class="' +
+              (d.days_left <= 14 ? 'is-warn' : '') +
+              '">' +
+              esc(d.days_left + '天') +
+              '</span></div>'
+          )
+          .join('')
+      : '<div class="iosw-muted">暂无待截稿会议</div>') +
+    '</div></div>' +
+    '<div class="iosw-card"><div class="iosw-card-title"><span class="iosw-title-inline">' +
+    icon('papers') +
+    '论文雷达</span><small>' +
+    (data?.papers_total || papers.length) +
+    ' 篇 · CCF A</small></div>' +
+    (papers.length
+      ? papers
+          .map(
+            (p) =>
+              '<div class="iosw-paper-row"><span class="iosw-pill">' +
+              esc(p.venue || 'CCF A') +
+              '</span><b>' +
+              esc(p.title) +
+              '</b></div>'
+          )
+          .join('')
+      : '<div class="iosw-muted">等待每日顶会精选论文同步</div>') +
+    '</div>' +
+    '<div class="iosw-card iosw-foot"><span class="iosw-news-line">' +
+    icon('news') +
+    esc(topNews ? topNews.title : '科技快讯已就绪') +
+    '</span><span class="iosw-pill iosw-idea-pill">' +
+    icon('ideas') +
+    (data?.ideas_count || 0) +
+    '</span></div></div>'
+  );
+}
+
+function renderWidgetStudioBody(data, size) {
+  return (
+    '<div class="widget-studio">' +
+    '<div class="widget-stage-col">' +
+    '<div class="apple-segmented widget-size-tabs" role="tablist" aria-label="切换小组件预览尺寸">' +
+    [
+      ['large', '大号 · 科研总览'],
+      ['medium', '中号 · 双栏'],
+      ['small', '小号 · 速览']
+    ]
+      .map(
+        ([k, label]) =>
+          '<button type="button" role="tab" aria-checked="' +
+          (size === k) +
+          '" data-action="widget-size" data-id="' +
+          k +
+          '">' +
+          label +
+          '</button>'
+      )
+      .join('') +
+    '</div>' +
+    '<div class="iphone-wallpaper-stage" id="widget-preview-stage">' +
+    renderIosWidgetMock(data, size) +
+    '</div>' +
+    '<p class="widget-stage-caption">实时读取当前工作台数据渲染 · 支持随 iPhone 深色 / 浅色外观自动切换及离线缓存</p>' +
+    '</div>' +
+    '<div class="widget-guide-col">' +
+    '<div class="widget-actions-bar">' +
+    '<button type="button" class="chip is-primary" data-action="copy-widget-script">' +
+    icon('copy') +
+    '<span>复制 Scriptable 脚本</span></button>' +
+    '<a class="chip" href="/widget/ResearchHub.js" download="ResearchHub.js">下载 .js 文件</a>' +
+    '<a class="chip" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener noreferrer">App Store 获取 Scriptable ↗</a>' +
+    '</div>' +
+    '<ol class="widget-steps">' +
+    '<li><strong>复制脚本</strong>：点击上方「复制 Scriptable 脚本」（已自动写入当前工作台地址）。</li>' +
+    '<li><strong>导入 Scriptable</strong>：在 iPhone 打开免费的 <b>Scriptable</b> App → 点右上角 <code>+</code> 粘贴代码 → 点顶部标题重命名为 <code>Research Hub</code> 并保存。</li>' +
+    '<li><strong>添加到主屏幕</strong>：长按 iPhone 桌面空白处 → 点左上角 <code>+</code> → 搜索 <b>Scriptable</b> → 推荐选择 <b>大号（Large）</b> 添加完整科研总览。</li>' +
+    '<li><strong>绑定配置</strong>：长按桌面小组件 →「编辑小组件」→ <b>Script</b> 选 <code>Research Hub</code>，<b>When Interacting</b> 选 <code>Open URL</code>（点击小组件内任意模块即可直达对应页面）。</li>' +
+    '</ol>' +
+    '<div class="widget-param-tip"><strong>阅读密码提示：</strong>若服务端设置了 <code>RESEARCH_HUB_PASSWORD</code>，在「编辑小组件 → Parameter」填入 <code>https://你的域名|阅读密码</code> 即可免改代码自动鉴权。</div>' +
+    '</div></div>'
+  );
+}
+
+async function showWidgetGuide(size = 'large') {
+  currentWidgetSize = size;
+  openDetail('iPhone WebApp 扩展', 'iPhone 桌面与锁屏小组件 · Scriptable', '<p class="muted">正在加载实时小组件预览…</p>', true);
+  try {
+    const res = await fetch('/api/widget', { cache: 'no-store' });
+    if (res.ok) cachedWidgetPayload = await res.json();
+  } catch {}
+  el('detail-body').innerHTML = renderWidgetStudioBody(cachedWidgetPayload, currentWidgetSize);
+}
 function showSource(id) {
   if (id === 'news') {
     const sources = state.sources.news || [];
@@ -1341,6 +1571,26 @@ document.addEventListener('click', async (ev) => {
     case 'setup':
       showSetup();
       break;
+    case 'widget-guide':
+      await showWidgetGuide('large');
+      break;
+    case 'widget-size':
+      currentWidgetSize = id || 'large';
+      if (dialog.open) {
+        el('detail-body').innerHTML = renderWidgetStudioBody(cachedWidgetPayload, currentWidgetSize);
+      }
+      break;
+    case 'copy-widget-script':
+      try {
+        const res = await fetch('/widget/ResearchHub.js', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const scriptText = await res.text();
+        await navigator.clipboard.writeText(scriptText);
+        toast('已复制 Scriptable 脚本（已填入当前服务地址）');
+      } catch {
+        toast('复制失败，请点击「下载 .js 文件」保存');
+      }
+      break;
     case 'source':
       showSource(id);
       break;
@@ -1415,6 +1665,10 @@ const cmdInput = el('cmd-input');
 const cmdResults = el('cmd-results');
 let cmdItems = [];
 let cmdActive = 0;
+let cmdClosedAt = 0;
+cmdDialog?.addEventListener('close', () => {
+  cmdClosedAt = Date.now();
+});
 
 function buildCommandItems(query) {
   const q = query.trim().toLowerCase();
@@ -1422,6 +1676,14 @@ function buildCommandItems(query) {
   const items = [];
 
   const actions = [
+    {
+      group: '快捷命令',
+      icon: 'widget',
+      title: 'iPhone 桌面小组件（Scriptable 预览与安装）',
+      meta: '大号科研工作台总览 / 中号 / 小号 / 锁屏小组件',
+      keywords: 'iphone ios widget scriptable 小组件 桌面 手机 预览',
+      run: () => showWidgetGuide('large')
+    },
     {
       group: '快捷命令',
       icon: 'refresh',
@@ -1623,6 +1885,7 @@ function openCommandPalette() {
     cmdDialog.close();
     return;
   }
+  if (Date.now() - cmdClosedAt < 180) return;
   cmdInput.value = '';
   cmdActive = 0;
   renderCommandPalette();
@@ -1631,10 +1894,14 @@ function openCommandPalette() {
 }
 
 function executeCommand(index) {
-  const item = cmdItems[index];
+  if (!cmdItems.length && cmdInput) {
+    cmdItems = buildCommandItems(cmdInput.value);
+  }
+  const item = cmdItems[index] || cmdItems[0];
   if (!item) return;
+  el('workspace')?.focus({ preventScroll: true });
   cmdDialog.close();
-  item.run();
+  requestAnimationFrame(() => item.run());
 }
 
 el('open-command')?.addEventListener('click', openCommandPalette);
@@ -1643,6 +1910,7 @@ cmdInput?.addEventListener('input', () => {
   renderCommandPalette();
 });
 cmdInput?.addEventListener('keydown', (ev) => {
+  if (ev.isComposing) return;
   if (ev.key === 'ArrowDown') {
     ev.preventDefault();
     if (cmdItems.length) {
@@ -1659,7 +1927,8 @@ cmdInput?.addEventListener('keydown', (ev) => {
     }
   } else if (ev.key === 'Enter') {
     ev.preventDefault();
-    executeCommand(cmdActive);
+    cmdItems = buildCommandItems(cmdInput.value);
+    executeCommand(Math.min(cmdActive, Math.max(0, cmdItems.length - 1)));
   }
 });
 cmdResults?.addEventListener('click', (ev) => {

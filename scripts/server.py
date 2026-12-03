@@ -137,6 +137,112 @@ def dashboard():
     }
 
 
+def widget_payload():
+    """Compact ~2KB summary tailored for iOS Scriptable Home Screen & Lock Screen widgets."""
+    data = dashboard()
+    now_ts = datetime.now(timezone.utc).timestamp()
+
+    agents = []
+    for q in data.get('quota', []):
+        if not q.get('configured'):
+            continue
+        windows = q.get('windows') or []
+        primary = next((w for w in windows if isinstance(w.get('used_percent'), (int, float))), None)
+        agents.append({
+            'id': q.get('id', ''),
+            'name': str(q.get('label', '')).replace('（账号登录）', ''),
+            'status': q.get('status', 'unknown'),
+            'used_percent': primary.get('used_percent') if primary else None,
+            'window_label': '5h' if primary and primary.get('name') == 'five_hour' else '主窗口',
+            'reset_at': primary.get('reset_at') if primary else None,
+        })
+
+    runs = data.get('experiments', [])
+    running_cnt = sum(1 for r in runs if r.get('status') == 'running')
+    succeeded_cnt = sum(1 for r in runs if r.get('status') == 'succeeded')
+    other_cnt = len(runs) - running_cnt - succeeded_cnt
+    top_runs = [
+        {
+            'name': r.get('name', ''),
+            'status': r.get('status', ''),
+            'progress': r.get('progress'),
+            'host': r.get('host', ''),
+        }
+        for r in runs[:2]
+    ]
+
+    hosts = data.get('gpus', [])
+    online_hosts = [h for h in hosts if h.get('online')]
+    total_gpus = sum(len(h.get('gpus') or []) for h in online_hosts)
+    busy_gpus = 0
+    top_gpus = []
+    for h in online_hosts:
+        for g in h.get('gpus') or []:
+            util = g.get('utilization')
+            if isinstance(util, (int, float)) and util > 5:
+                busy_gpus += 1
+            if len(top_gpus) < 2:
+                top_gpus.append({
+                    'host': h.get('name') or h.get('id', ''),
+                    'name': g.get('name', 'GPU'),
+                    'utilization': util,
+                    'temp_c': g.get('temperature_c'),
+                })
+
+    upcoming_deadlines = []
+    for d in data.get('deadlines', []):
+        try:
+            exp = datetime.fromisoformat(str(d.get('deadline', '')).replace('Z', '+00:00')).timestamp()
+        except ValueError:
+            continue
+        if exp <= now_ts:
+            continue
+        days_left = max(0, int((exp - now_ts + 86399) // 86400))
+        upcoming_deadlines.append({
+            'title': d.get('title', ''),
+            'deadline': d.get('deadline', ''),
+            'days_left': days_left,
+            'round': d.get('round', ''),
+        })
+    upcoming_deadlines.sort(key=lambda item: item['deadline'])
+
+    papers = data.get('papers', [])
+    return {
+        'updated_at': data['updated_at'],
+        'agents': agents[:4],
+        'experiments': {
+            'running': running_cnt,
+            'succeeded': succeeded_cnt,
+            'other': other_cnt,
+            'top': top_runs,
+        },
+        'gpus': {
+            'online_hosts': len(online_hosts),
+            'total_hosts': len(hosts),
+            'total_gpus': total_gpus,
+            'busy_gpus': busy_gpus,
+            'top': top_gpus,
+        },
+        'deadlines': upcoming_deadlines[:3],
+        'papers_total': len(papers),
+        'papers': [
+            {
+                'id': p.get('id', ''),
+                'title': p.get('title', ''),
+                'venue': p.get('venue', ''),
+                'award': p.get('award', ''),
+                'date': p.get('date', ''),
+            }
+            for p in papers[:3]
+        ],
+        'news': [
+            {'id': n.get('id', ''), 'title': n.get('title', ''), 'source': n.get('source', '')}
+            for n in data.get('news', [])[:2]
+        ],
+        'ideas_count': len(data.get('ideas', [])),
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     def _wants_gzip(self):
         return 'gzip' in (self.headers.get('Accept-Encoding') or '').lower()
@@ -224,6 +330,21 @@ class Handler(BaseHTTPRequestHandler):
                 return
             body = payload[:-1] + b',"updated_at":' + json.dumps(checked_at).encode() + b'}'
             self.send_bytes(body, 'application/json; charset=utf-8', etag)
+        elif path == '/api/widget':
+            self.json_response(widget_payload())
+        elif path == '/widget/ResearchHub.js':
+            script_path = ROOT / 'ios' / 'ResearchHubWidget.js'
+            if not script_path.is_file():
+                self.send_error(404)
+                return
+            conn = workbench_settings.connection_status()
+            origin = str(conn.get('mobile_url') or '').split('#')[0].rstrip('/')
+            if not origin:
+                host = self.headers.get('Host') or '127.0.0.1:3000'
+                scheme = 'https' if self.headers.get('X-Forwarded-Proto') == 'https' else 'http'
+                origin = f'{scheme}://{host}'
+            source = script_path.read_text(encoding='utf-8').replace('__RESEARCH_HUB_ORIGIN__', origin)
+            self.send_bytes(source.encode('utf-8'), 'application/javascript; charset=utf-8')
         elif path == '/api/connection':
             self.json_response(workbench_settings.connection_status())
         elif path == '/api/settings':
