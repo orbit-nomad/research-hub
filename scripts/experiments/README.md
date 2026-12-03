@@ -43,7 +43,7 @@ python3 -m scripts.experiments.agent monitor
 python3 -m scripts.experiments.agent sync
 ```
 
-队列默认位于 `~/.local/state/research-hub/spool`，可用 `RESEARCH_HUB_SPOOL` 修改。服务端状态位于 `RESEARCH_HUB_DATA_DIR/experiments.sqlite3`，工作台进程需有写权限。日志可能包含训练数据或凭据，面板读取权限应由工作台统一控制，训练程序应在输出前清理敏感内容。
+队列默认位于 `~/.local/state/research-hub/spool`，可用 `RESEARCH_HUB_SPOOL` 修改。新建队列会记录工作台地址。切换服务器后，旧队列会留在本机，切回原来的 `RESEARCH_HUB_URL` 后可继续补传。升级前创建的队列按当前配置的地址补传。服务端状态位于 `RESEARCH_HUB_DATA_DIR/experiments.sqlite3`，工作台进程需有写权限。日志可能包含训练数据或凭据，面板读取权限应由工作台统一控制，训练程序应在输出前清理敏感内容。
 
 ## API
 

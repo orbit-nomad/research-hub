@@ -4,6 +4,7 @@ import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.request import Request, urlopen
@@ -47,6 +48,8 @@ def submission_time(value, region):
         offset = re.fullmatch(r"UTC([+-])([0-9]{1,2})(?::([0-9]{2}))?", region)
         if offset:
             sign, hours, minutes = offset.groups()
+            if int(minutes or 0) >= 60:
+                return None
             delta = timedelta(hours=int(hours), minutes=int(minutes or 0))
             zone = timezone(delta if sign == "+" else -delta)
         elif region == "AoE":
@@ -60,10 +63,14 @@ def submission_time(value, region):
 
 def upcoming(series_list, now):
     items = []
-    if not isinstance(series_list, list) or not any(s.get("rank", {}).get("ccf") == "A" for s in series_list):
+    if not isinstance(series_list, list):
+        raise ValueError("CCFDDL data is missing conference series")
+    ranked = [s for s in series_list if isinstance(s, dict) and isinstance(s.get("rank"), dict)
+              and s["rank"].get("ccf") == "A"]
+    if not ranked:
         raise ValueError("CCFDDL data is missing ranked conference series")
-    for series in series_list:
-        if series["rank"].get("ccf") != "A" or not is_relevant_conference(series.get("title")):
+    for series in ranked:
+        if not is_relevant_conference(series.get("title")):
             continue
         for edition in series["confs"]:
             region = edition.get("timezone")
@@ -100,17 +107,16 @@ def synchronize(data_dir: Path):
         with urlopen(req, timeout=30) as response:
             series = json.load(response)
         result = {"status": "ok", "items": upcoming(series, now), "updated_at": iso_utc(now)}
-    except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+    except (OSError, HTTPException, ValueError, TypeError, AttributeError, KeyError) as exc:
         result = {"items": [], "updated_at": None}
         for candidate in (target, Path(__file__).parent / "seed" / "deadlines.json"):
             try:
                 cached = json.loads(candidate.read_text(encoding="utf-8"))
                 if isinstance(cached.get("items"), list) and cached.get("updated_at"):
-                    result.update(cached)
-                    result["items"] = [
-                        item for item in cached["items"]
-                        if item["deadline"] > iso_utc(now) and is_relevant_conference(item.get("conference"))
-                    ]
+                    items = [item for item in cached["items"]
+                             if isinstance(item, dict) and is_relevant_conference(item.get("conference"))
+                             and isinstance(item.get("deadline"), str) and item["deadline"] > iso_utc(now)]
+                    result = {**cached, "items": items}
                     break
             except (OSError, ValueError, TypeError, AttributeError, KeyError):
                 continue

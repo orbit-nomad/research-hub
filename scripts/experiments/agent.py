@@ -1,7 +1,9 @@
 """Run an instrumented experiment, monitor a GPU machine, or resend offline events."""
 import argparse
+from contextlib import closing, ExitStack
 import csv
 import fcntl
+from http.client import HTTPException
 import io
 import json
 import os
@@ -14,7 +16,6 @@ import subprocess
 import sys
 import threading
 import time
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import uuid
@@ -66,22 +67,30 @@ class Spool:
     """Keep an exclusive process lock and a sequenced outbox on the GPU host."""
     def __init__(self, path, metadata=None):
         self.path = path
-        self.lockfile = open(path.with_suffix(".lock"), "a+")
-        try:
-            fcntl.flock(self.lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            self.lockfile.close()
-            raise
         self.mutex = threading.Lock()
-        self.db = sqlite3.connect(path, check_same_thread=False)
-        if metadata:
-            self.db.executescript("""
-                CREATE TABLE meta (body TEXT, finished INTEGER DEFAULT 0);
-                CREATE TABLE events (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, at REAL, value TEXT);
-            """)
-            self.db.execute("INSERT INTO meta(body) VALUES(?)", (json.dumps(metadata),))
-            self.db.commit()
-        self.metadata = json.loads(self.db.execute("SELECT body FROM meta").fetchone()[0])
+        with ExitStack() as opened:
+            self.lockfile = opened.enter_context(open(path.with_suffix(".lock"), "a+"))
+            fcntl.flock(self.lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            uri = path.resolve().as_uri() + ("?mode=rwc" if metadata is not None else "?mode=rw")
+            self.db = sqlite3.connect(uri, uri=True, check_same_thread=False)
+            opened.callback(self.db.close)
+            destination = os.environ["RESEARCH_HUB_URL"].rstrip("/")
+            if metadata is not None:
+                self.db.executescript("""
+                    CREATE TABLE meta (body TEXT, finished INTEGER DEFAULT 0);
+                    CREATE TABLE events (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, at REAL, value TEXT);
+                """)
+                stored = dict(metadata, destination=destination)
+                with self.db:
+                    self.db.execute("INSERT INTO meta(body) VALUES(?)", (json.dumps(stored),))
+            row = self.db.execute("SELECT body FROM meta").fetchone()
+            self.metadata = json.loads(row[0]) if row and isinstance(row[0], str) else None
+            if not isinstance(self.metadata, dict):
+                raise ValueError("Invalid experiment queue metadata")
+            # Older queues did not record the destination and use the configured hub.
+            if self.metadata.pop("destination", destination) != destination:
+                raise ValueError("队列属于另一个工作台，请使用创建实验时的 RESEARCH_HUB_URL 续传")
+            opened.pop_all()
 
     def add(self, kind, value):
         self.add_batch([(kind, value)])
@@ -101,25 +110,24 @@ class Spool:
             return False
         events = [dict(seq=s, kind=k, at=a, value=json.loads(v)) for s, k, a, v in rows]
         response = post("events", {**self.metadata, "events": events})
-        if type(response.get("ack")) is not int or response["ack"] < rows[-1][0]:
+        if not isinstance(response, dict) or type(response.get("ack")) is not int or response["ack"] < rows[-1][0]:
             raise ValueError("Invalid server acknowledgement")
         with self.mutex, self.db:
             self.db.execute("DELETE FROM events WHERE seq<=?", (rows[-1][0],))
         return True
 
     def close(self):
-        with self.mutex:
-            empty = not self.db.execute("SELECT 1 FROM events LIMIT 1").fetchone()
-            done = self.db.execute("SELECT finished FROM meta").fetchone()[0]
-            self.db.close()
-        if empty and done:
-            self.path.unlink()
-            self.path.with_suffix(".lock").unlink(missing_ok=True)
-        self.lockfile.close()
-        return bool(empty)
+        with self.lockfile:
+            with self.mutex, closing(self.db):
+                empty = not self.db.execute("SELECT 1 FROM events LIMIT 1").fetchone()
+                done = self.db.execute("SELECT finished FROM meta").fetchone()[0]
+            if empty and done:
+                self.path.unlink()
+                self.path.with_suffix(".lock").unlink(missing_ok=True)
+            return empty
 
 
-NETWORK_ERRORS = (HTTPError, URLError, OSError, ValueError)
+NETWORK_ERRORS = (OSError, HTTPException, ValueError)
 
 
 def uploader(spool, stop):
@@ -239,17 +247,16 @@ def sync():
     errors = False
     for path in spool_directory().glob("*.db"):
         try:
-            spool = Spool(path)
-        except BlockingIOError:
-            continue
-        try:
-            while spool.drain_batch():
-                pass
-        except NETWORK_ERRORS as err:
+            try:
+                spool = Spool(path)
+            except BlockingIOError:
+                continue  # The active experiment still owns this queue.
+            with closing(spool):
+                while spool.drain_batch():
+                    pass
+        except (OSError, HTTPException, TypeError, ValueError, sqlite3.Error) as err:
             print(f"[research-hub] {path.name}: {err}", file=sys.stderr)
             errors = True
-        finally:
-            spool.close()
     return int(errors)
 
 

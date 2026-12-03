@@ -124,26 +124,40 @@ def observe(provider, headers, status=200, observed_at=None, account_id=""):
                                 used_percent=pct, reset_at=reset_time(reset, at)))
     if not windows:
         return
-    exhausted = [w for w in windows if w["name"] not in ("seven_day_opus", "seven_day_sonnet")
-                 and (w["remaining"] == 0 or w["used_percent"] == 100)]
     observed = iso(at)
-    due = max((w["reset_at"] for w in exhausted if w["reset_at"] and w["reset_at"] >= observed), default=None)
     for w in windows:
         w["observed_at"] = observed
-    provider = account_scope(provider, account_id)
+    scope = account_scope(provider, account_id)
     with connection() as db:
-        ensure(db, provider)
-        old = db.execute("SELECT windows,observed_reset FROM quotas WHERE provider=?", (provider,)).fetchone()
+        ensure(db, scope)
+        old = db.execute("SELECT windows,observed_reset FROM quotas WHERE provider=?", (scope,)).fetchone()
         prior = json.loads(old["windows"])
         if prior and prior[0]["observed_at"] > observed:
             return
+        if not provider.endswith("-cli"):
+            # API responses can report requests and tokens independently. Keep a
+            # missing window until its reset, or for one hour if no reset is known.
+            names = {w["name"] for w in windows}
+            for window in prior:
+                if window["name"] in names:
+                    continue
+                expires = parse_time(window["reset_at"]) if window["reset_at"] else (
+                    parse_time(window["observed_at"]) + timedelta(hours=1))
+                if expires > at:
+                    windows.append(window)
+        exhausted = [w for w in windows if w["name"] not in ("seven_day_opus", "seven_day_sonnet")
+                     and (w["remaining"] == 0 or w["used_percent"] == 100)]
         pending = old["observed_reset"]
         if not PINGING.get():
-            # A probe may already see the replenished window while its due greeting is pending.
-            if due or not pending or pending > observed:
-                pending = due
+            if any(w["reset_at"] is None for w in exhausted):
+                pending = None
+            else:
+                due = max((w["reset_at"] for w in exhausted if w["reset_at"] >= observed), default=None)
+                # A replenishment report may arrive before a due greeting is reserved.
+                if due or not pending or pending > observed:
+                    pending = due
         db.execute("UPDATE quotas SET windows=?, observed_reset=? WHERE provider=?",
-                   (json.dumps(windows), pending, provider))
+                   (json.dumps(windows), pending, scope))
 
 
 def account_scope(provider, account_id):
