@@ -8,19 +8,33 @@
   overflow: hidden;
 }
 
-/* Translucent Floating macOS Toolbar */
+/* macOS 26 Floating Pill Toolbar — Detached Translucent Glass Clusters */
 .topbar {
-  height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 18px 0 18px;
+  height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 6px);
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 2px 14px;
   display: flex;
   align-items: center;
-  gap: 14px;
-  border-top: 0;
-  border-left: 0;
-  border-right: 0;
-  border-bottom: 1px solid var(--hairline-soft);
+  gap: 10px;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
   z-index: 30;
   flex-shrink: 0;
+}
+
+.topbar-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--glass-pane-bg);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(32px) saturate(200%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--rim-specular), 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 html.macos-native .topbar {
@@ -40,12 +54,18 @@ html.macos-native .hud-strip {
   gap: 9px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 14px;
   letter-spacing: -0.02em;
   color: var(--ink-strong);
-  padding: 6px 10px 6px 6px;
+  height: 36px;
+  padding: 0 14px 0 7px;
   border-radius: var(--r-pill);
-  transition: transform var(--dur-press) var(--ease-out), background var(--dur-fast);
+  background: var(--glass-pane-bg);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(32px) saturate(200%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--rim-specular), 0 6px 20px rgba(0, 0, 0, 0.14);
+  transition: transform var(--dur-press) var(--ease-out), background var(--dur-fast), border-color var(--dur-fast);
   flex-shrink: 0;
 }
 .brand-btn:active {

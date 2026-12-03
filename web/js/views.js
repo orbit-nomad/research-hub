@@ -85,6 +85,42 @@ function buildSparklineSVG(points) {
   return svg;
 }
 
+function makeAgentEmblem(agentId) {
+  const wrap = el('span', 'agent-emblem');
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const p = document.createElementNS(ns, 'path');
+  if (agentId === 'claude_code') {
+    p.setAttribute('d', 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9');
+  } else if (agentId === 'codex') {
+    p.setAttribute('d', 'M12 3 19.5 7.3v9.4L12 21l-7.5-4.3V7.3L12 3Zm0 5.2v7.6M8.5 10l7 4');
+  } else if (agentId === 'antigravity') {
+    p.setAttribute('d', 'M12 4 19 19H5L12 4Zm0 6.5 2.8 5.5H9.2L12 10.5Z');
+  } else {
+    p.setAttribute('d', 'M4 14.5c2.2-5 5.2-7.5 8-7.5 3.2 0 5.5 2.4 8 5.2-2.2 3.4-5 5.3-8.4 5.3-2.9 0-5.4-1-7.6-3Z');
+  }
+  svg.appendChild(p);
+  wrap.appendChild(svg);
+  return wrap;
+}
+
+function agentStatusLabel(ag) {
+  if (ag.status === 'ok') return '在线';
+  if (ag.status === 'warning') return '偏高';
+  if (ag.status === 'critical') return '告急';
+  if (ag.status === 'exhausted') return '已耗尽';
+  if (ag.auth_route === 'relay') return '中转接入';
+  if (ag.auth_route === 'api') return 'API 接入';
+  if (ag.auth_route === 'account') return '账号已连';
+  return ag.detected ? '本地就绪' : '未安装';
+}
+
 /* ============================================================================
  * 1. OVERVIEW BENTO COCKPIT
  * ==========================================================================*/
@@ -144,9 +180,15 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
 
   const agGrid = el('div', 'bento-grid');
   (data.agents || []).forEach((ag) => {
-    const box = el('div', 'list-item span-4');
+    const box = el('div', 'list-item clickable span-4');
     box.style.gridColumn = 'span 3';
+    box.addEventListener('click', () => onOpenAssistant('quota'));
     const top = el('div', 'card-head');
+    const idWrap = el('div');
+    idWrap.style.display = 'flex';
+    idWrap.style.alignItems = 'center';
+    idWrap.style.gap = '9px';
+    idWrap.append(makeAgentEmblem(ag.agent_id), el('span', 'card-title', ag.name));
     const stCls =
       ag.status === 'ok'
         ? 'badge-ok'
@@ -154,8 +196,10 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
         ? 'badge-warn'
         : ag.status === 'critical' || ag.status === 'exhausted'
         ? 'badge-crit'
+        : ag.detected
+        ? 'badge-strong'
         : '';
-    top.append(el('span', 'card-title', ag.name), el('span', `badge ${stCls}`, ag.status));
+    top.append(idWrap, el('span', `badge ${stCls}`, agentStatusLabel(ag)));
     box.appendChild(top);
 
     const pct = typeof ag.primary_used_pct === 'number' ? Math.round(ag.primary_used_pct) : null;
@@ -174,7 +218,23 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
     } else if (ag.balance && ag.balance.amount !== undefined) {
       box.appendChild(el('div', 'mono', `${ag.balance.currency || 'USD'} ${ag.balance.amount}`));
     } else {
-      box.appendChild(el('div', 'card-meta', ag.detected ? '已检测 · 待配额同步' : '未检测到本地 CLI'));
+      const routeHint =
+        ag.account_label ||
+        (ag.auth_route === 'relay'
+          ? '第三方中转通道已检测'
+          : ag.auth_route === 'api'
+          ? '官方 API 通道已检测'
+          : ag.detected
+          ? '本机 CLI 已就绪'
+          : '未检测到本地安装');
+      const mh = el('div', 'meter-head');
+      mh.append(el('span', 'card-meta', routeHint), el('span', 'mono card-meta', ag.auth_route || 'cli'));
+      const track = el('div', 'meter-track');
+      const fill = el('div', 'meter-fill');
+      fill.style.width = ag.detected ? '16%' : '0%';
+      fill.style.opacity = '0.32';
+      track.appendChild(fill);
+      box.append(mh, track);
     }
     agGrid.appendChild(box);
   });
@@ -226,6 +286,46 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
     runList.appendChild(el('div', 'card-meta', '暂无进行中的训练实验'));
   }
   gpuCard.appendChild(runList);
+
+  // Balanced Cluster Health & Live Loss Sparkline Strip (eliminates dead vertical space)
+  const miniGrid = el('div', 'gpu-mini-grid');
+  const utilCell = el('div', 'gpu-mini-cell');
+  const utilPct = Math.max(0, Math.min(100, Math.round(g.avg_util_pct || 0)));
+  const uHead = el('div', 'meter-head');
+  uHead.append(el('span', 'card-meta', '集群平均算力负载'), el('span', 'mono', `${utilPct}%`));
+  const uTrack = el('div', 'meter-track');
+  const uFill = el('div', `meter-fill ${utilPct >= 92 ? 'warn' : 'ok'}`);
+  uFill.style.width = `${utilPct}%`;
+  uTrack.appendChild(uFill);
+  const tHead = el('div', 'meter-head');
+  const tempC = Math.round(g.hottest_c || 0);
+  tHead.append(el('span', 'card-meta', '最高核心温度'), el('span', 'mono', `${tempC}°C`));
+  const tTrack = el('div', 'meter-track');
+  const tFill = el('div', `meter-fill ${tempC >= 85 ? 'crit' : tempC >= 78 ? 'warn' : 'ok'}`);
+  tFill.style.width = `${Math.min(100, tempC)}%`;
+  tTrack.appendChild(tFill);
+  utilCell.append(uHead, uTrack, tHead, tTrack);
+
+  const sparkCell = el('div', 'gpu-mini-cell');
+  const firstRun = (data.runs || [])[0];
+  sparkCell.appendChild(
+    el('div', 'card-meta mono', firstRun ? `${firstRun.name || firstRun.run_key} · Loss 曲线` : '实验趋势'),
+  );
+  const sparkMount = el('div');
+  sparkCell.appendChild(sparkMount);
+  if (firstRun && firstRun.id) {
+    api
+      .get(`/api/telemetry/runs/${encodeURIComponent(firstRun.id)}/metrics?max_points=60`)
+      .then((mRes) => {
+        const s0 = mRes && mRes.series && mRes.series[0];
+        if (s0 && s0.points && s0.points.length) {
+          sparkMount.appendChild(buildSparklineSVG(s0.points));
+        }
+      })
+      .catch(() => {});
+  }
+  miniGrid.append(utilCell, sparkCell);
+  gpuCard.appendChild(miniGrid);
   grid.appendChild(gpuCard);
 
   // Card 3 (span-5): Upcoming CCF A Deadlines

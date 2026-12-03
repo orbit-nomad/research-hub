@@ -232,14 +232,15 @@ html {
   overscroll-behavior: none;
 }
 
-/* Sculpted Pure-Achromatic Light Field so Translucent Glass Visibly Refracts Depth */
+/* Sculpted Pure-Achromatic Silk Light Field so Liquid Glass Visibly Refracts Depth */
 body {
   margin: 0;
   min-height: 100dvh;
   background:
-    radial-gradient(960px 620px at 14% -6%, var(--canvas-field-1), transparent 62%),
-    radial-gradient(840px 580px at 88% 12%, var(--canvas-field-2), transparent 60%),
-    radial-gradient(920px 640px at 52% 106%, var(--canvas-field-3), transparent 64%),
+    radial-gradient(1100px 680px at 10% -10%, var(--canvas-field-1), transparent 58%),
+    radial-gradient(920px 620px at 90% 8%, var(--canvas-field-2), transparent 56%),
+    radial-gradient(1000px 660px at 48% 108%, var(--canvas-field-3), transparent 60%),
+    conic-gradient(from 215deg at 64% 38%, transparent 0deg, rgba(var(--ink-rgb), 0.028) 70deg, transparent 150deg, rgba(var(--ink-rgb), 0.022) 260deg, transparent 360deg),
     var(--canvas-bg);
   background-attachment: fixed;
   color: var(--ink);
