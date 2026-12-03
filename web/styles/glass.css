@@ -1,0 +1,71 @@
+/* Research Hub — Pure Achromatic Liquid Glass Materials (DESIGN.md §2.2) */
+
+.glass-heavy {
+  background: var(--glass-heavy-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--rim-specular);
+}
+
+.glass-card {
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--rim-specular), var(--shadow-card);
+}
+
+.glass-elevated {
+  background: var(--glass-elevated-bg);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--rim-specular), var(--shadow-elevated);
+}
+
+.glass-pill {
+  background: var(--fill-subtle);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.08);
+}
+
+/* Native macOS vibrancy adjustments */
+html.macos-native .glass-heavy {
+  background: rgba(20, 20, 22, 0.48);
+}
+html.macos-native[data-theme="light"] .glass-heavy {
+  background: rgba(248, 248, 250, 0.56);
+}
+
+/* Accessibility overrides */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-heavy,
+  .glass-card,
+  .glass-elevated {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface-solid) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-heavy,
+  .glass-card,
+  .glass-elevated,
+  .glass-pill {
+    border-color: var(--ink-secondary) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
