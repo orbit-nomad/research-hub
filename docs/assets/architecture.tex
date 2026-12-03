@@ -1,0 +1,326 @@
+% Research Hub — Publication-Grade LaTeX / TikZ System Architecture Diagram
+% Build Dark:  xelatex -interaction=nonstopmode -jobname=arch-dark docs/assets/architecture.tex
+% Build Light: xelatex -interaction=nonstopmode -jobname=arch-light "\def\lightmode{}\input{docs/assets/architecture.tex}"
+\documentclass[tikz,border=0pt]{standalone}
+
+\usepackage{fontspec}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\IfFontExistsTF{Helvetica Neue}{%
+  \setsansfont{Helvetica Neue}[BoldFont={Helvetica Neue Medium}]
+}{%
+  \setsansfont{Latin Modern Sans}
+}
+\IfFontExistsTF{Menlo}{%
+  \setmonofont{Menlo}[Scale=0.80]
+}{%
+  \setmonofont{Latin Modern Mono}[Scale=0.84]
+}
+\renewcommand{\familydefault}{\sfdefault}
+
+% Adaptive Dark / Light Palette
+\ifdefined\lightmode
+  \definecolor{canvasbg}{HTML}{F3F5F9}
+  \definecolor{groupbg}{HTML}{FFFFFF}
+  \definecolor{groupborder}{HTML}{D5DCE6}
+  \definecolor{cardbg}{HTML}{F8FAFD}
+  \definecolor{cardborder}{HTML}{D0D9E6}
+  \definecolor{busbg}{HTML}{EDF6FF}
+  \definecolor{busborder}{HTML}{7DD3FC}
+  \definecolor{storebg}{HTML}{FFFFFF}
+  \definecolor{extbg}{HTML}{FFFFFF}
+  \definecolor{inkstrong}{HTML}{0F172A}
+  \definecolor{inkbody}{HTML}{334155}
+  \definecolor{inkmuted}{HTML}{64748B}
+  \definecolor{linecolor}{HTML}{64748B}
+  \definecolor{lineblue}{HTML}{0284C7}
+  \definecolor{skyfg}{HTML}{0284C7}
+  \definecolor{skybg}{HTML}{E0F2FE}
+  \definecolor{indigofg}{HTML}{4F46E5}
+  \definecolor{indigobg}{HTML}{E0E7FF}
+  \definecolor{amberfg}{HTML}{D97706}
+  \definecolor{amberbg}{HTML}{FEF3C7}
+  \definecolor{emeraldfg}{HTML}{059669}
+  \definecolor{emeraldbg}{HTML}{D1FAE5}
+  \definecolor{rosefg}{HTML}{E11D48}
+  \definecolor{rosebg}{HTML}{FFE4E6}
+  \definecolor{violetfg}{HTML}{7C3AED}
+  \definecolor{violetbg}{HTML}{EDE9FE}
+  \definecolor{cyanfg}{HTML}{0891B2}
+  \definecolor{cyanbg}{HTML}{CFFAFE}
+\else
+  \definecolor{canvasbg}{HTML}{0A0C11}
+  \definecolor{groupbg}{HTML}{11141C}
+  \definecolor{groupborder}{HTML}{232A38}
+  \definecolor{cardbg}{HTML}{161A24}
+  \definecolor{cardborder}{HTML}{2A3345}
+  \definecolor{busbg}{HTML}{101B29}
+  \definecolor{busborder}{HTML}{38BDF8}
+  \definecolor{storebg}{HTML}{11141C}
+  \definecolor{extbg}{HTML}{11141C}
+  \definecolor{inkstrong}{HTML}{F8FAFC}
+  \definecolor{inkbody}{HTML}{CBD5E1}
+  \definecolor{inkmuted}{HTML}{94A3B8}
+  \definecolor{linecolor}{HTML}{64748B}
+  \definecolor{lineblue}{HTML}{56BFFF}
+  \definecolor{skyfg}{HTML}{60C8FF}
+  \definecolor{skybg}{HTML}{10263A}
+  \definecolor{indigofg}{HTML}{939DFF}
+  \definecolor{indigobg}{HTML}{1B1F3A}
+  \definecolor{amberfg}{HTML}{FBBF24}
+  \definecolor{amberbg}{HTML}{2E2312}
+  \definecolor{emeraldfg}{HTML}{34D399}
+  \definecolor{emeraldbg}{HTML}{102A24}
+  \definecolor{rosefg}{HTML}{FB7185}
+  \definecolor{rosebg}{HTML}{2F1620}
+  \definecolor{violetfg}{HTML}{C084FC}
+  \definecolor{violetbg}{HTML}{251938}
+  \definecolor{cyanfg}{HTML}{22D3EE}
+  \definecolor{cyanbg}{HTML}{0F2A33}
+\fi
+
+\begin{document}
+\begin{tikzpicture}[
+  >=Stealth,
+  every node/.style={font=\sffamily},
+  layerbox/.style={
+    rounded corners=10pt,
+    fill=groupbg,
+    draw=groupborder,
+    line width=0.8pt,
+  },
+  card/.style={
+    rounded corners=7pt,
+    fill=cardbg,
+    draw=cardborder,
+    line width=0.7pt,
+    align=left,
+    inner xsep=9pt,
+    inner ysep=7.5pt,
+  },
+  pill/.style={
+    rounded corners=4pt,
+    inner xsep=6pt,
+    inner ysep=2.6pt,
+    font=\scriptsize\bfseries,
+  },
+  busnode/.style={
+    rounded corners=5pt,
+    fill=cardbg,
+    draw=busborder!50!cardborder,
+    line width=0.65pt,
+    inner xsep=8pt,
+    inner ysep=5.2pt,
+    font=\footnotesize\bfseries,
+    text=inkstrong,
+  },
+  flow/.style={
+    ->,
+    line width=0.95pt,
+    draw=linecolor,
+    rounded corners=5pt,
+  },
+  flowblue/.style={
+    ->,
+    line width=1.05pt,
+    draw=lineblue,
+    rounded corners=5pt,
+  },
+  flowdash/.style={
+    <->,
+    dashed,
+    line width=0.9pt,
+    draw=linecolor,
+    rounded corners=4pt,
+  },
+  lbl/.style={
+    font=\tiny\ttfamily,
+    text=inkmuted,
+    fill=canvasbg,
+    inner xsep=3.5pt,
+    inner ysep=1.5pt,
+  }
+]
+
+% Full Canvas Background
+\path[fill=canvasbg] (-0.80,-16.78) rectangle (19.60,2.55);
+
+% ============================================================================
+% HEADER BANNER
+% ============================================================================
+\node[anchor=west, text=inkstrong, font=\Large\bfseries] at (0,1.76) {Research Hub \textcolor{inkmuted}{\textmd{\large\textbar}} \textcolor{skyfg}{\large System Architecture}};
+\node[anchor=west, text=inkmuted, font=\footnotesize] at (0,1.24) {Local-First Personal Research Cockpit \(\cdot\) Pure Python Stdlib (3.9--3.13) + Zero-Build Native Web};
+
+\node[pill, fill=skybg, text=skyfg, anchor=east] (leg1) at (18.80,1.64) {HTTP / JSON};
+\node[pill, fill=violetbg, text=violetfg, left=6pt of leg1] (leg2) {SSE Stream};
+\node[pill, fill=emeraldbg, text=emeraldfg, left=6pt of leg2] (leg3) {SQLite WAL};
+\node[pill, fill=amberbg, text=amberfg, left=6pt of leg3] (leg4) {Offline Seed};
+
+% ============================================================================
+% TIER 1: CLIENT SURFACES  (y = 0.65 .. -2.35)
+% ============================================================================
+\path[layerbox] (0,0.65) rectangle (18.80,-2.35);
+\node[anchor=west, text=inkmuted, font=\scriptsize\bfseries] at (0.34,0.28) {01 \ \ CLIENT SURFACES};
+
+\node[card, text width=3.78cm, minimum height=1.96cm, anchor=north west] (c1) at (0.34,-0.04) {%
+  {\color{skyfg}\scriptsize\textbf{WEB}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Desktop Browser}}\\[3pt]
+  {\color{inkmuted}\scriptsize Zero-Build ESM \(\cdot\) KaTeX}\\
+  {\color{inkmuted}\scriptsize \texttt{⌘K} Spotlight \(\cdot\) Split AI}
+};
+
+\node[card, text width=3.78cm, minimum height=1.96cm, anchor=north west] (c2) at (4.92,-0.04) {%
+  {\color{indigofg}\scriptsize\textbf{MACOS}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Native Swift App}}\\[3pt]
+  {\color{inkmuted}\scriptsize AppKit \texttt{NSVisualEffectView}}\\
+  {\color{inkmuted}\scriptsize \texttt{WKWebView} Vibrancy Shell}
+};
+
+\node[card, text width=3.78cm, minimum height=1.96cm, anchor=north west] (c3) at (9.50,-0.04) {%
+  {\color{cyanfg}\scriptsize\textbf{IPHONE}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Standalone PWA}}\\[3pt]
+  {\color{inkmuted}\scriptsize Dynamic Island Safe-Area}\\
+  {\color{inkmuted}\scriptsize Floating Dock \(\cdot\) \texttt{sw.js}}
+};
+
+\node[card, text width=3.78cm, minimum height=1.96cm, anchor=north west] (c4) at (14.08,-0.04) {%
+  {\color{emeraldfg}\scriptsize\textbf{WIDGETS}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Scriptable iOS}}\\[3pt]
+  {\color{inkmuted}\scriptsize 4 Sizes + Lock Screen}\\
+  {\color{inkmuted}\scriptsize \texttt{/api/widget} \(\sim 1.1\,\mathrm{KB}\)}
+};
+
+% ============================================================================
+% TIER 2: LOCAL API & REAL-TIME TRANSPORT  (y = -3.35 .. -5.15)
+% ============================================================================
+\path[rounded corners=10pt, fill=busbg, draw=busborder!75!cardborder, line width=0.95pt] (0,-3.35) rectangle (18.80,-5.15);
+
+\node[anchor=west, text=inkstrong, font=\small\bfseries] at (0.34,-3.78) {%
+  {\color{skyfg}\scriptsize 02}\ \ \texttt{server/app.py} \ \textcolor{inkmuted}{\textmd{\footnotesize ThreadingHTTPServer \(\cdot\) \texttt{127.0.0.1:8765}}}%
+};
+\node[pill, fill=skybg, text=skyfg, anchor=east] at (18.46,-3.78) {Zero Dependencies};
+
+\node[busnode, anchor=west] (b1) at (0.34,-4.56) {REST API Router};
+\node[busnode, right=12pt of b1] (b2) {SSE Event Broker};
+\node[busnode, right=12pt of b2] (b3) {Bearer \& Origin Guard};
+\node[busnode, right=12pt of b3] (b4) {Background Scheduler};
+\node[busnode, right=12pt of b4] (b5) {Static + ETag Cache};
+
+% Arrows: Tier 1 -> Tier 2 (clean vertical channel y = -2.35 .. -3.35)
+\foreach \x/\txt in {c1/{REST + SSE}, c2/{Loopback}, c3/{LAN / Token}, c4/{ETag Poll}} {
+  \draw[flowblue] (\x.south |- 0,-2.35) -- node[lbl, pos=0.48] {\txt} (\x.south |- 0,-3.35);
+}
+
+% ============================================================================
+% TIER 3: DOMAIN ENGINES  (y = -6.15 .. -12.10)
+% ============================================================================
+\path[layerbox] (0,-6.15) rectangle (18.80,-12.10);
+\node[anchor=west, text=inkmuted, font=\scriptsize\bfseries] at (0.34,-6.52) {03 \ \ DOMAIN ENGINES \ \texttt{server/*.py}};
+
+% Row 1 (y = -6.82 .. -8.80)
+\node[card, text width=5.12cm, minimum height=1.96cm, anchor=north west] (e1) at (0.34,-6.82) {%
+  {\color{indigofg}\scriptsize\textbf{PAPERS}} \ {\color{inkmuted}\tiny\texttt{papers.py}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Top-Venue Radar \& Reader}}\\[3pt]
+  {\color{inkmuted}\scriptsize CCF 7th + 3-Edition Filter}\\
+  {\color{inkmuted}\scriptsize \(\S 0\text{--}\S 13\) Structured Deep Read}
+};
+
+\node[card, text width=5.12cm, minimum height=1.96cm, anchor=north west] (e2) at (6.52,-6.82) {%
+  {\color{amberfg}\scriptsize\textbf{IDEAS}} \ {\color{inkmuted}\tiny\texttt{ideas.py}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Idea Bank \& Versioning}}\\[3pt]
+  {\color{inkmuted}\scriptsize Auto-Ingest \(\S 13\) Follow-ups}\\
+  {\color{inkmuted}\scriptsize Immutable Excerpt \(\cdot\) 409 Rev}
+};
+
+\node[card, text width=5.12cm, minimum height=1.96cm, anchor=north west] (e3) at (12.70,-6.82) {%
+  {\color{violetfg}\scriptsize\textbf{ASSISTANT}} \ {\color{inkmuted}\tiny\texttt{assistant.py}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{AI Chat \& Multi-Agent Collab}}\\[3pt]
+  {\color{inkmuted}\scriptsize Auto Paper Context Injection}\\
+  {\color{inkmuted}\scriptsize Parallel / Staged Orca Runs}
+};
+
+% Row 2 (y = -9.76 .. -11.74) -- spacious 0.96cm horizontal corridor between rows!
+\node[card, text width=5.12cm, minimum height=1.96cm, anchor=north west] (e4) at (0.34,-9.76) {%
+  {\color{skyfg}\scriptsize\textbf{HUD}} \ {\color{inkmuted}\tiny\texttt{agents\_hud.py}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{4-Agent Quota Monitor}}\\[3pt]
+  {\color{inkmuted}\scriptsize Local CLI / Account / Relay}\\
+  {\color{inkmuted}\scriptsize Exhaustion Auto-Pause Gate}
+};
+
+\node[card, text width=5.12cm, minimum height=1.96cm, anchor=north west] (e5) at (6.52,-9.76) {%
+  {\color{emeraldfg}\scriptsize\textbf{TELEMETRY}} \ {\color{inkmuted}\tiny\texttt{telemetry.py}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{GPU Cluster \& Experiments}}\\[3pt]
+  {\color{inkmuted}\scriptsize \texttt{nvidia-smi} \(\cdot\) SSH \(\cdot\) Push}\\
+  {\color{inkmuted}\scriptsize Live Loss / Metric Sparklines}
+};
+
+\node[card, text width=5.12cm, minimum height=1.96cm, anchor=north west] (e6) at (12.70,-9.76) {%
+  {\color{rosefg}\scriptsize\textbf{FEEDS \& ZOTERO}} \ {\color{inkmuted}\tiny\texttt{feeds.py / zotero.py}}\\[-1pt]
+  {\color{inkstrong}\small\textbf{Deadlines, News \& Archiving}}\\[3pt]
+  {\color{inkmuted}\scriptsize CCFDDL (AoE) \(\cdot\) RSS / TG}\\
+  {\color{inkmuted}\scriptsize Dual-Mode Web API / WebDAV}
+};
+
+% Clean internal data-flow connectors inside the generous 0.96cm corridor (y = -9.28)
+\draw[flow, draw=amberfg!90!linecolor] (e1.east) -- node[lbl, fill=groupbg, yshift=7pt] {\(\S 13\)} (e2.west);
+\draw[flow, draw=skyfg!90!linecolor] (e4.north) -- (e4.north |- 0,-9.28) -- node[lbl, fill=groupbg, pos=0.5] {quota gate} (e3.south |- 0,-9.28) -- (e3.south);
+
+% Arrows: Tier 2 -> Tier 3 (clean vertical channel y = -5.15 .. -6.15)
+\draw[flowblue] (3.22,-5.15) -- (3.22,-6.15);
+\draw[flowblue] (9.40,-5.15) -- node[lbl, pos=0.48] {Dispatch \& SSE Events} (9.40,-6.15);
+\draw[flowblue] (15.58,-5.15) -- (15.58,-6.15);
+
+% ============================================================================
+% TIER 4: LOCAL STORAGE & EXTERNAL ECOSYSTEM  (y = -13.10 .. -16.12)
+% ============================================================================
+% Left Panel: Local Storage
+\path[rounded corners=10pt, fill=storebg, draw=groupborder, line width=0.8pt] (0,-13.10) rectangle (9.12,-16.12);
+\node[anchor=west, text=inkmuted, font=\scriptsize\bfseries] at (0.34,-13.46) {04 \ \ LOCAL STORAGE \ \texttt{\textasciitilde/.research-hub/}};
+
+\node[card, text width=3.54cm, minimum height=2.04cm, anchor=north west] (s1) at (0.34,-13.76) {%
+  {\color{emeraldfg}\scriptsize\textbf{SQLITE WAL}}\\[2pt]
+  {\color{inkstrong}\scriptsize\texttt{ideas.sqlite3}}\\
+  {\color{inkstrong}\scriptsize\texttt{telemetry.sqlite3}}\\[3pt]
+  {\color{inkmuted}\tiny Snapshots \(\cdot\) GPUs \(\cdot\) Metrics}
+};
+
+\node[card, text width=3.54cm, minimum height=2.04cm, anchor=north west] (s2) at (4.66,-13.76) {%
+  {\color{amberfg}\scriptsize\textbf{ATOMIC JSON + 0600}}\\[2pt]
+  {\color{inkstrong}\scriptsize\texttt{cache/*.json}}\\
+  {\color{inkstrong}\scriptsize\texttt{settings.json}}\\[3pt]
+  {\color{inkmuted}\tiny Atomic Replace \(\cdot\) Seed Fallback}
+};
+
+% Right Panel: External Ecosystem
+\path[rounded corners=10pt, fill=extbg, draw=groupborder, line width=0.8pt] (9.68,-13.10) rectangle (18.80,-16.12);
+\node[anchor=west, text=inkmuted, font=\scriptsize\bfseries] at (10.02,-13.46) {05 \ \ LOCAL AGENTS, FEEDS \& REMOTE NODES};
+
+\node[card, text width=2.16cm, minimum height=2.04cm, anchor=north west] (x1) at (10.02,-13.76) {%
+  {\color{skyfg}\scriptsize\textbf{AGENTS}}\\[3pt]
+  {\color{inkstrong}\footnotesize 4 CLIs / API}\\[4pt]
+  {\color{inkmuted}\tiny CC \(\cdot\) CX \(\cdot\) AG \(\cdot\) DS}\\
+  {\color{inkmuted}\tiny Local \& Relay}
+};
+
+\node[card, text width=2.16cm, minimum height=2.04cm, anchor=north west] (x2) at (12.90,-13.76) {%
+  {\color{indigofg}\scriptsize\textbf{FEEDS}}\\[3pt]
+  {\color{inkstrong}\footnotesize Radar / DDL}\\[4pt]
+  {\color{inkmuted}\tiny arXiv \(\cdot\) RSS \(\cdot\) TG}\\
+  {\color{inkmuted}\tiny CCF 7th + AoE}
+};
+
+\node[card, text width=2.16cm, minimum height=2.04cm, anchor=north west] (x3) at (15.78,-13.76) {%
+  {\color{rosefg}\scriptsize\textbf{SYNC}}\\[3pt]
+  {\color{inkstrong}\footnotesize Zotero / GPU}\\[4pt]
+  {\color{inkmuted}\tiny WebDAV \(\cdot\) API}\\
+  {\color{inkmuted}\tiny Push Reporter}
+};
+
+% Arrows: Tier 3 -> Tier 4 (clean vertical channel y = -12.10 .. -13.10)
+\draw[flowdash] (4.56,-12.10) -- node[lbl, pos=0.48] {WAL / Atomic I/O} (4.56,-13.10);
+\draw[flowdash] (14.24,-12.10) -- node[lbl, pos=0.48] {HTTPS / Subprocess / Push} (14.24,-13.10);
+
+\end{tikzpicture}
+\end{document}

@@ -14,7 +14,7 @@
 
 <p>
   A calm, <strong>local-first personal research cockpit</strong> for <strong>Embodied AI, World Models, Video Generation &amp; Deep Learning</strong>.<br />
-  Pure Python standard library + zero-build native Web in an achromatic <strong>Liquid Glass</strong> interface across Browser, macOS, iPhone PWA &amp; iOS Widgets.
+  Pure Python stdlib + zero-build Web in a translucent <strong>Liquid Glass</strong> interface across Browser, macOS, iPhone PWA &amp; iOS Widgets.
 </p>
 
 </div>
@@ -34,9 +34,9 @@
 </p>
 
 <p align="center">
-  <img alt="14-Section Deep Reader with Sticky TOC, Offline KaTeX, and Floating Split AI Assistant" src="docs/assets/showcase-reader-dark.png" width="96%" />
+  <img alt="14-Section Deep Reader with Floating Outline Bar, Offline KaTeX, and Split AI Assistant" src="docs/assets/showcase-reader-dark.png" width="96%" />
   <br />
-  <sub>14-section (§0–§13) deep reader with sticky TOC and offline KaTeX · Resizable non-occluding split AI assistant with auto-injected paper context.</sub>
+  <sub>14-section (§0–§13) deep reader with floating outline bar &amp; offline KaTeX · Resizable split AI assistant with paper context.</sub>
 </p>
 
 <table>
@@ -74,7 +74,7 @@
 
 ## Features
 
-- **Top-Venue Paper Radar & 14-Section Reader** — Scrapes [Embodied AI Radar](https://embodied-ai-radar.com/index.html) filtered by CCF 7th Edition & recent 3 editions (`AAAI / ACL / CVPR / ICCV / ICLR / ICML / NeurIPS` Oral/Spotlight/Highlight/Awards + `ACM MM` Best/Outstanding), with sticky TOC and offline KaTeX (`§0–§13`).
+- **Top-Venue Paper Radar & 14-Section Reader** — Scrapes [Embodied AI Radar](https://embodied-ai-radar.com/index.html) filtered by CCF 7th Edition & recent 3 editions (`AAAI / ACL / CVPR / ICCV / ICLR / ICML / NeurIPS` Oral/Spotlight/Highlight/Awards + `ACM MM` Best/Outstanding), with floating outline navigation and offline KaTeX (`§0–§13`).
 - **Dual-Mode Zotero & Idea Bank** — Official Web API v3 direct push or API-key-free WebDAV inbox (`scripts/zotero_webdav_sync.py --watch`). Auto-extracts `§13 Follow-up Ideas` into `ideas.sqlite3` with immutable original excerpts, version history & cross-device sync.
 - **Split-Screen AI Assistant & Multi-Agent Collab** — Non-occluding resizable pane (`Chat | Collab | Models | Quotas`) supporting **Claude Code, Antigravity, Codex, DeepSeek Harness** local accounts, official APIs, and relays, with parallel/staged Orca-style collaboration.
 - **Real-Time Agent Quota HUD** — Auto-detects local agent CLIs, monitors live session/weekly quotas & relay balances, and pauses collaboration when an agent hits its limit.
@@ -96,8 +96,10 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arch-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/arch-light.png" />
-    <img alt="Research Hub System Architecture" src="docs/assets/arch-dark.png" width="100%" />
+    <img alt="Research Hub System Architecture (LaTeX TikZ)" src="docs/assets/arch-dark.png" width="100%" />
   </picture>
+  <br />
+  <sub>Typeset in LaTeX / TikZ (<a href="docs/assets/architecture.tex">architecture.tex</a>) — Clients · Local API &amp; SSE Hub · Domain Engines · Storage &amp; External Connectors.</sub>
 </p>
 
 <div align="center">

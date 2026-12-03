@@ -14,7 +14,7 @@
 
 <p>
   专为 <strong>具身智能、世界模型、视频生成与深度学习研究者</strong> 打造的 <strong>本地优先个人科研工作台</strong>。<br />
-  纯 Python 标准库 + 零构建原生 Web，以纯无色 <strong>Liquid Glass</strong> 视觉体系贯通桌面浏览器、macOS 原生客户端、iPhone PWA 与 iOS 小组件。
+  纯 Python 标准库 + 零构建原生 Web，以高通透 <strong>Liquid Glass</strong> 视觉体系贯通浏览器、macOS 原生客户端、iPhone PWA 与 iOS 小组件。
 </p>
 
 </div>
@@ -34,9 +34,9 @@
 </p>
 
 <p align="center">
-  <img alt="14 节顶会论文深度精读与右侧悬浮分屏 AI 助手" src="docs/assets/showcase-reader-dark.png" width="96%" />
+  <img alt="14 节顶会论文深度精读与分屏 AI 助手" src="docs/assets/showcase-reader-dark.png" width="96%" />
   <br />
-  <sub>14 节（§0–§13）导师视角深度精读（粘性目录 + 离线 KaTeX）· 右侧无遮挡无级调宽分屏助手，自动带入论文上下文。</sub>
+  <sub>14 节（§0–§13）深度精读（悬浮目录 + 离线 KaTeX）· 右侧可拖拽分屏 AI 助手。</sub>
 </p>
 
 <table>
@@ -74,7 +74,7 @@
 
 ## 核心能力
 
-- **每日顶会论文雷达 & 14 节深度精读** — 抓取 [Embodied AI Radar](https://embodied-ai-radar.com/index.html) 并对照 CCF 第七版与近三届顶会节目单筛选 `AAAI / ACL / CVPR / ICCV / ICLR / ICML / NeurIPS` 主会 Oral / Spotlight / Highlight / 论文奖及 `ACM MM` 最佳/杰出论文，内置粘性目录与离线 KaTeX（§0–§13）。
+- **顶会论文雷达 & 14 节深度精读** — 抓取 [Embodied AI Radar](https://embodied-ai-radar.com/index.html) 并对照 CCF 第七版与近三届顶会筛选 `AAAI / ACL / CVPR / ICCV / ICLR / ICML / NeurIPS` Oral / Spotlight / Highlight / 论文奖及 `ACM MM` 最佳论文，内置顶部悬浮目录与离线 KaTeX（§0–§13）。
 - **Zotero 双模式归档 & Idea Bank** — 支持官方 Web API v3 服务端直连或免 API Key 的 WebDAV 收件箱（`scripts/zotero_webdav_sync.py --watch` 60 秒轮询补同步）；精读完成自动提取 §13 Follow-up 设想至 `ideas.sqlite3`，保留不可变原始摘录、版本回滚与跨设备同步。
 - **分屏 AI 助手 & 多 Agent 协作** — 右侧不遮挡拖拽分屏（`对话 | 协作 | 模型 | 额度`），支持 **Claude Code、Antigravity、Codex、DeepSeek Harness** 本地账号、官方 API 与第三方中转站，内置参考 Orca 的并行/分阶段多模型协作。
 - **多 Agent 实时额度监控 (HUD)** — 自动检测本机 4 类 Agent 安装与账号/中转状态，实时监控额度窗口并在额度耗尽时自动门控暂停。
@@ -96,8 +96,10 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arch-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/arch-light.png" />
-    <img alt="Research Hub 系统架构图" src="docs/assets/arch-dark.png" width="100%" />
+    <img alt="Research Hub 系统架构图 (LaTeX TikZ)" src="docs/assets/arch-dark.png" width="100%" />
   </picture>
+  <br />
+  <sub>基于 LaTeX / TikZ 排版生成（<a href="docs/assets/architecture.tex">architecture.tex</a>）— 多端界面 · 本地 API / SSE 核心 · 领域引擎 · 持久化与外部连接器。</sub>
 </p>
 
 <div align="center">
