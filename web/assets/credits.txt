@@ -1,4 +1,0 @@
-Bundled browser libraries
-marked 18.4.0: vendor/marked-LICENSE
-DOMPurify 3.5.0: vendor/LICENSE and vendor/LICENSE-MPL
-KaTeX 0.19.1: vendor/katex/LICENSE
