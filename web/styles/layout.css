@@ -274,8 +274,16 @@ html.macos-native .hud-strip {
 }
 
 @media (max-width: 959px) {
-  .left-rail {
+  .left-rail,
+  .topbar .hud-strip,
+  .topbar .kbd,
+  #btn-assistant-toggle {
     display: none;
+  }
+  .topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 8px;
   }
   .main-viewport {
     padding: 14px 14px calc(92px + env(safe-area-inset-bottom, 0px));
