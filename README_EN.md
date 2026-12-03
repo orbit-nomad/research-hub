@@ -17,8 +17,8 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-2c2c2e?style=flat-square&labelColor=18181b&logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/iPhone%20%2F%20iPad-Standalone%20PWA-2c2c2e?style=flat-square&labelColor=18181b&logo=safari&logoColor=white" alt="iPhone PWA" />
+  <img src="https://img.shields.io/badge/iPhone%20Widgets-Scriptable-2c2c2e?style=flat-square&labelColor=18181b&logo=apple&logoColor=white" alt="iPhone Widgets" />
   <img src="https://img.shields.io/badge/Backend-Python%203.10%2B%20%7C%20SQLite-2c2c2e?style=flat-square&labelColor=18181b&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Frontend-Zero--Build%20Web-2c2c2e?style=flat-square&labelColor=18181b" alt="Zero-Build" />
   <img src="https://img.shields.io/badge/Design-Colorless%20Liquid%20Glass-2c2c2e?style=flat-square&labelColor=18181b" alt="Design System" />
 </p>
 
@@ -26,6 +26,7 @@
   <a href="#system-architecture"><b>Architecture</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#key-features"><b>Features</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#visual-tour"><b>Visual Tour</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#iphone-home--lock-screen-widgets"><b>iPhone Widgets</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#platform-matrix"><b>Platforms</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#30-second-quick-start"><b>Quick Start</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#deployment-recipes"><b>Deployment</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -47,10 +48,10 @@
 
 <table>
   <tr>
-    <td align="center" width="25%"><br /><strong>Zero Build Deps</strong><br /><sub>Pure Python + native Web, run instantly</sub><br /><br /></td>
-    <td align="center" width="25%"><br /><strong>14-Section Paper Reader</strong><br /><sub>Mentor Global Cognition + KaTeX math</sub><br /><br /></td>
-    <td align="center" width="25%"><br /><strong>Multi-Agent Quota HUD</strong><br /><sub>Live local CLIs &amp; API relays side by side</sub><br /><br /></td>
-    <td align="center" width="25%"><br /><strong>Unified Multi-Device</strong><br /><sub>Native macOS · iPhone PWA · Desktop</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-zero.svg" width="26" height="26" alt="" /><br /><br /><strong>Zero Build Deps</strong><br /><sub>Pure Python + native Web, run instantly</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-paper.svg" width="26" height="26" alt="" /><br /><br /><strong>14-Section Paper Reader</strong><br /><sub>Mentor Global Cognition + KaTeX math</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-hud.svg" width="26" height="26" alt="" /><br /><br /><strong>Multi-Agent Quota HUD</strong><br /><sub>Live local CLIs &amp; API relays side by side</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-sync.svg" width="26" height="26" alt="" /><br /><br /><strong>Unified Multi-Device</strong><br /><sub>Native macOS · iPhone PWA &amp; Widgets</sub><br /><br /></td>
   </tr>
 </table>
 
@@ -59,7 +60,7 @@
 <br />
 
 > [!NOTE]
-> Built for researchers working on embodied AI, world models, video generation, and deep learning, **Research Hub** unifies **live multi-Agent AI quota monitoring, GPU & experiment telemetry, CCF-A deadlines, 14-section verified paper digests, tech news, Idea Bank, and a split-view multi-model assistant** in one local-first, zero-build command center.
+> Built for researchers working on embodied AI, world models, video generation, and deep learning, **Research Hub** unifies **live multi-Agent AI quota monitoring, GPU & experiment telemetry, CCF-A deadlines, 14-section verified paper digests, tech news, Idea Bank, iPhone Home/Lock Screen widgets, and a split-view multi-model assistant** in one local-first, zero-build command center.
 
 <p align="center">
   <picture>
@@ -88,12 +89,12 @@
     <td width="33.3%" valign="top">
       <br />
       <strong>① Multi-Platform Clients</strong>
-      <p>Native macOS app (SwiftUI + AppKit + Notch HUD), iPhone / iPad Standalone PWA, and desktop Web browsers sync against the same backend over HTTPS or Tailscale.</p>
+      <p>Native macOS app (SwiftUI + AppKit + Notch HUD), iPhone / iPad Standalone PWA &amp; Scriptable Home/Lock Screen widgets, and desktop Web browsers sync against the same backend over HTTPS or Tailscale.</p>
     </td>
     <td width="33.3%" valign="top">
       <br />
       <strong>② Lightweight Python Core</strong>
-      <p>Single-node <code>scripts/server.py</code> handles REST APIs, ETag conditional sync, and auth; SQLite + atomic JSON snapshots store runs, quotas, chats, and ideas; built-in parallel 3-role synthesis engine.</p>
+      <p>Single-node <code>scripts/server.py</code> handles REST APIs, ETag conditional sync, compact <code>/api/widget</code> feeds, and auth; SQLite + atomic JSON snapshots store runs, quotas, chats, and ideas; built-in parallel 3-role synthesis engine.</p>
     </td>
     <td width="33.3%" valign="top">
       <br />
@@ -217,6 +218,52 @@
   </picture>
 </p>
 
+## iPhone Home & Lock Screen Widgets
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/widget-showcase-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/widget-showcase-light.svg" />
+    <img src="docs/widget-showcase-dark.svg" alt="Research Hub iPhone Scriptable Home and Lock Screen Widgets" width="100%" />
+  </picture>
+  <br />
+  <sub><i>Zero paid Apple Developer account required · Powered by free iOS Scriptable with automatic Dark/Light glass &amp; offline caching</i></sub>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <strong><img src="docs/icons/widget.svg" width="18" height="18" align="absmiddle" alt="" /> &nbsp;Large (Recommended)</strong>
+      <p><sub>Full Research Workbench Overview Bento: live AI Agent quota bars, active Experiments &amp; GPU load, CCF-A deadline countdowns, top Paper Radar picks, and Tech News / Idea Bank bar—with per-section deep links into the WebApp.</sub></p>
+    </td>
+    <td width="25%" valign="top">
+      <strong>Medium (4×2)</strong>
+      <p><sub>Compact dual-column brief pairing multi-window AI Agent quota meters on the left with active runs, next CCF-A deadline, and latest paper digest on the right.</sub></p>
+    </td>
+    <td width="25%" valign="top">
+      <strong>Small (2×2)</strong>
+      <p><sub>Minimalist glanceable tile tracking your primary AI Agent quota bar, running experiment count, and the closest upcoming conference deadline.</sub></p>
+    </td>
+    <td width="25%" valign="top">
+      <strong>Lock Screen</strong>
+      <p><sub>Native <code>accessoryRectangular</code> Lock Screen widget displaying primary Agent utilization, active training runs, and next deadline without unlocking your phone.</sub></p>
+    </td>
+  </tr>
+</table>
+
+> [!TIP]
+> **Built-In Live Widget Studio & Zero-Config Copy**: Open **Settings → Remote Connection & iPhone PWA → Preview & Install** (or press <kbd>⌘</kbd> <kbd>K</kbd> and search for Widget) to preview Large, Medium, and Small widgets with live data and **copy a pre-configured Scriptable script** with your server URL automatically injected (backed by compact ~1.7 KB `GET /api/widget` & `GET /widget/ResearchHub.js`). See [ios/README.md](ios/README.md) and [ios/ResearchHubWidget.js](ios/ResearchHubWidget.js).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
 ## Platform Matrix
 
 | Capability | Native macOS App | iPhone / iPad PWA | Desktop Browser |
@@ -306,7 +353,22 @@ hub.example.com {
 </details>
 
 <details>
-<summary><b>3. Connect GPU Training Servers (Slurm &amp; Offline Spool Ready)</b></summary>
+<summary><b>3. Add iPhone Home &amp; Lock Screen Widgets (Scriptable · Zero Signing)</b></summary>
+
+<br />
+
+1. Install the free **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)** app from the iOS App Store.
+2. Open Research Hub **Settings → Remote Connection & iPhone PWA → Preview & Install** and tap **Copy Scriptable Script** (your server URL is injected automatically, or grab [ios/ResearchHubWidget.js](ios/ResearchHubWidget.js)).
+3. Open Scriptable → tap **`+`** → paste the script → rename it to **`Research Hub`** → save (tap Run inside Scriptable to preview Large / Medium / Small layouts immediately).
+4. Long-press the iPhone Home Screen → tap **`+`** → search **Scriptable** → add a **Large (recommended)**, Medium, or Small widget (or add a rectangular widget on your Lock Screen).
+5. Long-press the widget → **Edit Widget** → set `Script` to **`Research Hub`** and keep `When Interacting` as `Open URL`; if `RESEARCH_HUB_PASSWORD` is enabled, set `Parameter` to `https://your-domain|your-password`.
+
+See [ios/README.md](ios/README.md) for details.
+
+</details>
+
+<details>
+<summary><b>4. Connect GPU Training Servers (Slurm &amp; Offline Spool Ready)</b></summary>
 
 <br />
 
@@ -325,7 +387,7 @@ See [experiments/README.md](scripts/experiments/README.md) for details.
 </details>
 
 <details>
-<summary><b>4. Native macOS App Build (Notch HUD + Free Local Ad-hoc Signing)</b></summary>
+<summary><b>5. Native macOS App Build (Notch HUD + Free Local Ad-hoc Signing)</b></summary>
 
 <br />
 
@@ -334,7 +396,7 @@ Pure native **SwiftUI + AppKit + WKWebView** with a hover-expandable Notch HUD, 
 </details>
 
 <details>
-<summary><b>5. Manual Feed Sync &amp; Linux systemd Service</b></summary>
+<summary><b>6. Manual Feed Sync &amp; Linux systemd Service</b></summary>
 
 <br />
 
@@ -391,5 +453,11 @@ You may use, modify, and distribute Research Hub, including for commercial purpo
 <br />
 
 <div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/footer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/footer-light.svg" />
+    <img src="docs/footer-dark.svg" alt="Research Hub" width="100%" />
+  </picture>
+  <br /><br />
   <sub>Crafted for deep research focus · Built by <a href="https://github.com/orbit-nomad">orbit-nomad</a> · Inspired by Apple HIG, Linear, <a href="https://github.com/jazzenchen/agent-hud-open">Agent HUD</a> &amp; <a href="https://github.com/stablyai/orca">Orca</a></sub>
 </div>

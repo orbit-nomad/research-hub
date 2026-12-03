@@ -17,8 +17,8 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-2c2c2e?style=flat-square&labelColor=18181b&logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/iPhone%20%2F%20iPad-Standalone%20PWA-2c2c2e?style=flat-square&labelColor=18181b&logo=safari&logoColor=white" alt="iPhone PWA" />
+  <img src="https://img.shields.io/badge/iPhone%20Widgets-Scriptable-2c2c2e?style=flat-square&labelColor=18181b&logo=apple&logoColor=white" alt="iPhone Widgets" />
   <img src="https://img.shields.io/badge/Backend-Python%203.10%2B%20%7C%20SQLite-2c2c2e?style=flat-square&labelColor=18181b&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Frontend-Zero--Build%20Web-2c2c2e?style=flat-square&labelColor=18181b" alt="Zero-Build" />
   <img src="https://img.shields.io/badge/Design-Colorless%20Liquid%20Glass-2c2c2e?style=flat-square&labelColor=18181b" alt="Design System" />
 </p>
 
@@ -26,6 +26,7 @@
   <a href="#系统架构"><b>系统架构</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#核心能力"><b>核心能力</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#视觉预览"><b>视觉预览</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#iphone-桌面与锁屏小组件"><b>iPhone 小组件</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#跨端能力矩阵"><b>跨端体验</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#30-秒快速启动"><b>快速启动</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#进阶部署指南"><b>部署指南</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -47,10 +48,10 @@
 
 <table>
   <tr>
-    <td align="center" width="25%"><br /><strong>0 构建依赖</strong><br /><sub>纯 Python + 原生 Web，开箱即用</sub><br /><br /></td>
-    <td align="center" width="25%"><br /><strong>14 节论文精读</strong><br /><sub>含导师级「0. 全局认知」与 KaTeX</sub><br /><br /></td>
-    <td align="center" width="25%"><br /><strong>多 Agent 额度 HUD</strong><br /><sub>本机 CLI + API 中转同时实时监控</sub><br /><br /></td>
-    <td align="center" width="25%"><br /><strong>全平台统一同步</strong><br /><sub>macOS 原生 · iPhone PWA · 浏览器</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-zero.svg" width="26" height="26" alt="" /><br /><br /><strong>0 构建依赖</strong><br /><sub>纯 Python + 原生 Web，开箱即用</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-paper.svg" width="26" height="26" alt="" /><br /><br /><strong>14 节论文精读</strong><br /><sub>含导师级「0. 全局认知」与 KaTeX</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-hud.svg" width="26" height="26" alt="" /><br /><br /><strong>多 Agent 额度 HUD</strong><br /><sub>本机 CLI + API 中转同时实时监控</sub><br /><br /></td>
+    <td align="center" width="25%"><br /><img src="docs/icons/kpi-sync.svg" width="26" height="26" alt="" /><br /><br /><strong>全平台统一同步</strong><br /><sub>macOS 原生 · iPhone PWA &amp; 小组件</sub><br /><br /></td>
   </tr>
 </table>
 
@@ -59,7 +60,7 @@
 <br />
 
 > [!NOTE]
-> **Research Hub** 专为具身智能、世界模型、视频生成与深度学习研究者打造，将 **AI Agent 实时额度监控、GPU 与训练实验遥测、CCF A 会议截稿、顶会论文 14 节精读、科技快讯、Idea Bank 与分屏多模型科研助手** 收敛于一套本地优先、极简克制的个人科研操作中心。
+> **Research Hub** 专为具身智能、世界模型、视频生成与深度学习研究者打造，将 **AI Agent 实时额度监控、GPU 与训练实验遥测、CCF A 会议截稿、顶会论文 14 节精读、科技快讯、Idea Bank、iPhone 桌面/锁屏小组件与分屏多模型科研助手** 收敛于一套本地优先、极简克制的个人科研操作中心。
 
 <p align="center">
   <picture>
@@ -88,12 +89,12 @@
     <td width="33.3%" valign="top">
       <br />
       <strong>① 多端统一客户端（Clients）</strong>
-      <p>macOS 原生客户端（SwiftUI + AppKit + 刘海悬浮 HUD）、iPhone / iPad 独立全屏 PWA 与桌面浏览器通过 HTTPS 或 Tailscale 访问同一套后端状态。</p>
+      <p>macOS 原生客户端（SwiftUI + AppKit + 刘海悬浮 HUD）、iPhone / iPad 独立全屏 PWA 与 Scriptable 桌面/锁屏小组件，以及桌面浏览器通过 HTTPS 或 Tailscale 访问同一套后端状态。</p>
     </td>
     <td width="33.3%" valign="top">
       <br />
       <strong>② 轻量核心引擎（Core）</strong>
-      <p>单文件 <code>scripts/server.py</code> 承担 API、ETag 增量同步与鉴权；SQLite + 原子替换 JSON 持久化实验、额度、对话与灵感；内置三角色并行协作引擎。</p>
+      <p>单文件 <code>scripts/server.py</code> 承担 API、ETag 增量同步、<code>/api/widget</code> 精简聚合与鉴权；SQLite + 原子替换 JSON 持久化实验、额度、对话与灵感；内置三角色并行协作引擎。</p>
     </td>
     <td width="33.3%" valign="top">
       <br />
@@ -217,6 +218,52 @@
   </picture>
 </p>
 
+## iPhone 桌面与锁屏小组件
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/widget-showcase-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/widget-showcase-light.svg" />
+    <img src="docs/widget-showcase-dark.svg" alt="Research Hub iPhone Scriptable 全尺寸桌面与锁屏小组件" width="100%" />
+  </picture>
+  <br />
+  <sub><i>无需付费 Apple Developer 账号 · 基于免费 iOS 应用 Scriptable，纯无色玻璃自动随 iOS 深浅色切换</i></sub>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <strong><img src="docs/icons/widget.svg" width="18" height="18" align="absmiddle" alt="" /> &nbsp;大号（Large · 推荐）</strong>
+      <p><sub>完整科研工作台总览 Bento：AI Agent 实时额度胶囊条、实验运行数 &amp; GPU 显存负载、CCF A 截稿倒计时、论文雷达精选与快讯/灵感底栏，点击各区直达 WebApp 对应模块。</sub></p>
+    </td>
+    <td width="25%" valign="top">
+      <strong>中号（Medium）</strong>
+      <p><sub>双栏紧凑简报：左栏同时展示主力 AI Agent 多窗口额度条，右栏聚合运行中实验、最近顶会截稿与最新 CCF A 论文。</sub></p>
+    </td>
+    <td width="25%" valign="top">
+      <strong>小号（Small）</strong>
+      <p><sub>极简桌面盯盘：主力 Agent 实时配额进度条、活跃训练任务与下一场会议截稿倒计时一屏掌握。</sub></p>
+    </td>
+    <td width="25%" valign="top">
+      <strong>锁屏（Lock Screen）</strong>
+      <p><sub>原生 <code>accessoryRectangular</code> 锁屏矩形组件，亮屏即可查看主力 Agent 用量、实验状态与最近截稿提醒。</sub></p>
+    </td>
+  </tr>
+</table>
+
+> [!TIP]
+> **应用内一键零配置安装**：在 Research Hub 进入 **设置 → 远程连接与 iPhone PWA → 预览与安装**（或按 <kbd>⌘</kbd> <kbd>K</kbd> 搜索「小组件」），即可使用当前真实数据实时预览大/中/小号小组件效果，并**一键复制已自动注入服务器地址的 Scriptable 脚本**（后端由 `GET /api/widget` 与 `GET /widget/ResearchHub.js` 提供轻量 ~1.7 KB 聚合与离线缓存支持）。详见 [ios/README.md](ios/README.md) 与 [ios/ResearchHubWidget.js](ios/ResearchHubWidget.js)。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+    <img src="docs/divider-dark.svg" alt="" width="100%" />
+  </picture>
+</p>
+
 ## 跨端能力矩阵
 
 | 能力特性 | macOS 原生客户端 | iPhone / iPad PWA | 桌面浏览器 |
@@ -306,7 +353,22 @@ hub.example.com {
 </details>
 
 <details>
-<summary><b>3. 接入 GPU 训练服务器（支持 Slurm 与断网自动续传）</b></summary>
+<summary><b>3. 添加 iPhone 桌面与锁屏小组件（Scriptable · 免开发者账号）</b></summary>
+
+<br />
+
+1. 在 App Store 安装免费的 **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)**。
+2. 在电脑或手机打开 Research Hub **设置 → 远程连接与 iPhone PWA → 预览与安装**，点击 **复制 Scriptable 脚本**（已自动填入当前工作台地址；或直接使用 [ios/ResearchHubWidget.js](ios/ResearchHubWidget.js)）。
+3. 打开 Scriptable → 点右上角 **`+`** → 粘贴代码并重命名为 **`Research Hub`** → 保存（点右下角运行可立即在 App 内预览大/中/小号效果）。
+4. 长按 iPhone 桌面空白处 → 点左上角 **`+`** → 搜索 **Scriptable** → 选择 **大号（Large，推荐）** / 中号 / 小号添加至桌面（锁屏同理添加矩形组件）。
+5. 长按小组件 → **编辑小组件（Edit Widget）** → `Script` 选 **`Research Hub`**，`When Interacting` 保持 `Open URL`；若启用了阅读密码，在 `Parameter` 填入 `https://你的域名|你的阅读密码` 即可。
+
+详见 [ios/README.md](ios/README.md)。
+
+</details>
+
+<details>
+<summary><b>4. 接入 GPU 训练服务器（支持 Slurm 与断网自动续传）</b></summary>
 
 <br />
 
@@ -325,7 +387,7 @@ python3 -m scripts.experiments.agent monitor
 </details>
 
 <details>
-<summary><b>4. macOS 原生客户端构建（刘海 HUD + 免费 Ad-hoc 签名）</b></summary>
+<summary><b>5. macOS 原生客户端构建（刘海 HUD + 免费 Ad-hoc 签名）</b></summary>
 
 <br />
 
@@ -334,7 +396,7 @@ python3 -m scripts.experiments.agent monitor
 </details>
 
 <details>
-<summary><b>5. 手动同步数据源 &amp; Linux systemd 常驻托管</b></summary>
+<summary><b>6. 手动同步数据源 &amp; Linux systemd 常驻托管</b></summary>
 
 <br />
 
@@ -391,5 +453,11 @@ systemctl --user enable --now research-hub.service
 <br />
 
 <div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/footer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/footer-light.svg" />
+    <img src="docs/footer-dark.svg" alt="Research Hub" width="100%" />
+  </picture>
+  <br /><br />
   <sub>Crafted for deep research focus · Built by <a href="https://github.com/orbit-nomad">orbit-nomad</a> · Inspired by Apple HIG, Linear, <a href="https://github.com/jazzenchen/agent-hud-open">Agent HUD</a> &amp; <a href="https://github.com/stablyai/orca">Orca</a></sub>
 </div>

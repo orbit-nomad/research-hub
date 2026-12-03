@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 490" width="1200" height="490" role="img" aria-label="Research Hub iPhone Scriptable Widgets Light Mode">
+  <defs>
+    <linearGradient id="lstage-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6f6f9"/>
+      <stop offset="50%" stop-color="#eaeaf0"/>
+      <stop offset="100%" stop-color="#f3f3f6"/>
+    </linearGradient>
+    <radialGradient id="lstage-glow-l" cx="22%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lstage-glow-r" cx="82%" cy="80%" r="52%">
+      <stop offset="0%" stop-color="#d4d4dc" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#d4d4dc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lstage-border" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="lwidget-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#f6f6f8" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="lwidget-border" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.13"/>
+    </linearGradient>
+    <linearGradient id="lbar-amber" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c96a00"/>
+      <stop offset="100%" stop-color="#ea8c00"/>
+    </linearGradient>
+    <linearGradient id="lbar-green" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d8338"/>
+      <stop offset="100%" stop-color="#28a745"/>
+    </linearGradient>
+    <linearGradient id="lbar-blue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#007aff"/>
+      <stop offset="100%" stop-color="#3898ff"/>
+    </linearGradient>
+    <pattern id="ldots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.9" fill="#1d1d1f" fill-opacity="0.07"/>
+    </pattern>
+    <clipPath id="lstage-clip">
+      <rect x="1" y="1" width="1198" height="488" rx="26"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#lstage-clip)">
+    <rect width="1200" height="490" fill="url(#lstage-bg)"/>
+    <rect width="1200" height="490" fill="url(#ldots)"/>
+    <rect width="1200" height="490" fill="url(#lstage-glow-l)"/>
+    <rect width="1200" height="490" fill="url(#lstage-glow-r)"/>
+    <line x1="26" y1="2" x2="1174" y2="2" stroke="#ffffff" stroke-opacity="0.96" stroke-width="1.5"/>
+
+    <!-- Top Stage Eyebrow -->
+    <g transform="translate(52, 24)">
+      <circle cx="6" cy="10" r="3.2" fill="#1d8338"/>
+      <text x="18" y="14" fill="#3a3a3c" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600" letter-spacing="0.9">iPhone HOME &amp; LOCK SCREEN · SCRIPTABLE WIDGETS</text>
+      <rect x="824" y="-1" width="272" height="22" rx="11" fill="#ffffff" fill-opacity="0.78" stroke="#000000" stroke-opacity="0.09" stroke-width="0.8"/>
+      <text x="960" y="13.5" text-anchor="middle" fill="#5c5c61" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="550" letter-spacing="0.5">AUTO DARK/LIGHT · OFFLINE CACHE</text>
+    </g>
+
+    <!-- ==================== LARGE WIDGET (4x4 OVERVIEW) ==================== -->
+    <g transform="translate(52, 62)">
+      <rect x="4" y="10" width="480" height="372" rx="28" fill="#000000" fill-opacity="0.08"/>
+      <rect width="480" height="372" rx="28" fill="url(#lwidget-bg)" stroke="url(#lwidget-border)" stroke-width="1.1"/>
+      <line x1="28" y1="1.8" x2="452" y2="1.8" stroke="#ffffff" stroke-opacity="0.98" stroke-width="1.5"/>
+
+      <!-- Header -->
+      <g transform="translate(20, 18)">
+        <rect width="24" height="24" rx="7" fill="#ffffff" fill-opacity="0.90" stroke="#000000" stroke-opacity="0.10" stroke-width="0.8"/>
+        <ellipse cx="12" cy="12" rx="7.5" ry="3.2" transform="rotate(-26 12 12)" fill="none" stroke="#1d1d1f" stroke-width="1.3"/>
+        <circle cx="12" cy="12" r="2" fill="#1d1d1f"/>
+        <circle cx="17.8" cy="8.8" r="1.4" fill="#1d8338"/>
+        <text x="33" y="16.5" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif" font-size="14" font-weight="650">Research Hub</text>
+        <text x="138" y="16" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="11.5">科研总览</text>
+        <circle cx="384" cy="12" r="3" fill="#1d8338"/>
+        <text x="440" y="15.5" text-anchor="end" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5">09:41</text>
+      </g>
+
+      <!-- Row 1: AI Agent Live Quota Bento -->
+      <g transform="translate(18, 52)">
+        <rect width="444" height="88" rx="16" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
+        <text x="14" y="20" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">AI AGENT LIVE QUOTA</text>
+        <text x="430" y="20" text-anchor="end" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5">2 CONNECTED</text>
+
+        <!-- Agent Card 1 -->
+        <rect x="12" y="29" width="206" height="48" rx="11" fill="#f7f7f9" stroke="#000000" stroke-opacity="0.06" stroke-width="0.8"/>
+        <text x="22" y="46" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">Codex CLI</text>
+        <text x="208" y="46" text-anchor="end" fill="#b85d00" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600">80%</text>
+        <rect x="22" y="54" width="186" height="5" rx="2.5" fill="#000000" fill-opacity="0.08"/>
+        <rect x="22" y="54" width="149" height="5" rx="2.5" fill="url(#lbar-amber)"/>
+        <text x="22" y="70" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="9.5">5h window · resets in 58m</text>
+
+        <!-- Agent Card 2 -->
+        <rect x="226" y="29" width="206" height="48" rx="11" fill="#f7f7f9" stroke="#000000" stroke-opacity="0.06" stroke-width="0.8"/>
+        <text x="236" y="46" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">Claude Code</text>
+        <text x="422" y="46" text-anchor="end" fill="#1d8338" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600">24%</text>
+        <rect x="236" y="54" width="186" height="5" rx="2.5" fill="#000000" fill-opacity="0.08"/>
+        <rect x="236" y="54" width="45" height="5" rx="2.5" fill="url(#lbar-green)"/>
+        <text x="236" y="70" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="9.5">Active quota · 7d window</text>
+      </g>
+
+      <!-- Row 2: Experiments & GPU + CCF-A Deadlines -->
+      <g transform="translate(18, 150)">
+        <rect width="216" height="96" rx="16" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
+        <text x="14" y="21" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">EXPERIMENTS &amp; GPU</text>
+        <text x="14" y="49" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="22" font-weight="680">2</text>
+        <text x="33" y="48" fill="#5c5c61" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5">Running</text>
+        <rect x="144" y="33" width="58" height="20" rx="7" fill="#1d8338" fill-opacity="0.12" stroke="#1d8338" stroke-opacity="0.28" stroke-width="0.8"/>
+        <text x="173" y="46.5" text-anchor="middle" fill="#1d8338" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600">8× GPU</text>
+        <text x="14" y="70" fill="#3a3a3c" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10">VRAM 88% · 67°C</text>
+        <rect x="14" y="78" width="188" height="5" rx="2.5" fill="#000000" fill-opacity="0.08"/>
+        <rect x="14" y="78" width="164" height="5" rx="2.5" fill="url(#lbar-blue)"/>
+
+        <rect x="228" width="216" height="96" rx="16" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
+        <text x="242" y="21" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">CCF-A DEADLINES</text>
+
+        <rect x="240" y="30" width="192" height="26" rx="8" fill="#f5f5f7"/>
+        <text x="249" y="46.5" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">ACL 2027</text>
+        <text x="424" y="46.5" text-anchor="end" fill="#b85d00" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="600">34d</text>
+
+        <rect x="240" y="61" width="192" height="26" rx="8" fill="#f5f5f7"/>
+        <text x="249" y="77.5" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">ICML 2027</text>
+        <text x="424" y="77.5" text-anchor="end" fill="#3a3a3c" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="600">52d</text>
+      </g>
+
+      <!-- Row 3: Paper Radar -->
+      <g transform="translate(18, 256)">
+        <rect width="444" height="62" rx="16" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
+        <text x="14" y="20" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">PAPER RADAR · 14-SECTION DIGEST</text>
+        <rect x="330" y="9" width="102" height="17" rx="5" fill="#9333ea" fill-opacity="0.11" stroke="#9333ea" stroke-opacity="0.24" stroke-width="0.7"/>
+        <text x="381" y="20.5" text-anchor="middle" fill="#7e22ce" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="9" font-weight="600">NeurIPS Spotlight</text>
+        <text x="14" y="39" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">PULSE: Five-Modality Sensorimotor Dataset for Embodied AI</text>
+        <text x="14" y="53" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10">HeMeR: Heterogeneous Memory Reconciliation · NeurIPS Oral</text>
+      </g>
+
+      <!-- Row 4: News & Idea Bank Strip -->
+      <g transform="translate(18, 327)">
+        <rect width="444" height="29" rx="10" fill="#ffffff" fill-opacity="0.82" stroke="#000000" stroke-opacity="0.06" stroke-width="0.8"/>
+        <text x="14" y="18.5" fill="#3a3a3c" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="10.5">Tech News · 70 篇</text>
+        <line x1="138" y1="8" x2="138" y2="21" stroke="#000000" stroke-opacity="0.12"/>
+        <text x="150" y="18.5" fill="#3a3a3c" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="10.5">Idea Bank · 5 条灵感</text>
+        <text x="430" y="18.5" text-anchor="end" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10">Deep Link ↗</text>
+      </g>
+    </g>
+    <text x="292" y="462" text-anchor="middle" fill="#5c5c61" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="550" letter-spacing="0.5">LARGE (4×4) · 完整科研工作台总览</text>
+
+    <!-- ==================== MEDIUM WIDGET (4x2) ==================== -->
+    <g transform="translate(564, 62)">
+      <rect x="4" y="10" width="584" height="168" rx="28" fill="#000000" fill-opacity="0.08"/>
+      <rect width="584" height="168" rx="28" fill="url(#lwidget-bg)" stroke="url(#lwidget-border)" stroke-width="1.1"/>
+      <line x1="28" y1="1.8" x2="556" y2="1.8" stroke="#ffffff" stroke-opacity="0.98" stroke-width="1.5"/>
+
+      <!-- Header -->
+      <g transform="translate(20, 16)">
+        <rect width="22" height="22" rx="6.5" fill="#ffffff" fill-opacity="0.90" stroke="#000000" stroke-opacity="0.10" stroke-width="0.8"/>
+        <ellipse cx="11" cy="11" rx="6.8" ry="2.8" transform="rotate(-26 11 11)" fill="none" stroke="#1d1d1f" stroke-width="1.2"/>
+        <circle cx="11" cy="11" r="1.8" fill="#1d1d1f"/>
+        <text x="30" y="15" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="13.5" font-weight="650">Research Hub</text>
+        <circle cx="496" cy="11" r="3" fill="#1d8338"/>
+        <text x="544" y="14.5" text-anchor="end" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10">LIVE</text>
+      </g>
+
+      <!-- Left Column: Quota -->
+      <g transform="translate(18, 48)">
+        <rect width="268" height="104" rx="16" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
+        <text x="14" y="20" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">AI AGENT QUOTA</text>
+        <text x="14" y="42" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">Codex CLI</text>
+        <text x="254" y="42" text-anchor="end" fill="#b85d00" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600">80%</text>
+        <rect x="14" y="49" width="240" height="5" rx="2.5" fill="#000000" fill-opacity="0.08"/>
+        <rect x="14" y="49" width="192" height="5" rx="2.5" fill="url(#lbar-amber)"/>
+
+        <text x="14" y="76" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">Claude Code</text>
+        <text x="254" y="76" text-anchor="end" fill="#1d8338" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600">24%</text>
+        <rect x="14" y="83" width="240" height="5" rx="2.5" fill="#000000" fill-opacity="0.08"/>
+        <rect x="14" y="83" width="58" height="5" rx="2.5" fill="url(#lbar-green)"/>
+      </g>
+
+      <!-- Right Column: Deadlines & Radar -->
+      <g transform="translate(298, 48)">
+        <rect width="268" height="104" rx="16" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
+        <text x="14" y="20" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">RUNS · CCF-A · PAPERS</text>
+        <text x="14" y="43" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">ACL 2027</text>
+        <text x="254" y="43" text-anchor="end" fill="#b85d00" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600">34d left</text>
+        <line x1="14" y1="53" x2="254" y2="53" stroke="#000000" stroke-opacity="0.07"/>
+        <text x="14" y="71" fill="#3a3a3c" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11">2 Running · 8× H100 (88%)</text>
+        <text x="14" y="90" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5">NeurIPS '26 · PULSE Five-Modality...</text>
+      </g>
+    </g>
+    <text x="856" y="253" text-anchor="middle" fill="#5c5c61" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="550" letter-spacing="0.5">MEDIUM (4×2) · 额度与截稿双栏简报</text>
+
+    <!-- ==================== SMALL WIDGET (2x2) ==================== -->
+    <g transform="translate(564, 274)">
+      <rect x="4" y="10" width="224" height="160" rx="28" fill="#000000" fill-opacity="0.08"/>
+      <rect width="224" height="160" rx="28" fill="url(#lwidget-bg)" stroke="url(#lwidget-border)" stroke-width="1.1"/>
+      <line x1="28" y1="1.8" x2="196" y2="1.8" stroke="#ffffff" stroke-opacity="0.98" stroke-width="1.5"/>
+
+      <g transform="translate(18, 16)">
+        <rect width="20" height="20" rx="6" fill="#ffffff" fill-opacity="0.90" stroke="#000000" stroke-opacity="0.10" stroke-width="0.8"/>
+        <ellipse cx="10" cy="10" rx="6" ry="2.5" transform="rotate(-26 10 10)" fill="none" stroke="#1d1d1f" stroke-width="1.15"/>
+        <circle cx="10" cy="10" r="1.7" fill="#1d1d1f"/>
+        <text x="27" y="14" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="12.5" font-weight="650">Research Hub</text>
+        <circle cx="184" cy="10" r="3" fill="#1d8338"/>
+      </g>
+
+      <rect x="16" y="46" width="192" height="50" rx="13" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="26" y="65" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" font-weight="600">Codex CLI</text>
+      <text x="198" y="65" text-anchor="end" fill="#b85d00" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="600">80%</text>
+      <rect x="26" y="75" width="172" height="5" rx="2.5" fill="#000000" fill-opacity="0.08"/>
+      <rect x="26" y="75" width="138" height="5" rx="2.5" fill="url(#lbar-amber)"/>
+
+      <rect x="16" y="104" width="92" height="40" rx="11" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="25" y="119" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5">RUNS</text>
+      <text x="25" y="135" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="12" font-weight="650">2 Active</text>
+
+      <rect x="116" y="104" width="92" height="40" rx="11" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="125" y="119" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5">NEXT CCF</text>
+      <text x="125" y="135" fill="#b85d00" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="12" font-weight="650">ACL 34d</text>
+    </g>
+    <text x="676" y="462" text-anchor="middle" fill="#5c5c61" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="550" letter-spacing="0.5">SMALL (2×2) · 轻量盯盘</text>
+
+    <!-- ==================== LOCK SCREEN RECTANGULAR ==================== -->
+    <g transform="translate(812, 274)">
+      <rect x="4" y="10" width="336" height="160" rx="28" fill="#000000" fill-opacity="0.08"/>
+      <rect width="336" height="160" rx="28" fill="#e6e6eb" fill-opacity="0.88" stroke="url(#lwidget-border)" stroke-width="1.1"/>
+      <line x1="28" y1="1.8" x2="308" y2="1.8" stroke="#ffffff" stroke-opacity="0.90" stroke-width="1.5"/>
+
+      <!-- Simulated iOS Lock Screen Clock -->
+      <text x="168" y="30" text-anchor="middle" fill="#5c5c61" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" font-weight="500">Wednesday, December 3</text>
+      <text x="168" y="72" text-anchor="middle" fill="#1d1d1f" fill-opacity="0.88" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="42" font-weight="700" letter-spacing="-1.2">9:41</text>
+
+      <!-- Accessory Rectangular Frosted Widget -->
+      <rect x="30" y="88" width="276" height="56" rx="15" fill="#ffffff" fill-opacity="0.72" stroke="#000000" stroke-opacity="0.10" stroke-width="0.9"/>
+      <text x="44" y="107" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="650">Research Hub</text>
+      <text x="292" y="107" text-anchor="end" fill="#3a3a3c" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="600">Codex 80%</text>
+      <rect x="44" y="114" width="248" height="4" rx="2" fill="#000000" fill-opacity="0.10"/>
+      <rect x="44" y="114" width="198" height="4" rx="2" fill="#1d1d1f" fill-opacity="0.82"/>
+      <text x="44" y="133" fill="#5c5c61" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10">2 Runs Active · Next ACL 2027 (34d)</text>
+    </g>
+    <text x="980" y="462" text-anchor="middle" fill="#5c5c61" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" font-weight="550" letter-spacing="0.5">LOCK SCREEN · 锁屏矩形组件</text>
+  </g>
+  <rect x="1" y="1" width="1198" height="488" rx="26" fill="none" stroke="url(#lstage-border)" stroke-width="1"/>
+</svg>
