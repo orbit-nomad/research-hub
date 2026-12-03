@@ -23,6 +23,7 @@ import argparse
 import csv
 import datetime as _dt
 import io
+import ipaddress
 import json
 import logging
 import os
@@ -245,6 +246,15 @@ def report_url(server: str, node: str) -> str:
     return base + "/api/telemetry/nodes/" + urllib.parse.quote(node, safe="") + "/report"
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward the telemetry bearer token to a redirect target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            newurl, code, "refusing telemetry redirect", headers, fp
+        )
+
+
 def post_report(server: str, node: str, token: str, payload: Dict[str, Any],
                 timeout: float) -> int:
     url = report_url(server, node)
@@ -257,8 +267,9 @@ def post_report(server: str, node: str, token: str, payload: Dict[str, Any],
     if token:
         headers["Authorization"] = "Bearer " + token
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             status = int(getattr(resp, "status", None) or resp.getcode())
             resp.read(4096)
     except urllib.error.HTTPError as exc:
@@ -311,9 +322,20 @@ def resolve(args: argparse.Namespace) -> Dict[str, Any]:
     parsed = urllib.parse.urlsplit(server)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ConfigError("--server must be an absolute http(s) URL")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ConfigError("--server must not contain credentials, a query or a fragment")
+    if parsed.scheme == "http":
+        host = (parsed.hostname or "").lower()
+        try:
+            address = ipaddress.ip_address(host)
+            private = address.is_loopback or address.is_private
+        except ValueError:
+            private = host == "localhost"
+        if not private:
+            raise ConfigError("plain HTTP is allowed only for loopback/private LAN servers")
     node = (args.node or "").strip()
-    if not node:
-        raise ConfigError("--node must not be empty")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,31}", node):
+        raise ConfigError("--node must be a lowercase slug (a-z0-9_-)")
     if args.interval is None or args.interval < 1:
         raise ConfigError("--interval must be >= 1 second")
     if args.timeout is None or args.timeout <= 0:

@@ -86,6 +86,12 @@ export function streamSSE(url, { onEvent, onError, pollUrl, signal } = {}) {
             onEvent && onEvent('delta', ch);
           }
         }
+        if (data && data.reset) {
+          // The cursor fell outside the retained buffer: replace local state
+          // with the authoritative snapshot and resume after next_seq.
+          if (typeof data.next_seq === 'number') lastSeq = data.next_seq;
+          onEvent && onEvent('reset', data);
+        }
         const msg = data && (data.message || data.run || data);
         if (msg && ['done', 'error', 'cancelled', 'succeeded', 'failed', 'paused'].includes(msg.status)) {
           onEvent && onEvent(msg.status === 'error' ? 'error' : 'done', data);
@@ -145,6 +151,16 @@ export function streamSSE(url, { onEvent, onError, pollUrl, signal } = {}) {
                 lastSeq = Math.max(lastSeq, parsed.seq);
               }
               onEvent && onEvent(evType, parsed);
+              if (evType === 'reset') {
+                // A reset is an authoritative snapshot after a pruned buffer.
+                // Close only when that snapshot is terminal; otherwise keep
+                // consuming live events that follow it.
+                const entity = parsed && (parsed.message || parsed.run);
+                if (entity && ['done', 'error', 'cancelled', 'succeeded', 'failed', 'paused'].includes(entity.status)) {
+                  closed = true;
+                  return;
+                }
+              }
               if (evType === 'done' || evType === 'error') {
                 closed = true;
                 return;

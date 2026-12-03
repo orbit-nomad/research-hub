@@ -290,14 +290,21 @@ export function initAssistant({ onRefreshAgents }) {
             targetMsg.content = (targetMsg.content || '') + payload.text;
             targetMsg.status = 'streaming';
             renderChatPanel();
+          } else if (type === 'reset') {
+            if (payload && payload.message) Object.assign(targetMsg, payload.message);
+            if (!targetMsg.status || ['done', 'error', 'cancelled'].includes(targetMsg.status)) {
+              activeStreamStop = null;
+            }
+            renderChatPanel();
           } else if (type === 'done') {
             if (payload && payload.message) Object.assign(targetMsg, payload.message);
             else targetMsg.status = 'done';
             activeStreamStop = null;
             renderChatPanel();
           } else if (type === 'error') {
+            const detail = payload && payload.message;
             targetMsg.status = 'error';
-            targetMsg.error = (payload && payload.message) || '生成中断';
+            targetMsg.error = (typeof detail === 'string' ? detail : detail && detail.error) || '生成中断';
             activeStreamStop = null;
             renderChatPanel();
           }
@@ -385,7 +392,7 @@ export function initAssistant({ onRefreshAgents }) {
       }
       const roles = ['planner', 'critic', 'verifier', 'researcher'];
       const participants = enabled.slice(0, 4).map((ch, idx) => ({
-        agent_id: ch.agent_id === 'custom' ? 'claude_code' : ch.agent_id,
+        agent_id: ch.agent_id,
         channel_id: ch.id,
         role: roles[idx % roles.length],
         stage: modeSel.value === 'parallel' ? 0 : idx > 1 ? 1 : idx,
@@ -503,7 +510,7 @@ export function initAssistant({ onRefreshAgents }) {
     streamSSE(streamUrl, {
       pollUrl: `/api/collab/runs/${runId}`,
       async onEvent(type) {
-        if (type === 'turn' || type === 'done' || type === 'status' || type === 'error') {
+        if (type === 'turn' || type === 'done' || type === 'status' || type === 'error' || type === 'reset') {
           try {
             activeCollabRun = await api.get(`/api/collab/runs/${runId}`);
             if (store.get('assistantPanel') === 'collab') renderCollabPanel();

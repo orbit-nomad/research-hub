@@ -27,6 +27,7 @@ import argparse
 import base64
 import datetime as _dt
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -190,11 +191,11 @@ class _SameHostRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Never forward Basic-auth credentials to a different WebDAV host."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        old_host = urllib.parse.urlsplit(req.full_url).netloc
+        old = urllib.parse.urlsplit(req.full_url)
         new = urllib.parse.urlsplit(newurl)
-        if new.netloc != old_host or new.scheme not in ("http", "https"):
+        if new.netloc != old.netloc or new.scheme != old.scheme or new.scheme not in ("http", "https"):
             raise urllib.error.HTTPError(
-                newurl, code, "refusing cross-host WebDAV redirect", headers, fp
+                newurl, code, "refusing cross-host or downgraded WebDAV redirect", headers, fp
             )
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -1152,12 +1153,25 @@ def resolve_config(args: argparse.Namespace) -> Dict[str, Any]:
     parsed = urllib.parse.urlsplit(webdav_url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ConfigError("--webdav-url must be an absolute http(s) URL")
+    if parsed.username or parsed.password:
+        raise ConfigError("--webdav-url must not embed credentials; use --user / --password-env")
+    if parsed.query or parsed.fragment:
+        raise ConfigError("--webdav-url must not contain a query string or fragment")
+    if parsed.scheme == "http":
+        host = (parsed.hostname or "").lower()
+        try:
+            address = ipaddress.ip_address(host)
+            private = address.is_loopback or address.is_private
+        except ValueError:
+            private = host == "localhost"
+        if not private:
+            raise ConfigError("plain HTTP WebDAV is allowed only for loopback/private LAN hosts")
     user = (args.user or "").strip()
     if not user:
         raise ConfigError("--user is required (or set RH_WEBDAV_USER)")
 
     password_env = (args.password_env or "").strip()
-    if not password_env:
+    if not password_env or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", password_env):
         raise ConfigError("--password-env must name an environment variable")
     password = os.environ.get(password_env)
     if not password:
@@ -1168,6 +1182,9 @@ def resolve_config(args: argparse.Namespace) -> Dict[str, Any]:
     inbox = (args.inbox or "").strip()
     if not inbox:
         raise ConfigError("--inbox must not be empty")
+    if (len(inbox) > 120 or inbox in (".", "..") or ".." in inbox or
+            any(ch in "/\\\x00" or ord(ch) < 32 for ch in inbox)):
+        raise ConfigError("--inbox must be a safe single directory name")
     state = os.path.abspath(os.path.expanduser(args.state))
     return {
         "webdav_url": webdav_url,
