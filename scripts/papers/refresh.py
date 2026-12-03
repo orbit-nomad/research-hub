@@ -5,6 +5,7 @@ import concurrent.futures
 import datetime as dt
 import fcntl
 import html
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -60,6 +61,15 @@ def read_json(path, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+def read_cache(path):
+    # The official program and digest caches can be rebuilt independently.
+    try:
+        record = read_json(path, {})
+    except (ValueError, FileNotFoundError):
+        return {}
+    return record if isinstance(record, dict) else {}
+
+
 def key(title):
     title = unicodedata.normalize("NFKC", html.unescape(title)).casefold()
     return "".join(ch for ch in title if ch.isalnum())
@@ -89,10 +99,22 @@ def catalog(venue, year, today, cache, candidates):
     host = HOSTS.get(venue)
     url = f"https://{host}/static/virtual/data/{venue.lower()}-{year}-orals-posters.json"
     path = cache / f"{venue}-{year}.json"
-    saved = read_json(path, {})
+    saved = read_cache(path)
+    cached_rows = saved.get("rows")
+    if not isinstance(cached_rows, list) or not all(
+        isinstance(row, list) and len(row) == 3 and all(isinstance(v, str) for v in row)
+        and row[1] in LEVELS for row in cached_rows
+    ):
+        cached_rows = None
+    try:
+        age = (today - dt.date.fromisoformat(saved.get("date", ""))).days
+    except (TypeError, ValueError):
+        age = -1
     lifetime = 1 if year == today.year else 30
-    if venue != "AAAI" and saved and (today - dt.date.fromisoformat(saved['date'])).days < lifetime:
-        return saved["rows"], saved.get("warning")
+    if venue != "AAAI" and cached_rows is not None and 0 <= age < lifetime:
+        warning = saved.get("warning")
+        if warning is None or isinstance(warning, str):
+            return cached_rows, warning
     rows = []
     warning = None
     try:
@@ -108,11 +130,15 @@ def catalog(venue, year, today, cache, candidates):
                 rows.extend(special_page(host, year, slug, level))
         else:
             document = json.loads(get(url))
+            if not isinstance(document, dict) or not isinstance(document.get("results"), list):
+                raise ValueError("官网节目单格式无效")
             if document.get("next"):
                 warning = f"{venue} {year} 仅取得官网节目单首页"
             for event in document["results"]:
+                if not isinstance(event, dict):
+                    raise ValueError("官网节目单记录格式无效")
                 path_part = event.get("virtualsite_url") or ""
-                if not path_part.startswith(f"/virtual/{year}/"):
+                if not isinstance(path_part, str) or not path_part.startswith(f"/virtual/{year}/"):
                     continue
                 meta = str(event.get("sourceurl") or "") + " " + str(event.get("session") or "")
                 if (re.search("workshop|tutorial|short paper|journal track|blog track", meta, re.I)
@@ -123,12 +149,12 @@ def catalog(venue, year, today, cache, candidates):
                     rows.append((key(event["name"]), level, f"https://{host}{path_part}"))
         write_json(path, {"date": str(today), "rows": rows, "warning": warning})
     except HTTPError as exc:
-        if exc.code == 404 and year == today.year and not saved:
+        if exc.code == 404 and year == today.year and cached_rows is None and not rows:
             return [], f"{venue} {year} 节目单尚不可用"
         warning = f"{venue} {year} 官网 HTTP {exc.code}"
-        rows = saved.get("rows", [])
-    except (ValueError, OSError, KeyError, TypeError) as exc:
-        rows = saved.get("rows", [])
+        rows.extend(cached_rows or [])
+    except (ValueError, OSError, HTTPException, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        rows.extend(cached_rows or [])
         warning = f"{venue} {year} 节目单更新失败 ({type(exc).__name__})"
     return rows, warning
 
@@ -145,9 +171,14 @@ def discover(today, cache, previous, limit):
     radar = json.loads(get(RADAR))
     candidates = {}
     for paper in radar["items"]:
+        if not isinstance(paper, dict):
+            continue
         arxiv_id = paper.get("a") or paper.get("id", "")
-        if re.fullmatch(r"\d{4}\.\d{4,5}", arxiv_id) and paper.get("t"):
-            normalized = key(paper["t"])
+        title = paper.get("t")
+        if not isinstance(arxiv_id, str) or not re.fullmatch(r"\d{4}\.\d{4,5}", arxiv_id):
+            continue
+        normalized = key(title) if isinstance(title, str) else ""
+        if normalized:
             candidates.setdefault(normalized, {})[arxiv_id] = paper
     if not candidates:
         raise ValueError("Radar 索引未提供有效的 arXiv 记录")
@@ -185,8 +216,6 @@ def discover(today, cache, previous, limit):
         paper = eligible[arxiv_id]
         old = previous.get(arxiv_id, {})
         paper["date"] = old.get("date") or submitted(arxiv_id)
-        paper["summary"] = old.get("summary", "")
-        paper["summaryStatus"] = "ready" if paper["summary"] else "pending"
         items.append(paper)
     return items, warnings
 
@@ -241,13 +270,15 @@ def run(data, discover_only):
     clock = dt.datetime.now(TZ)
     target = data / "papers.json"
     seed = read_json(HERE / "seed.json", {"items": []})
-    previous = read_json(target, {}) or seed
-    by_id = {p["id"]: p for p in [*seed["items"], *previous["items"]]}
+    previous = read_json(target, {})
+    bundled = {p["id"]: p for p in seed["items"]}
+    published = {p["id"]: p for p in previous.get("items", [])}
     limit = paper_count()
     cache = data / ".paper-cache"
     try:
-        items, warnings = discover(clock.date(), cache, by_id, limit)
+        items, warnings = discover(clock.date(), cache, bundled | published, limit)
     except Exception as exc:
+        previous = previous or seed
         previous.update(status="error", message=f"本轮未完成，保留上次选单。{exc}",
                         checkedAt=clock.isoformat())
         write_json(target, previous)
@@ -262,26 +293,33 @@ def run(data, discover_only):
             "message": "；".join(messages) or "已核对会议官网并完成精读", "items": items})
 
     for paper in items:
-        path = cache / "summaries" / (paper["id"] + ".json")
-        saved = by_id.get(paper["id"], {}) if paper["summary"] else read_json(path, {})
-        if saved.get("summary"):
-            paper.update({k: saved[k] for k in SUMMARY_KEYS if k in saved})
-            paper["summaryStatus"] = "ready"
+        paper_id = paper["id"]
+        path = cache / "summaries" / (paper_id + ".json")
+        cached = read_cache(path)
+        paper.update(summary="", summaryStatus="pending")
+        for record in (published.get(paper_id, {}), cached, bundled.get(paper_id, {})):
+            summary = record.get("summary")
+            if isinstance(summary, str) and summary.strip() and record.get("summaryStatus", "ready") == "ready":
+                digest = {k: record[k] for k in SUMMARY_KEYS if k in record}
+                paper.update(digest, summaryStatus="ready")
+                if cached != digest:
+                    write_json(path, digest)
+                break
 
     publish()
     failed = False
     for paper in items:
-        path = cache / "summaries" / (paper["id"] + ".json")
-        if not paper["summary"] and not discover_only:
-            try:
-                paper.update(generate(paper))
-            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-                paper.update(summaryStatus="error", summaryError=str(exc))
-                print(f'{paper["id"]}: {exc}', flush=True)
-                failed = True
-        if paper["summary"]:
-            paper["summaryStatus"] = "ready"
-            write_json(path, {k: paper[k] for k in SUMMARY_KEYS if k in paper})
+        if discover_only or paper["summaryStatus"] == "ready":
+            continue
+        try:
+            digest = generate(paper)
+        except (OSError, HTTPException, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            paper.update(summaryStatus="error", summaryError=str(exc))
+            print(f'{paper["id"]}: {exc}', flush=True)
+            failed = True
+        else:
+            write_json(cache / "summaries" / (paper["id"] + ".json"), digest)
+            paper.update(digest, summaryStatus="ready")
         publish()
     sync_papers(data, items)
     return int(failed)
