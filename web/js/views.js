@@ -479,8 +479,8 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   ddlCard.appendChild(ddlList);
   grid.appendChild(ddlCard);
 
-  // Card 4 (span-7): Today's Top Venue Paper Radar (Soft Ice-Blue Glass)
-  const papCard = el('section', 'card glass-card glass-tint-ice span-7');
+  // Card 4 (span-7): Today's Top Venue Paper Radar
+  const papCard = el('section', 'card glass-card span-7');
   const papHead = el('div', 'card-head');
   const pLeft = el('div', 'chip-row');
   pLeft.append(makeTitleWithIcon('h2', 'book', 'indigo', '每日顶会论文雷达'), sourceBadge(data.sources && data.sources.radar));
