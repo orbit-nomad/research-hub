@@ -184,11 +184,13 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
     box.style.gridColumn = 'span 3';
     box.addEventListener('click', () => onOpenAssistant('quota'));
     const top = el('div', 'card-head');
+    top.style.gap = '6px';
     const idWrap = el('div');
     idWrap.style.display = 'flex';
     idWrap.style.alignItems = 'center';
-    idWrap.style.gap = '9px';
-    idWrap.append(makeAgentEmblem(ag.agent_id), el('span', 'card-title', ag.name));
+    idWrap.style.gap = '8px';
+    idWrap.style.minWidth = '0';
+    idWrap.append(makeAgentEmblem(ag.agent_id), el('span', 'agent-card-name', ag.name));
     const stCls =
       ag.status === 'ok'
         ? 'badge-ok'
@@ -341,10 +343,13 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
     const item = el('div', 'list-item clickable');
     const top = el('div', 'card-head');
     top.append(
-      el('span', 'card-title', `${d.conf_title} ${d.year}${d.round_label ? ' · ' + d.round_label : ''}`),
+      el('span', 'card-title truncate-1', `${d.conf_title} ${d.year}`),
       urgencyBadge(d.urgency, d.seconds_left),
     );
-    item.append(top, el('div', 'card-meta mono', `${formatLocalTime(d.deadline_utc)} (${d.original_timezone})`));
+    const subParts = [`${formatLocalTime(d.deadline_utc)} (${d.original_timezone})`];
+    if (d.round_label) subParts.push(d.round_label);
+    const sub = el('div', 'card-meta mono truncate-1', subParts.join(' · '));
+    item.append(top, sub);
     item.addEventListener('click', () => {
       window.location.hash = '#/deadlines';
     });
@@ -503,7 +508,7 @@ export async function renderPapers(root) {
   });
   filterCard.append(venueRow, distRow, searchInput);
 
-  const listWrap = el('div', 'list-stack');
+  const listWrap = el('div', 'editorial-grid');
 
   root.textContent = '';
   root.append(header, filterCard, listWrap);
@@ -538,9 +543,10 @@ export async function renderPapers(root) {
           el('span', `badge ${p.reading_status === 'ready' ? 'badge-ok' : ''}`, p.reading_status === 'ready' ? '14 节精读就绪' : '点击阅读'),
         );
         const title = el('h3', 'card-title', p.title);
-        title.style.fontSize = '15.5px';
+        title.style.fontSize = '15px';
+        title.style.lineHeight = '1.38';
         const meta = el('div', 'card-meta', `${(p.authors || []).slice(0, 5).join(', ')}${(p.authors || []).length > 5 ? ' et al.' : ''}`);
-        const foot = el('div', 'card-head');
+        const foot = el('div', 'card-head card-foot');
         const topics = el('div', 'chip-row');
         (p.topics || []).forEach((t) => topics.appendChild(el('span', 'badge', t)));
         const btnZ = el('button', 'btn btn-sm', '存入 Zotero');
@@ -634,6 +640,7 @@ export async function renderIdeas(root, selectedId = null) {
     const stack = el('div', 'list-stack');
     ideas.forEach((it) => {
       const row = el('div', 'list-item clickable' + (activeIdea && activeIdea.id === it.id ? ' selected' : ''));
+      row.dataset.ideaId = String(it.id);
       const top = el('div', 'card-head');
       top.append(el('span', 'badge', it.status), el('span', 'card-meta mono', `rev ${it.revision}`));
       const t = el('div', '', it.title);
@@ -662,6 +669,9 @@ export async function renderIdeas(root, selectedId = null) {
       ]);
       activeIdea = detail;
       versions = (verRes && verRes.items) || [];
+      listCol.querySelectorAll('[data-idea-id]').forEach((node) => {
+        node.classList.toggle('selected', Number(node.dataset.ideaId) === Number(activeIdea.id));
+      });
       renderEditor();
     } catch (e) {
       showToast(`加载灵感失败：${e.message}`, 'warn');
@@ -1021,16 +1031,17 @@ export async function renderDeadlines(root) {
   header.append(hLeft, hRight);
   root.appendChild(header);
 
-  const list = el('div', 'bento-grid');
+  const list = el('div', 'editorial-grid');
   (res.items || []).forEach((d) => {
-    const card = el('article', 'card glass-card span-6');
+    const card = el('article', 'card glass-card');
     const top = el('div', 'card-head');
     top.append(
-      el('h2', 'card-title', `${d.conf_title} ${d.year}${d.round_label ? ' · ' + d.round_label : ''}`),
+      el('h2', 'card-title', `${d.conf_title} ${d.year}`),
       urgencyBadge(d.urgency, d.seconds_left),
     );
     card.appendChild(top);
-    if (d.conf_full_name) card.appendChild(el('div', 'card-meta', d.conf_full_name));
+    const subParts = [d.conf_full_name, d.round_label].filter(Boolean);
+    if (subParts.length) card.appendChild(el('div', 'card-meta truncate-1', subParts.join(' · ')));
 
     const meta = el('div', 'list-stack');
     if (d.abstract_deadline_utc) {
@@ -1046,7 +1057,7 @@ export async function renderDeadlines(root) {
     }
     card.appendChild(meta);
 
-    const foot = el('div', 'card-head');
+    const foot = el('div', 'card-head card-foot');
     foot.appendChild(el('span', 'badge badge-strong', `CCF ${d.ccf_rank || 'A'}`));
     if (d.link) {
       const a = el('a', 'btn btn-sm', '官网核对 ↗');
@@ -1107,7 +1118,7 @@ export async function renderNews(root) {
     filterRow.appendChild(c);
   });
 
-  const list = el('div', 'list-stack');
+  const list = el('div', 'editorial-grid');
   root.append(header, filterRow, list);
 
   async function load() {
@@ -1130,9 +1141,9 @@ export async function renderNews(root) {
         title.rel = 'noopener noreferrer';
         const sum = el('p', 'card-meta', item.summary || '');
         sum.style.margin = '0';
-        sum.style.lineHeight = '1.6';
+        sum.style.lineHeight = '1.62';
 
-        const foot = el('div', 'header-actions');
+        const foot = el('div', 'header-actions card-foot');
         const ext = el('a', 'btn btn-sm', '查看原文 ↗');
         ext.href = item.url;
         ext.target = '_blank';
