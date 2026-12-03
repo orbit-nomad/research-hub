@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Runtime SQLite databases & local state
+data/*.sqlite3
+data/*.sqlite3-wal
+data/*.sqlite3-shm
+data/cache/
+data/webdav_inbox/
+*.log
+
+# Local secrets & env
+.env
+.env.local
+
+# macOS / IDE / Orchestration scratch
+.DS_Store
+.orca-specs/
+.vscode/
+clients/macos/build/
+clients/macos/.build/
+clients/macos/ResearchHub.app/
