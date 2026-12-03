@@ -1,79 +1,146 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Research Hub">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Research Hub">
   <defs>
     <linearGradient id="bg-light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f7f7f9"/>
-      <stop offset="52%" stop-color="#ededf0"/>
-      <stop offset="100%" stop-color="#f4f4f7"/>
+      <stop offset="0%" stop-color="#f9f9fb"/>
+      <stop offset="50%" stop-color="#eeeef1"/>
+      <stop offset="100%" stop-color="#f5f5f7"/>
     </linearGradient>
-    <radialGradient id="lglow-a" cx="18%" cy="14%" r="58%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+    <radialGradient id="lglow-tl" cx="16%" cy="10%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="lglow-b" cx="84%" cy="84%" r="50%">
-      <stop offset="0%" stop-color="#d8d8de" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#d8d8de" stop-opacity="0"/>
+    <radialGradient id="lglow-br" cx="84%" cy="80%" r="48%">
+      <stop offset="0%" stop-color="#d5d5dc" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#d5d5dc" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="lborder-spec" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#000000" stop-opacity="0.08"/>
+    <linearGradient id="lborder-outer" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.07"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
     </linearGradient>
+    <linearGradient id="lbar-green" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d8338"/>
+      <stop offset="100%" stop-color="#28a745"/>
+    </linearGradient>
+    <linearGradient id="lbar-amber" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c96a00"/>
+      <stop offset="100%" stop-color="#ea8c00"/>
+    </linearGradient>
+    <pattern id="ldot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#1d1d1f" fill-opacity="0.09"/>
+    </pattern>
+    <linearGradient id="lgrid-fade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="lgrid-mask">
+      <rect width="1200" height="320" fill="url(#lgrid-fade)"/>
+    </mask>
     <clipPath id="lframe">
-      <rect x="1" y="1" width="1198" height="278" rx="24"/>
+      <rect x="1" y="1" width="1198" height="318" rx="26"/>
     </clipPath>
   </defs>
 
   <g clip-path="url(#lframe)">
-    <rect width="1200" height="280" fill="url(#bg-light)"/>
-    <rect width="1200" height="280" fill="url(#lglow-a)"/>
-    <rect width="1200" height="280" fill="url(#lglow-b)"/>
+    <rect width="1200" height="320" fill="url(#bg-light)"/>
+    <rect width="1200" height="320" fill="url(#ldot-grid)" mask="url(#lgrid-mask)"/>
+    <rect width="1200" height="320" fill="url(#lglow-tl)"/>
+    <rect width="1200" height="320" fill="url(#lglow-br)"/>
 
-    <!-- Subtle monochrome orbital geometry -->
-    <g fill="none" stroke="#1d1d1f" stroke-opacity="0.07">
-      <circle cx="980" cy="140" r="190" stroke-width="1"/>
-      <circle cx="980" cy="140" r="132" stroke-width="1" stroke-dasharray="4 6"/>
-      <circle cx="980" cy="140" r="76" stroke-width="1"/>
-      <ellipse cx="980" cy="140" rx="235" ry="74" transform="rotate(-18 980 140)" stroke-opacity="0.12" stroke-width="1.2"/>
+    <!-- Architectural Orbital Geometry -->
+    <g fill="none" stroke="#1d1d1f">
+      <circle cx="968" cy="160" r="228" stroke-opacity="0.06" stroke-width="1"/>
+      <circle cx="968" cy="160" r="168" stroke-opacity="0.07" stroke-width="1" stroke-dasharray="3 6"/>
+      <ellipse cx="968" cy="160" rx="276" ry="86" transform="rotate(-16 968 160)" stroke-opacity="0.10" stroke-width="1.1"/>
     </g>
-    <circle cx="980" cy="140" r="6" fill="#1d1d1f" fill-opacity="0.80"/>
-    <circle cx="1165" cy="80" r="3.5" fill="#1d8338"/>
-    <circle cx="848" cy="186" r="3" fill="#b85d00"/>
 
-    <!-- Minimal Orbit Logo Emblem -->
-    <g transform="translate(76, 72)">
-      <rect width="58" height="58" rx="16" fill="#ffffff" fill-opacity="0.78" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
-      <g transform="translate(11, 11)" fill="none" stroke="#1d1d1f" stroke-width="1.8" stroke-linecap="round">
-        <circle cx="18" cy="18" r="11" stroke-opacity="0.25"/>
-        <ellipse cx="18" cy="18" rx="15" ry="6.2" transform="rotate(-28 18 18)" stroke-opacity="0.85"/>
-        <circle cx="18" cy="18" r="3.4" fill="#1d1d1f" stroke="none"/>
-        <circle cx="30" cy="11.5" r="2.2" fill="#1d8338" stroke="none"/>
+    <!-- Back Depth Glass Card -->
+    <rect x="780" y="34" width="356" height="214" rx="18" fill="#ffffff" fill-opacity="0.45" stroke="#000000" stroke-opacity="0.07" stroke-width="1"/>
+
+    <!-- Foreground Liquid Glass Telemetry HUD Card -->
+    <g transform="translate(752, 54)">
+      <rect width="380" height="214" rx="18" fill="#ffffff" fill-opacity="0.82" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+      <line x1="18" y1="1.5" x2="362" y2="1.5" stroke="#ffffff" stroke-opacity="0.98" stroke-width="1.5"/>
+
+      <!-- Card Header -->
+      <circle cx="22" cy="24" r="3.5" fill="#1d8338"/>
+      <text x="34" y="28" fill="#3a3a3c" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.9">AI AGENT HUD · LIVE</text>
+      <rect x="298" y="13" width="64" height="21" rx="7" fill="#000000" fill-opacity="0.045" stroke="#000000" stroke-opacity="0.08" stroke-width="0.8"/>
+      <text x="330" y="27" text-anchor="middle" fill="#5c5c61" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="550">SYNCED</text>
+
+      <!-- Divider -->
+      <line x1="16" y1="44" x2="364" y2="44" stroke="#000000" stroke-opacity="0.07" stroke-width="1"/>
+
+      <!-- Row 1: Codex CLI -->
+      <rect x="16" y="56" width="348" height="44" rx="11" fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="28" y="74" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="12" font-weight="600">Codex CLI</text>
+      <text x="96" y="74" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5">5h Window</text>
+      <text x="352" y="74" text-anchor="end" fill="#1d1d1f" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="600">82%</text>
+      <rect x="28" y="84" width="324" height="6" rx="3" fill="#000000" fill-opacity="0.07"/>
+      <rect x="28" y="84" width="266" height="6" rx="3" fill="url(#lbar-amber)"/>
+
+      <!-- Row 2: Claude Code -->
+      <rect x="16" y="108" width="348" height="44" rx="11" fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="28" y="126" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="12" font-weight="600">Claude Code</text>
+      <text x="112" y="126" fill="#6e6e73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5">Active Quota</text>
+      <text x="352" y="126" text-anchor="end" fill="#1d8338" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="600">24%</text>
+      <rect x="28" y="136" width="324" height="6" rx="3" fill="#000000" fill-opacity="0.07"/>
+      <rect x="28" y="136" width="78" height="6" rx="3" fill="url(#lbar-green)"/>
+
+      <!-- Bottom Split Mini Cards -->
+      <rect x="16" y="160" width="169" height="40" rx="10" fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="27" y="176" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" letter-spacing="0.5">CCF-A DEADLINE</text>
+      <text x="27" y="191" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">ACL · ICML · CVPR</text>
+
+      <rect x="195" y="160" width="169" height="40" rx="10" fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.07" stroke-width="0.8"/>
+      <text x="206" y="176" fill="#6e6e73" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" letter-spacing="0.5">PAPER RADAR</text>
+      <text x="206" y="191" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600">14-Section Digest</text>
+    </g>
+
+    <!-- Left Eyebrow Pill -->
+    <g transform="translate(68, 48)">
+      <rect width="214" height="26" rx="13" fill="#ffffff" fill-opacity="0.78" stroke="#000000" stroke-opacity="0.09" stroke-width="0.9"/>
+      <circle cx="15" cy="13" r="3" fill="#1d8338"/>
+      <text x="26" y="16.8" fill="#3a3a3c" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">LOCAL-FIRST · ZERO-BUILD</text>
+    </g>
+
+    <!-- Refined Orbit Logo Emblem -->
+    <g transform="translate(68, 96)">
+      <rect width="64" height="64" rx="18" fill="#ffffff" fill-opacity="0.86" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+      <line x1="12" y1="1.5" x2="52" y2="1.5" stroke="#ffffff" stroke-opacity="0.98" stroke-width="1.5"/>
+      <g transform="translate(12, 12)" fill="none" stroke="#1d1d1f" stroke-width="1.9" stroke-linecap="round">
+        <circle cx="20" cy="20" r="12" stroke-opacity="0.24"/>
+        <ellipse cx="20" cy="20" rx="16.8" ry="6.8" transform="rotate(-28 20 20)" stroke-opacity="0.86"/>
+        <circle cx="20" cy="20" r="3.8" fill="#1d1d1f" stroke="none"/>
+        <circle cx="33.5" cy="12.8" r="2.4" fill="#1d8338" stroke="none"/>
       </g>
     </g>
 
     <!-- Title & Subtitle -->
-    <text x="156" y="101" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Inter', sans-serif" font-size="38" font-weight="680" letter-spacing="-0.8">Research Hub</text>
-    <text x="157" y="131" fill="#5c5c61" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Inter', sans-serif" font-size="16" font-weight="450">Personal AI Research Command Center · 个人全平台 AI 科研工作台</text>
+    <text x="152" y="128" fill="#1d1d1f" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Inter', sans-serif" font-size="44" font-weight="680" letter-spacing="-1.1">Research Hub</text>
+    <text x="153" y="158" fill="#5c5c61" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Inter', sans-serif" font-size="16" font-weight="450">Personal AI Research Command Center · 个人全平台 AI 科研工作台</text>
 
     <!-- Monochrome Crystal Frosted Pills -->
-    <g transform="translate(76, 174)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="13" font-weight="540">
-      <rect x="0" y="0" width="154" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
-      <circle cx="16" cy="17" r="3.5" fill="#1d1d1f" fill-opacity="0.65"/>
-      <text x="29" y="21.5" fill="#1d1d1f">Colorless Glass</text>
+    <g transform="translate(68, 206)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="13" font-weight="540">
+      <rect x="0" y="0" width="146" height="36" rx="11" fill="#ffffff" fill-opacity="0.82" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="16" cy="18" r="3.4" fill="#1d1d1f" fill-opacity="0.72"/>
+      <text x="28" y="22.5" fill="#1d1d1f">Colorless Glass</text>
 
-      <rect x="166" y="0" width="158" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
-      <circle cx="182" cy="17" r="3.5" fill="#1d8338"/>
-      <text x="195" y="21.5" fill="#1d1d1f">Live Agent HUD</text>
+      <rect x="156" y="0" width="148" height="36" rx="11" fill="#ffffff" fill-opacity="0.82" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="172" cy="18" r="3.4" fill="#1d8338"/>
+      <text x="184" y="22.5" fill="#1d1d1f">Live Agent HUD</text>
 
-      <rect x="336" y="0" width="150" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
-      <circle cx="352" cy="17" r="3.5" fill="#b85d00"/>
-      <text x="365" y="21.5" fill="#1d1d1f">GPU &amp; Papers</text>
+      <rect x="314" y="0" width="142" height="36" rx="11" fill="#ffffff" fill-opacity="0.82" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="330" cy="18" r="3.4" fill="#c96a00"/>
+      <text x="342" y="22.5" fill="#1d1d1f">GPU &amp; Papers</text>
 
-      <rect x="498" y="0" width="176" height="34" rx="10" fill="#ffffff" fill-opacity="0.74" stroke="#000000" stroke-opacity="0.09"/>
-      <circle cx="514" cy="17" r="3.5" fill="#007aff"/>
-      <text x="527" y="21.5" fill="#1d1d1f">macOS + iPhone PWA</text>
+      <rect x="466" y="0" width="174" height="36" rx="11" fill="#ffffff" fill-opacity="0.82" stroke="#000000" stroke-opacity="0.09"/>
+      <circle cx="482" cy="18" r="3.4" fill="#007aff"/>
+      <text x="494" y="22.5" fill="#1d1d1f">macOS + iPhone PWA</text>
     </g>
 
     <!-- Top white specular highlight -->
-    <line x1="24" y1="2" x2="1176" y2="2" stroke="#ffffff" stroke-opacity="0.95" stroke-width="1.5"/>
+    <line x1="26" y1="2" x2="1174" y2="2" stroke="#ffffff" stroke-opacity="0.96" stroke-width="1.5"/>
   </g>
-  <rect x="1" y="1" width="1198" height="278" rx="24" fill="none" stroke="url(#lborder-spec)" stroke-width="1"/>
+  <rect x="1" y="1" width="1198" height="318" rx="26" fill="none" stroke="url(#lborder-outer)" stroke-width="1"/>
 </svg>

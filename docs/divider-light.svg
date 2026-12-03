@@ -1,13 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 16" width="1200" height="16" role="presentation">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 24" width="1200" height="24" role="presentation">
   <defs>
-    <linearGradient id="line-l" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="line-ll" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#1d1d1f" stop-opacity="0"/>
-      <stop offset="22%" stop-color="#1d1d1f" stop-opacity="0.12"/>
-      <stop offset="50%" stop-color="#1d1d1f" stop-opacity="0.22"/>
-      <stop offset="78%" stop-color="#1d1d1f" stop-opacity="0.12"/>
+      <stop offset="55%" stop-color="#1d1d1f" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#1d1d1f" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="line-lr" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d1d1f" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#1d1d1f" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="#1d1d1f" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect x="0" y="7.5" width="1200" height="1" fill="url(#line-l)"/>
-  <circle cx="600" cy="8" r="2.2" fill="#1d1d1f" fill-opacity="0.35"/>
+  <rect x="40" y="11.5" width="538" height="1" fill="url(#line-ll)"/>
+  <rect x="622" y="11.5" width="538" height="1" fill="url(#line-lr)"/>
+  <g transform="translate(600, 12)" fill="none" stroke="#1d1d1f">
+    <circle r="5.5" stroke-opacity="0.20" stroke-width="1"/>
+    <ellipse rx="10.5" ry="3.8" transform="rotate(-24)" stroke-opacity="0.30" stroke-width="1"/>
+    <circle r="1.9" fill="#1d1d1f" fill-opacity="0.55" stroke="none"/>
+  </g>
 </svg>
