@@ -202,10 +202,13 @@ class Settings:
     def _db(self):
         return self.db if self.db is not None else storage.hub_db()
 
-    def _effective(self):
-        persisted = {row["key"]: json.loads(row["value_json"]) for row in self._db().execute("SELECT * FROM settings")
-                     if row["key"] in self.defaults}
-        return {**self.defaults, **persisted, **self.overrides}
+    def _effective(self, keys=None):
+        keys = tuple(self.defaults if keys is None else keys)
+        if not keys:
+            return {}
+        sql = "SELECT key,value_json FROM settings WHERE key IN (" + ",".join("?" for _ in keys) + ")"
+        persisted = {row["key"]: json.loads(row["value_json"]) for row in self._db().execute(sql, keys)}
+        return {key: self.overrides.get(key, persisted.get(key, self.defaults[key])) for key in keys}
 
     def get(self, path, default=None):
         if path in self.overrides:
@@ -213,7 +216,8 @@ class Settings:
         if path in self.defaults:
             row = self._db().execute("SELECT value_json FROM settings WHERE key=?", (path,)).fetchone()
             return json.loads(row[0]) if row else deepcopy(self.defaults[path])
-        node = _nested(self._effective())
+        keys = (key for key in self.defaults if key.startswith(path + "."))
+        node = _nested(self._effective(keys))
         for part in path.split("."):
             if not isinstance(node, dict) or part not in node:
                 return default
@@ -243,6 +247,9 @@ class Settings:
         if not isinstance(changes, dict):
             raise storage.invalid("settings", "expected object")
         updates = dict(flatten_patch(changes))
+        for path in (updates.keys() & self.overrides.keys()) - SECRET_PATHS:
+            if updates[path] == self.overrides[path] and path.startswith("zotero."):
+                del updates[path]
         locked = sorted(updates.keys() & self.overrides.keys())
         if locked:
             raise storage.APIError(409, "locked_by_env", "Setting is locked by the environment", {"fields": locked})

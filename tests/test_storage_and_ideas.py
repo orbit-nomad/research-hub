@@ -22,7 +22,7 @@ class StorageMigrationTests(unittest.TestCase):
                 self.assertIsNotNone(db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
             hub = storage.hub_db()
-            self.assertEqual(hub.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(hub.execute("PRAGMA user_version").fetchone()[0], 2)
             self.assertEqual(hub.execute("PRAGMA journal_mode").fetchone()[0].lower(), "wal")
             triggers = {row[0] for row in storage.ideas_db().execute(
                 "SELECT name FROM sqlite_master WHERE type='trigger'")}

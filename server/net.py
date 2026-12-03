@@ -279,14 +279,14 @@ def _bytes(response, deadline, max_bytes):
         raise FetchError("Truncated outbound response")
 
 
-def _retry_delay(headers):
+def _retry_delay(headers, *, maximum=30):
     value = headers.get("Retry-After") if headers else None
     if value:
         try:
             delay = float(value) if value.isdecimal() else (
                 parsedate_to_datetime(value) - datetime.now(timezone.utc)
             ).total_seconds()
-            return max(0, min(30, delay))
+            return max(0, min(maximum, delay))
         except (ValueError, TypeError, OverflowError):
             pass
     return 1.5
@@ -385,20 +385,36 @@ def _stream(request, opener, deadline, max_bytes):
         with opener.open(request, timeout=_remaining(deadline)) as response:
             pending = b""
             lines = []
+            frame_size = 0
             for chunk in _bytes(response, deadline, max_bytes):
                 pending += chunk
-                while b"\n" in pending:
-                    line, pending = pending.split(b"\n", 1)
-                    line = line.rstrip(b"\r")
+                # If a read ends in CR, wait to see whether the next byte is LF.
+                complete = pending[:-1] if pending.endswith(b"\r") else pending
+                start = 0
+                for ending in re.finditer(rb"\r\n|\r|\n", complete):
+                    line = complete[start:ending.start()]
+                    start = ending.end()
                     if line.startswith(b"data:"):
-                        lines.append(line[5:].removeprefix(b" ").decode("utf-8", "replace"))
-                    elif not line and lines:
-                        yield "\n".join(lines)
-                        lines.clear()
+                        frame_size += len(line)
+                        if frame_size > 512 * 1024:
+                            raise SizeLimitError("Outbound event exceeds byte cap")
+                        lines.append(line[5:].removeprefix(b" "))
+                    elif not line:
+                        if lines:
+                            yield b"\n".join(lines).decode("utf-8", "replace")
+                            lines.clear()
+                        frame_size = 0
+                pending = pending[start:]
+                if len(pending) > 512 * 1024:
+                    raise SizeLimitError("Outbound event line exceeds byte cap")
+            pending = pending.removesuffix(b"\r")
             if pending.startswith(b"data:"):
-                lines.append(pending[5:].removeprefix(b" ").decode("utf-8", "replace"))
+                frame_size += len(pending)
+                if frame_size > 512 * 1024:
+                    raise SizeLimitError("Outbound event exceeds byte cap")
+                lines.append(pending[5:].removeprefix(b" "))
             if lines:
-                yield "\n".join(lines)
+                yield b"\n".join(lines).decode("utf-8", "replace")
     except HTTPError as exc:
         exc.close()
         raise HTTPError(exc.url, exc.code, "Upstream HTTP error", exc.headers, None) from None

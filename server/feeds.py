@@ -47,8 +47,11 @@ def parse_rss(text, *, base_url=""):
     entries = root.findall("./channel/item") + root.findall("./entry")
     skipped = 0
     for entry in entries:
-        link = next((node.get("href") or node.text for node in entry.findall("link")
-                     if node.get("rel", "alternate") == "alternate" and (node.get("href") or node.text)), "")
+        link = next((value for node in entry.findall("link") if node.get("rel", "alternate") == "alternate"
+                     and (value := (node.get("href") or node.text or "").strip())), "")
+        if not link:
+            skipped += 1
+            continue
         summary = ""
         for field in ("description", "summary", "content", "encoded"):
             node = entry.find(field)
@@ -59,7 +62,7 @@ def parse_rss(text, *, base_url=""):
         images = net.html_tree(summary).find_all("img", attrs={"src": None})
         author = entry.findtext("author/name") or entry.findtext("author") or entry.findtext("creator")
         item = _news("jiqizhixin", entry.findtext("guid") or entry.findtext("id"),
-                     net.strip_html(entry.findtext("title", "")), net.strip_html(summary), urljoin(base_url, link.strip()),
+                     net.strip_html(entry.findtext("title", "")), net.strip_html(summary), urljoin(base_url, link),
                      author.strip() if author else None,
                      urljoin(base_url, images[0].attrs["src"]) if images else None,
                      entry.findtext("pubDate") or entry.findtext("published") or entry.findtext("updated"))
@@ -231,7 +234,7 @@ def deadline_utc(value, label):
         offset = (60 * int(match[2]) + int(match[3] or 0)) * (-1 if match[1] == "-" else 1)
     try:
         moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return storage.iso_utc(moment.replace(tzinfo=timezone(timedelta(minutes=offset))))
+        return storage.iso_utc(moment if moment.tzinfo else moment.replace(tzinfo=timezone(timedelta(minutes=offset))))
     except (ValueError, OverflowError):
         return None
 
@@ -334,7 +337,7 @@ def _refresh_one(source, table, key, field, options, parse, *, replace):
                     storage.upsert(db, table, dict(row, **{col: now}, source_mode="live"))
                 if not replace:
                     db.execute(f"UPDATE {table} SET source_mode='live' WHERE {field}=? AND source_mode='cached'", (key,))
-            count = existing if rows is None else len(rows)
+            count = state["item_count"] if rows is None else len(rows)
             storage.source_state_set(source, db, **net.success_fields(response, fingerprint, now, count))
         return dict(storage.source_state_get(source, db), parse_skipped=getattr(rows, "skipped", 0))
     mode = "cached" if existing else "seed"

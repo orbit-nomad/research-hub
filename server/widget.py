@@ -36,7 +36,11 @@ def _seconds(value):
     if not value:
         return 0
     from datetime import datetime
-    return max(0, int(datetime.fromisoformat(value.removesuffix("Z") + "+00:00").timestamp() - time.time()))
+    try:
+        cleaned = value[:-1] + "+00:00" if value.endswith("Z") else value
+        return max(0, int(datetime.fromisoformat(cleaned).timestamp() - time.time()))
+    except (AttributeError, ValueError, OverflowError, OSError):
+        return 0
 
 
 def _agent_rows(snapshot):

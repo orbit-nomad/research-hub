@@ -30,6 +30,10 @@ _DISTINCTION = re.compile(r"\b(best (?:student )?paper(?: award| honorable menti
 _REJECT = re.compile(r"\b(workshop|findings|tutorial|demo track|student abstract|under review|submitted to|"
                      r"in submission|extended abstract|poster[ -]only)\b", re.I)
 _YEAR = r"(?:20\d{2}|['’]\d{2})"
+_DISTINCTION_NEGATED = re.compile(r"\b(?:not|never|no)\s+(?:(?:selected|accepted|chosen)\s+(?:for|as)\s+)?(?:an?\s+)?$",
+                                 re.I)
+_MAX_RADAR_CANDIDATES = 500
+_MAX_ARXIV_ENRICHMENT = 250
 
 
 def arxiv_id(value):
@@ -205,7 +209,7 @@ def parse_arxiv_atom(text):
         published = field("a:published")
         try:
             published = storage.iso_utc(published) if published else None
-        except ValueError:
+        except (ValueError, OverflowError):
             published = None
         pdf = next((_web(link.get("href")) for link in entry.findall("a:link", _ATOM)
                     if link.get("title") == "pdf"), None)
@@ -256,7 +260,10 @@ def _label(text):
         if not near:
             near = re.search(r"(" + _YEAR + r")\b[^|\n]{0,12}?(?<!\w)" + alias + r"(?!\w)", text, re.I)
         if near:
-            distinction = _DISTINCTION.search(text)
+            start = max(text.rfind(sep, 0, near.start()) for sep in ("|", ";", "\n")) + 1
+            stop = min((pos for sep in ("|", ";", "\n") if (pos := text.find(sep, near.end())) >= 0), default=len(text))
+            distinction = next((hit for hit in _DISTINCTION.finditer(text, start, stop)
+                                if not _DISTINCTION_NEGATED.search(text[max(start, hit.start() - 48):hit.start()])), None)
             detail = distinction[1] if distinction else None
             category = detail.casefold() if detail else None
             if category not in ("oral", "highlight", "spotlight", None):
@@ -418,12 +425,14 @@ def refresh_radar(job=None, cfg=None):
         return {"source_mode": "live", "accepted": count, "reading_candidates": []}
 
     enriched = {}
+    truncated = max(0, len(candidates) - _MAX_RADAR_CANDIDATES)
+    batch_limit = min(len(candidates), _MAX_ARXIV_ENRICHMENT)
     allow = settings().get("papers.venues")
     failures = 0
-    for i in range(0, len(candidates), 50):
-        batch = candidates[i:i + 50]
+    for i in range(0, batch_limit, 50):
+        batch = candidates[i:min(i + 50, batch_limit)]
         if job:
-            job.update(0.15 + 0.45 * i / len(candidates), "Enriching papers from arXiv")
+            job.update(0.15 + 0.45 * i / batch_limit, "Enriching papers from arXiv")
         try:
             enriched.update((item["arxiv_id"], item) for item in _arxiv_query(
                 {"id_list": ",".join(item["arxiv_id"] for item in batch), "max_results": 50}))
@@ -433,7 +442,7 @@ def refresh_radar(job=None, cfg=None):
                 break
     accepted, rejects = [], []
     reviews_left = 8
-    for item in candidates:
+    for item in candidates[:_MAX_RADAR_CANDIDATES]:
         ident = item["arxiv_id"]
         meta = {**item, **{k: v for k, v in enriched.get(ident, {}).items() if v is not None}}
         raw_labels = " | ".join(_clean(meta.get(k)) for k in ("raw_label", "comment", "journal_ref"))
@@ -466,9 +475,11 @@ def refresh_radar(job=None, cfg=None):
             storage.upsert(db, "radar_rejects", row, key="arxiv_id")
         storage.source_state_set("radar", db, **net.success_fields(response, key, now, len(accepted)))
         storage.source_state_set("radar_day", db, snapshot_key=day)
+    reading_candidates = [row[0] for row in db.execute("""SELECT d.paper_id FROM radar_days d
+        LEFT JOIN readings r ON r.paper_id=d.paper_id WHERE d.day=? AND coalesce(r.status,'none')<>'ready'
+        ORDER BY d.position""", (day,))]
     return {"source_mode": "live", "accepted": len(accepted), "rejected": len(rejects),
-            "parse_skipped": candidates.skipped,
-            "reading_candidates": [row["id"] for row in accepted if get_reading(row["id"])["status"] != "ready"]}
+            "parse_skipped": candidates.skipped, "truncated": truncated, "reading_candidates": reading_candidates}
 
 
 _SUMMARY = ("id", "title", "authors", "venue", "venue_year", "distinction", "distinction_detail", "ccf_rank",
@@ -615,45 +626,61 @@ def _person(name):
     return re.sub(r"[^\w]+", "", name.casefold())
 
 
+def _publication_day(stamp):
+    if isinstance(stamp, str):
+        try:
+            return date.fromisoformat(stamp[:10])
+        except ValueError:
+            pass
+    return None
+
+
 def classify_followups(paper, citations, similar):
-    own = {_person(name) for name in paper.get("authors", []) if name}
-    published = paper.get("published_at")
-    begin = date.fromisoformat(published[:10]) if published else None
+    own = {_person(name) for name in paper.get("authors", []) if isinstance(name, str) and name}
+    begin = _publication_day(paper.get("published_at"))
     groups = {"真正后续工作": [], "同期相关工作": [], "作者自发材料": []}
     cited = set()
     seen = set()
     for wrapper in citations:
-        item = wrapper.get("citingPaper") or wrapper
+        if not isinstance(wrapper, dict):
+            continue
+        item = wrapper.get("citingPaper", wrapper)
+        if not isinstance(item, dict):
+            continue
         title = _clean(item.get("title"))
         if not title or title.casefold() in seen or title.casefold() == paper["title"].casefold():
             continue
         seen.add(title.casefold())
-        external = item.get("externalIds") or {}
+        external = item.get("externalIds")
+        external = external if isinstance(external, dict) else {}
         ident = arxiv_id(external.get("ArXiv"))
         if ident:
             cited.add(ident)
-        authors = {_person(a["name"]) for a in item.get("authors") or [] if a.get("name")}
-        published_at, year = item.get("publicationDate"), item.get("year")
+        raw_authors = item.get("authors")
+        authors = {_person(a["name"]) for a in raw_authors if isinstance(a, dict) and isinstance(a.get("name"), str)
+                   and a["name"]} if isinstance(raw_authors, list) else set()
+        published_at, year = _publication_day(item.get("publicationDate")), item.get("year")
         if own & authors:
             group = "作者自发材料"
-        elif begin and (published_at and published_at[:10] > begin.isoformat() or
+        elif begin and (published_at and published_at > begin or
                         not published_at and type(year) is int and year > begin.year):
             group = "真正后续工作"
         else:
             continue
         link = f"https://arxiv.org/abs/{ident}" if ident else None
-        if not link and re.fullmatch(r"[a-f0-9]{40}", item.get("paperId") or ""):
-            link = "https://www.semanticscholar.org/paper/" + item["paperId"]
+        paper_key = item.get("paperId")
+        if not link and isinstance(paper_key, str) and re.fullmatch(r"[a-f0-9]{40}", paper_key):
+            link = "https://www.semanticscholar.org/paper/" + paper_key
         groups[group].append({"title": title, "url": link, "year": str(year or "")})
     for item in similar:
         title = item["title"]
         ident = item["arxiv_id"]
-        stamp = item.get("published_at")
+        stamp = _publication_day(item.get("published_at"))
         if not begin or not stamp or ident in cited or ident == paper["id"] or title.casefold() in seen:
             continue
-        if abs((date.fromisoformat(stamp[:10]) - begin).days) <= 120:
+        if abs((stamp - begin).days) <= 120:
             seen.add(title.casefold())
-            groups["同期相关工作"].append({"title": title, "url": item["arxiv_url"], "year": stamp[:4]})
+            groups["同期相关工作"].append({"title": title, "url": item["arxiv_url"], "year": str(stamp.year)})
     return {key: values[:8] for key, values in groups.items()}
 
 

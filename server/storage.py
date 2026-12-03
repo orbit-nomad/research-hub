@@ -113,17 +113,17 @@ def bind_data_dir(data_dir):
 def migrate(data_dir):
     global _data_dir
     path = private_dir(data_dir)
-    for name, schema in ((HUB_FILE, HUB_SCHEMA), (IDEAS_FILE, IDEAS_SCHEMA)):
+    for name, migrations in ((HUB_FILE, (HUB_SCHEMA, HUB_INDEXES)), (IDEAS_FILE, (IDEAS_SCHEMA,))):
         db = _connect(path / name)
         try:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 1:
+            if version > len(migrations):
                 raise RuntimeError("Unsupported schema version in " + name)
             if db.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() != "wal":
                 raise RuntimeError("Could not enable WAL in " + name)
-            if version == 0:
+            for revision, schema in enumerate(migrations[version:], version + 1):
                 try:
-                    db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nPRAGMA user_version=1;\nCOMMIT;")
+                    db.executescript("BEGIN IMMEDIATE;\n" + schema + f"\nPRAGMA user_version={revision};\nCOMMIT;")
                 except BaseException:
                     db.rollback()
                     raise
@@ -193,6 +193,18 @@ def tx(db):
         raise
 
 
+@contextmanager
+def read_snapshot(db):
+    if db.in_transaction:
+        yield db
+        return
+    db.execute("BEGIN")
+    try:
+        yield db
+    finally:
+        db.rollback()
+
+
 _STATE_DEFAULTS = {
     "snapshot_key": None, "source_mode": "seed", "last_attempt_at": None,
     "last_success_at": None, "last_error": None, "etag": None,
@@ -256,10 +268,20 @@ def like_term(value):
 
 def page(db, table, where, args, order, limit, offset=0, columns="*"):
     clause = " WHERE " + " AND ".join(where) if where else ""
-    total = db.execute("SELECT count(*) FROM " + table + clause, args).fetchone()[0]
-    rows = db.execute("SELECT " + columns + " FROM " + table + clause + " ORDER BY " + order +
-                      " LIMIT ? OFFSET ?", (*args, limit, offset)).fetchall()
+    with read_snapshot(db):
+        total = db.execute("SELECT count(*) FROM " + table + clause, args).fetchone()[0]
+        rows = db.execute("SELECT " + columns + " FROM " + table + clause + " ORDER BY " + order +
+                          " LIMIT ? OFFSET ?", (*args, limit, offset)).fetchall()
     return rows, {"total": total, "limit": limit, "offset": offset}
+
+
+HUB_INDEXES = """
+CREATE INDEX idx_gpu_samples_node_ts ON gpu_samples(node_id, ts);
+CREATE INDEX idx_gpu_samples_retention ON gpu_samples(ts);
+CREATE INDEX idx_quota_retention ON agent_quota_history(captured_at);
+CREATE INDEX idx_quota_route_history ON agent_quota_history(agent_id, channel_id, source, id);
+CREATE INDEX idx_jobs_finished ON jobs(finished_at) WHERE status IN ('succeeded','failed','cancelled');
+"""
 
 
 HUB_SCHEMA = r"""

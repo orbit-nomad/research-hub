@@ -7,6 +7,7 @@ from functools import lru_cache
 from hashlib import sha256
 import io
 import ipaddress
+from itertools import groupby
 import json
 import math
 from pathlib import Path
@@ -273,8 +274,8 @@ def _validate_report(body):
     if "hostname" in body:
         _text(body["hostname"], "hostname")
     gpus = body.get("gpus")
-    if not isinstance(gpus, list) or len(gpus) > 128:
-        raise storage.invalid("gpus", "expected array with at most 128 GPUs")
+    if not isinstance(gpus, list) or not 1 <= len(gpus) <= 128:
+        raise storage.invalid("gpus", "expected 1–128 GPUs")
     indexes = set()
     for gpu in gpus:
         if not isinstance(gpu, dict):
@@ -300,7 +301,10 @@ def _validate_report(body):
             _text(proc.get("name"), "name")
             if proc.get("mem_mb") is not None:
                 _number(proc["mem_mb"], "mem_mb")
-    return gpus, _date(body.get("ts"))
+    timestamp = _date(body.get("ts"))
+    if timestamp > _threshold(-300):
+        raise storage.invalid("ts", "sample timestamp is more than five minutes in the future")
+    return gpus, timestamp
 
 
 def ingest_report(node, body, *, push=True):
@@ -312,12 +316,10 @@ def ingest_report(node, body, *, push=True):
         if not row["enabled"] or push and row["kind"] != "http":
             raise storage.APIError(403, "forbidden", "This node does not accept reports")
         previous = db.execute("SELECT max(ts) FROM gpu_samples WHERE node_id=?", (node_id,)).fetchone()[0]
+        # Treat each timestamp as a complete snapshot, including idempotent replacements.
+        db.execute("DELETE FROM gpu_samples WHERE node_id=? AND ts=?", (node_id, timestamp))
         for gpu in gpus:
-            db.execute("""INSERT INTO gpu_samples VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-                          ON CONFLICT(node_id,gpu_index,ts) DO UPDATE SET uuid=excluded.uuid,name=excluded.name,
-                          util_pct=excluded.util_pct,mem_used_mb=excluded.mem_used_mb,mem_total_mb=excluded.mem_total_mb,
-                          temp_c=excluded.temp_c,power_w=excluded.power_w,power_limit_w=excluded.power_limit_w,
-                          processes_json=excluded.processes_json""",
+            db.execute("INSERT INTO gpu_samples VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                        (node_id, gpu["index"], timestamp, *(gpu.get(k) for k in GPU_FIELDS[1:]),
                         storage.dumps(gpu.get("processes", []))))
         if previous is None or timestamp >= previous:
@@ -368,6 +370,23 @@ def _stride(points, maximum):
     return [points[i * (len(points) - 1) // (maximum - 1)] for i in range(maximum)]
 
 
+def _stride_rows(rows, count, maximum, *, skip=0):
+    if count <= maximum:
+        return [list(row)[skip:] for row in rows]
+    targets = (count - 1,) if maximum == 1 else (
+        i * (count - 1) // (maximum - 1) for i in range(maximum))
+    targets = iter(targets)
+    target = next(targets)
+    output = []
+    for position, row in enumerate(rows):
+        if position == target:
+            output.append(list(row)[skip:])
+            target = next(targets, None)
+            if target is None:
+                break
+    return output
+
+
 def _history(ctx, id):
     db = storage.hub_db()
     minutes = ctx.number("minutes", 60, lo=1, hi=2880)
@@ -379,15 +398,16 @@ def _history(ctx, id):
             if index is None or g["index"] == index]}
     _node_row(db, id)
     args = [id, _threshold(minutes * 60)]
-    sql = "SELECT gpu_index,ts,util_pct,mem_used_mb,temp_c FROM gpu_samples WHERE node_id=? AND ts>=?"
+    clause = " FROM gpu_samples WHERE node_id=? AND ts>=?"
     if index is not None:
-        sql += " AND gpu_index=?"
+        clause += " AND gpu_index=?"
         args.append(index)
-    groups = {}
-    for row in db.execute(sql + " ORDER BY gpu_index,ts", args):
-        groups.setdefault(row[0], []).append(list(row)[1:])
-    return {"node_id": id, "series": [{"gpu_index": i, "points": _stride(points, 240)}
-                                     for i, points in groups.items()]}
+    with storage.read_snapshot(db):
+        counts = dict(db.execute("SELECT gpu_index,count(*)" + clause + " GROUP BY gpu_index", args))
+        rows = db.execute("SELECT gpu_index,ts,util_pct,mem_used_mb,temp_c" + clause + " ORDER BY gpu_index,ts", args)
+        series = [{"gpu_index": i, "points": _stride_rows(points, counts[i], 240, skip=1)}
+                  for i, points in groupby(rows, key=lambda row: row[0])]
+    return {"node_id": id, "series": series}
 
 
 def _run_row(db, run_id):
@@ -534,11 +554,20 @@ def _series(ctx, id, *, list_only=False):
     since = ctx.number("since_step", 0)
     maximum = ctx.number("max_points", 500, lo=1, hi=5000)
     series = []
-    for key in keys:
-        points = [p for p in demo[key] if p[0] >= since] if demo else [
-            list(row) for row in db.execute("SELECT step,value FROM metrics WHERE run_id=? AND key=? AND step>=? ORDER BY step",
-                                           (id, key, since))]
-        series.append({"key": key, "points": _stride(points, maximum)})
+    with storage.read_snapshot(db):
+        for key in keys:
+            if demo:
+                points = _stride([p for p in demo[key] if p[0] >= since], maximum)
+            else:
+                conditions = " FROM metrics WHERE run_id=? AND key=? AND step>=?"
+                args = (id, key, since)
+                if maximum == 1:
+                    points = [list(row) for row in db.execute("SELECT step,value" + conditions + " ORDER BY step DESC LIMIT 1", args)]
+                else:
+                    count = db.execute("SELECT count(*)" + conditions, args).fetchone()[0]
+                    rows = db.execute("SELECT step,value" + conditions + " ORDER BY step", args)
+                    points = _stride_rows(rows, count, maximum)
+            series.append({"key": key, "points": points})
     return {"run_id": id, "series": series}
 
 

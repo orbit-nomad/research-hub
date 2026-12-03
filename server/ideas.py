@@ -75,7 +75,7 @@ def list_ideas(*, status=(), q="", paper_id=None, tag=None, origin_type=None, in
     if updated_since is not None:
         try:
             since = iso_utc(updated_since)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             raise invalid("updated_since", "expected ISO datetime") from None
         where.append("updated_at>=?")
         args.append(since)

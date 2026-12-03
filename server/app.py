@@ -27,6 +27,7 @@ from .storage import APIError, invalid, not_found
 
 
 LOG = logging.getLogger("research_hub")
+CLIENT_DISCONNECTS = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError)
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 SECURITY = {
     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
@@ -232,7 +233,7 @@ class Job:
 
 class JobRunner:
     LONG = {"reading_generate", "collab_run"}
-    SOURCES = {"radar_refresh", "news_refresh", "deadlines_refresh", "zotero_retry"}
+    SOURCES = {"radar_refresh", "news_refresh", "deadlines_refresh", "zotero_retry", "gpu_poll_ssh"}
 
     def __init__(self, cfg, capacity=32):
         self.cfg, self.capacity = cfg, capacity
@@ -252,6 +253,8 @@ class JobRunner:
                                {"job": get_job(self._active[key])})
             if self._closed or len(self._active) >= self.capacity:
                 raise APIError(503, "busy", "Job queue is full")
+            if kind == "gpu_poll_ssh" and any(active[0] == kind for active in self._active):
+                raise APIError(503, "busy", "An SSH poll is already queued")
             if kind in self.LONG | self.SOURCES and len(self._active) >= max(1, self.capacity - 1):
                 raise APIError(503, "busy", "Job queue is full")
             job_id = uuid4().hex
@@ -271,9 +274,9 @@ class JobRunner:
         net.configure(self.cfg)
         try:
             db = storage.hub_db()
-            db.execute("UPDATE jobs SET status='running',started_at=?,attempts=attempts+1 WHERE id=?",
-                       (storage.now_iso(), job_id))
             try:
+                db.execute("UPDATE jobs SET status='running',started_at=?,attempts=attempts+1 WHERE id=?",
+                           (storage.now_iso(), job_id))
                 result = fn(Job(job_id, self))
                 db.execute("""UPDATE jobs SET status='succeeded',progress=1,result_json=?,finished_at=?,
                               message=NULL WHERE id=?""", (storage.dumps(result), storage.now_iso(), job_id))
@@ -412,6 +415,8 @@ class Scheduler(Thread):
                 self._submit("deadlines_refresh", None,
                              lambda job: feeds.refresh_deadlines(job, cfg, conferences=due_deadlines))
         modules = self.server.modules
+        if "assistant" in modules:
+            modules["assistant"].prune_operations()
         if "agents_hud" in modules:
             self._periodic("agents_refresh", settings.get("quota.refresh_seconds"),
                            lambda job: modules["agents_hud"].snapshot(force=True))
@@ -419,7 +424,12 @@ class Scheduler(Thread):
             telemetry = modules["telemetry"]
             self._periodic("gpu_poll_local", settings.get("telemetry.local_poll_seconds"), lambda job: telemetry.poll_local())
             if not cfg.offline:
-                nodes = storage.hub_db().execute("SELECT * FROM gpu_nodes WHERE kind='ssh' AND enabled=1")
+                nodes = storage.hub_db().execute("SELECT * FROM gpu_nodes WHERE kind='ssh' AND enabled=1 ORDER BY id").fetchall()
+                live_keys = {("gpu_poll_ssh", row["id"]) for row in nodes}
+                for key in list(self._ticks):
+                    if isinstance(key, tuple) and key[0] == "gpu_poll_ssh" and key not in live_keys:
+                        del self._ticks[key]
+                nodes.sort(key=lambda row: self._ticks.get(("gpu_poll_ssh", row["id"]), 0))
                 for row in nodes:
                     node = dict(row)
                     self._periodic("gpu_poll_ssh", settings.get("telemetry.ssh_poll_seconds"),
@@ -442,14 +452,21 @@ class Scheduler(Thread):
 
 
 def _retention(job):
-    with storage.tx(storage.hub_db()) as db:
-        counts = {}
-        for table, field, age, clause in (
-            ("gpu_samples", "ts", "-2 days", ""), ("agent_quota_history", "captured_at", "-30 days", ""),
-            ("jobs", "finished_at", "-14 days", " AND status IN ('succeeded','failed','cancelled')"),
-        ):
-            cursor = db.execute(f"DELETE FROM {table} WHERE {field}<strftime('%Y-%m-%dT%H:%M:%SZ','now',?){clause}", (age,))
-            counts[table] = cursor.rowcount
+    db = storage.hub_db()
+    counts = {}
+    for table, field, age, clause in (
+        ("gpu_samples", "ts", "-2 days", ""), ("agent_quota_history", "captured_at", "-30 days", ""),
+        ("jobs", "finished_at", "-14 days", " AND status IN ('succeeded','failed','cancelled')"),
+    ):
+        counts[table] = 0
+        cutoff = db.execute("SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now',?)", (age,)).fetchone()[0]
+        while True:
+            with storage.tx(db):
+                cursor = db.execute(f"""DELETE FROM {table} WHERE rowid IN (
+                    SELECT rowid FROM {table} WHERE {field}<?{clause} ORDER BY {field} LIMIT 2000)""", (cutoff,))
+            counts[table] += cursor.rowcount
+            if cursor.rowcount < 2000:
+                break
     return counts
 
 
@@ -682,6 +699,8 @@ class Handler(BaseHTTPRequestHandler):
         net.configure(self.server.cfg)
         try:
             super().handle_one_request()
+        except CLIENT_DISCONNECTS:
+            self.close_connection = True
         finally:
             storage.close_connections()
 
@@ -722,7 +741,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Connection", "close")
         for key, value in headers.items():
             self.send_header(key, value)
-        self.send_header("Content-Length", str(len(data)))
+        if status not in (204, 304):
+            self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         if self.command != "HEAD" and status not in (204, 304):
             self.wfile.write(data)
@@ -947,7 +967,7 @@ class Handler(BaseHTTPRequestHandler):
     def _handle(self):
         try:
             self._dispatch()
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+        except CLIENT_DISCONNECTS:
             self.close_connection = True
         except APIError as exc:
             self.close_connection = True
@@ -997,6 +1017,10 @@ class Server(ThreadingHTTPServer):
     # Wait for in-flight requests before releasing the process lock.
     daemon_threads = False
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], CLIENT_DISCONNECTS):
+            super().handle_error(request, client_address)
 
     def __init__(self, cfg):
         self.cfg = cfg

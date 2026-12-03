@@ -54,6 +54,9 @@ _seq_lock = Lock()
 _last_seq = 0
 _shutdown = Event()
 _MAX_OUTPUT = 400_000
+_EVENT_BYTES = 256 * 1024
+_FINISHED_OPERATIONS = 32
+_OPERATION_TTL = 600
 
 
 class Cancelled(Exception):
@@ -523,7 +526,9 @@ class ChunkBuffer:
     def __init__(self):
         self.condition = Condition()
         self.cancel = Event()
-        self.events = deque(maxlen=512)
+        self.events = deque()
+        self.sizes = deque()
+        self.retained_bytes = 0
         self.cursor = self.floor = _next_seq()
         self.dropped = False
         self.stopped_at = None
@@ -533,10 +538,20 @@ class ChunkBuffer:
             if self.stopped_at is not None:
                 return
             seq = _next_seq()
-            if len(self.events) == self.events.maxlen:
-                self.floor = self.events[0][0]
+            payload = dict(data, seq=seq)
+            size = len(storage.dumps(payload).encode("utf-8"))
+            while self.events and (len(self.events) >= 512 or self.retained_bytes + size > _EVENT_BYTES):
+                self.floor = self.events.popleft()[0]
+                self.retained_bytes -= self.sizes.popleft()
                 self.dropped = True
-            self.events.append((seq, kind, dict(data, seq=seq)))
+            if size <= _EVENT_BYTES:
+                self.events.append((seq, kind, payload))
+                self.sizes.append(size)
+                self.retained_bytes += size
+            else:
+                # Resume with the persisted snapshot when an event cannot fit in the replay buffer.
+                self.floor = seq
+                self.dropped = True
             self.cursor = seq
             if terminal:
                 self.stopped_at = time.monotonic()
@@ -544,16 +559,12 @@ class ChunkBuffer:
 
     def slice(self, cursor):
         reset = self.dropped if cursor == -1 else not self.floor <= cursor <= self.cursor
-        return reset, [event for event in self.events if event[0] > cursor], self.cursor
+        return reset, [] if reset else [event for event in self.events if event[0] > cursor], self.cursor
 
 
 def _operation(ident, *, create=False):
     with _ops_lock:
-        expired = time.monotonic() - 600
-        for key in list(_operations):
-            finish = _operations[key].stopped_at
-            if finish is not None and finish < expired:
-                del _operations[key]
+        _prune_operations()
         if create:
             previous = _operations.get(ident)
             if previous is not None and previous.stopped_at is None:
@@ -562,6 +573,20 @@ def _operation(ident, *, create=False):
                 raise storage.APIError(503, "busy", "Assistant queue is full")
             _operations[ident] = ChunkBuffer()
         return _operations.get(ident)
+
+
+def _prune_operations():
+    expired = time.monotonic() - _OPERATION_TTL
+    finished = sorted((op.stopped_at, key) for key, op in _operations.items() if op.stopped_at is not None)
+    excess = len(finished) - _FINISHED_OPERATIONS
+    for index, (finished_at, key) in enumerate(finished):
+        if index < excess or finished_at <= expired:
+            del _operations[key]
+
+
+def prune_operations():
+    with _ops_lock:
+        _prune_operations()
 
 
 def _forget(ident):
@@ -579,6 +604,8 @@ def _cursor(ctx):
 
 
 def _serve_events(ctx, ident, key, snapshot_fn):
+    from .app import CLIENT_DISCONNECTS
+
     cursor = _cursor(ctx)
     initial = snapshot_fn(ident)
     op = _operation(ident)
@@ -625,7 +652,9 @@ def _serve_events(ctx, ident, key, snapshot_fn):
                 handler.wfile.flush()
             if stopped and cursor >= latest:
                 return
-    except (OSError, storage.APIError):
+    except CLIENT_DISCONNECTS:
+        return
+    except storage.APIError:
         return
     finally:
         _subscribers.release()

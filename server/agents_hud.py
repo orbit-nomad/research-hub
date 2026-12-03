@@ -131,17 +131,23 @@ class OrcaAdapter:
             accounts = result.get(key) or {}
             default = accounts.get("systemDefault") or {}
             known_id = accounts.get("activeAccountId") or accounts.get("selectedAccountId")
-            listed = next((row for row in accounts.get("accounts", []) if row.get("id") == known_id), {})
+            listed = next((row for ident in (known_id, accounts.get("selectedAccountId")) if ident
+                           for row in accounts.get("accounts") or [] if row.get("id") == ident), {})
             current = accounts.get("currentAccount") or {}
             identity = current.get("email") or listed.get("email") or default.get("email")
             rate = rates.get(key) or {}
             if key == "antigravity":
                 quotas = rates.get("antigravityAccounts") or []
                 if isinstance(quotas, dict):
-                    quotas = list(quotas.values())
-                rate = next((row for row in quotas if identity and row.get("email") == identity
-                             or known_id and row.get("accountId", row.get("id")) == known_id), {})
-                if not rate and len(quotas) == 1:
+                    quotas = [dict(row, accountId=row.get("accountId") or ident) for ident, row in quotas.items()
+                              if isinstance(row, dict)]
+                ids = {current["accountId"]} if current.get("accountId") else set()
+                if not current.get("email") or str(current["email"]).casefold() == str(listed.get("email", "")).casefold():
+                    ids.update(ident for ident in (listed.get("id") or known_id,) if ident)
+                rate = next((row for row in quotas if isinstance(row, dict)
+                             and (identity and str(row.get("email", "")).casefold() == str(identity).casefold()
+                                  or row.get("accountId", row.get("id")) in ids)), {})
+                if not rate and not identity and not ids and len(quotas) == 1 and isinstance(quotas[0], dict):
                     rate = quotas[0]
                 rate = rate.get("rateLimits") or rate.get("quota") or rate
             windows = [item for raw, kind in (("session", "session_5h"), ("weekly", "weekly"), ("monthly", "monthly"),
@@ -170,6 +176,49 @@ class OrcaAdapter:
 
 class LocalFilesAdapter:
     @staticmethod
+    def auth_route(agent_id, home):
+        if agent_id == "claude_code":
+            filename = Path(os.environ.get("CLAUDE_CONFIG_DIR", home / ".claude")) / "settings.json"
+            try:
+                with filename.open("rb") as handle:
+                    doc = json.loads(handle.read(262144))
+            except (OSError, ValueError):
+                doc = {}
+            if not isinstance(doc, dict):
+                doc = {}
+            local_env = doc.get("env")
+            local_env = local_env if isinstance(local_env, dict) else {}
+
+            def get(key):
+                return local_env.get(key, os.environ.get(key))
+
+            if any(str(get(key)).lower() in ("1", "true") for key in (
+                    "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")):
+                return "api"
+            endpoint = get("ANTHROPIC_BASE_URL")
+            has_credentials = get("ANTHROPIC_API_KEY") or get("ANTHROPIC_AUTH_TOKEN") or doc.get("apiKeyHelper")
+            if has_credentials:
+                try:
+                    if isinstance(endpoint, str) and endpoint and net.origin(endpoint) != net.origin(OFFICIAL_BASES["anthropic"]):
+                        return "relay"
+                except OSError:
+                    return "none"
+                return "api"
+        elif agent_id == "deepseek_harness":
+            if os.environ.get("DEEPSEEK_API_KEY"):
+                return "api"
+            profile = Path(os.environ.get("DSH_HOME", home / ".dsh")) / "profiles" / "desktop" / "cordis.patch.yml"
+            try:
+                with profile.open("rb") as handle:
+                    selectors = re.findall(rb"""(?im)^\s*provider:[ \t]*['"]?(deepseek|relay|openrouter|newapi)\b""",
+                                           handle.read(65536))
+                if selectors:
+                    return "api" if selectors[-1].lower() == b"deepseek" else "relay"
+            except OSError:
+                pass
+        return "none"
+
+    @staticmethod
     def codex_limits(home):
         base = home / "sessions"
         paths = sorted(base.glob("*/*/*/*.jsonl"), key=lambda p: str(p), reverse=True)[:24]
@@ -188,8 +237,14 @@ class LocalFilesAdapter:
                         entry = json.loads(line)
                     except ValueError:
                         continue
+                    if not isinstance(entry, dict):
+                        continue
                     payload = entry.get("payload") or entry
+                    if not isinstance(payload, dict):
+                        continue
                     limits = payload.get("rate_limits") or {}
+                    if not isinstance(limits, dict):
+                        continue
                     if limits.get("limit_id") not in (None, "codex"):
                         continue
                     stamp = _timestamp(entry.get("timestamp")) or _timestamp(path.stat().st_mtime)
@@ -216,7 +271,7 @@ class LocalFilesAdapter:
             "antigravity": list((home / ".gemini").glob("antigravity*")),
             "deepseek_harness": [home / ".dsh", *home.glob(".deepseek*")],
         }
-        windows, checked_at, route, version = [], None, "none", None
+        windows, checked_at, route, version = [], None, self.auth_route(agent_id, home), None
         if executable:
             try:
                 version = run_command([executable, "--version"], 5).splitlines()[0][:160]
@@ -244,9 +299,25 @@ OFFICIAL_BASES = {"anthropic": "https://api.anthropic.com", "openai": "https://a
                   "deepseek": "https://api.deepseek.com", "gemini": "https://generativelanguage.googleapis.com"}
 
 
+def _balance_style(channel):
+    style = channel["balance_style"]
+    if style != "none" or not channel["api_key"]:
+        return style
+    if channel["kind"] == "official_api" and channel["protocol"] == "deepseek":
+        return "deepseek"
+    if channel["kind"] == "relay" and channel["agent_id"] == "deepseek_harness":
+        return "newapi_user"
+    return "none"
+
+
+def _balance_identity(channel):
+    fields = ("agent_id", "kind", "protocol", "base_url", "api_key", "balance_style", "balance_url", "balance_path")
+    return hashlib.sha256(storage.dumps([channel[field] for field in fields]).encode()).hexdigest()
+
+
 class OfficialBalanceAdapter:
     def fetch(self, channel):
-        style = channel["balance_style"]
+        style = _balance_style(channel)
         base = (channel["base_url"] or OFFICIAL_BASES.get(channel["protocol"]) or "").rstrip("/")
         key = channel["api_key"]
 
@@ -417,6 +488,7 @@ def _refresh_worker(done):
         db = storage.hub_db()
         thresholds = settings().get("quota")
         channels = [dict(r) for r in db.execute("SELECT * FROM channels WHERE enabled=1 ORDER BY is_default DESC,id")]
+        channel_keys = {ch["id"]: "channel:" + ch["id"] + ":" + _balance_identity(ch) for ch in channels}
         tasks = {}
         for key, fn, args in [
             ("orca", OrcaAdapter().fetch, ()),
@@ -431,8 +503,8 @@ def _refresh_worker(done):
             if tasks[key] is None or tasks[key].done():
                 tasks[key] = _pool.submit(_run_probe, _local_probe, agent, tasks["ps"])
         if not net.is_offline():
-            for ch in [row for row in channels if row["balance_style"] != "none"][:16]:
-                key = "channel:" + ch["id"]
+            for ch in [row for row in channels if _balance_style(row) != "none"][:16]:
+                key = channel_keys[ch["id"]]
                 tasks[key] = _probes.get(key)
                 if tasks[key] is None or tasks[key].done():
                     tasks[key] = _pool.submit(_run_probe, OfficialBalanceAdapter().fetch, ch)
@@ -454,9 +526,11 @@ def _refresh_worker(done):
         balances = {}
         for ch in channels:
             ident = ch["id"]
-            balance = results.get("channel:" + ident) or prior_balances.get(ident)
+            key = channel_keys[ident]
+            previous = prior_balances.get(ident, {})
+            balance = results.get(key) or (previous if previous.get("identity") == key else None)
             if balance:
-                balances[ident] = dict(balance, stale="channel:" + ident not in results)
+                balances[ident] = dict(balance, stale=key not in results, identity=key)
         updated = {}
         for agent in AGENTS:
             local = results.get("local:" + agent)
@@ -465,18 +539,22 @@ def _refresh_worker(done):
                 updated[agent] = dict(prior[agent], source_mode="cached", stale=True)
                 continue
             item = dict(_blank(agent), **(local or {}))
-            windows = quota.get("windows") or item["windows"]
-            source = "orca" if quota.get("windows") or quota.get("auth_route") == "account" else "local_files"
-            item.update(windows=_valid_windows(windows), source=source, source_mode="live", stale=False)
+            orca_windows = _valid_windows(quota.get("windows", []))
+            local_route = item["auth_route"]
+            local_configured = agent in ("claude_code", "deepseek_harness") and local_route in ("api", "relay")
+            windows = [] if local_configured else orca_windows or _valid_windows(item["windows"])
+            source = "orca" if not local_configured and (orca_windows or not windows
+                                                        and quota.get("auth_route") == "account") else "local_files"
+            item.update(windows=windows, source=source, source_mode="live", stale=False)
             if quota:
-                if quota["auth_route"] != "none":
+                if not local_configured and quota["auth_route"] != "none":
                     item["auth_route"] = quota["auth_route"]
                 item.update(account_label=quota["account_label"], detected=item["detected"] or quota["detected"],
                             checked_at=quota["checked_at"] if source == "orca" else item["checked_at"],
-                            error=quota["error"])
+                            error=quota["error"] if source == "orca" else None)
                 item["install"]["version"] = item["install"]["version"] or quota["version"]
             previous = prior.get(agent, {})
-            if not item["windows"] and previous.get("windows") and (
+            if not local_configured and not item["windows"] and previous.get("windows") and (
                     "orca" not in results and previous.get("source") == "orca" or local is None):
                 item.update(windows=_valid_windows(previous["windows"]), source=previous["source"], source_mode="cached",
                             stale=True, checked_at=previous.get("checked_at"), account_label=previous.get("account_label"))
@@ -528,6 +606,7 @@ def initialize(cfg):
         agent = _blank(ident)
         agent["detected"] = bool(path)
         agent["install"]["cli_path"] = path
+        agent["auth_route"] = LocalFilesAdapter.auth_route(ident, Path.home())
         agents[ident] = agent
     _snapshot, _balances, _last = agents, {}, 0.
     _reported.clear()
@@ -585,10 +664,17 @@ def _route(channel, agent, balances, reports, thresholds):
 
 def _state(*, refresh=False):
     quota = settings().get("quota")
-    channels = [dict(row) for row in storage.hub_db().execute(
-        "SELECT id,agent_id,kind,is_default FROM channels WHERE enabled=1 ORDER BY is_default DESC,id")]
+    configured = storage.hub_db().execute("SELECT * FROM channels WHERE enabled=1 ORDER BY is_default DESC,id").fetchall()
+    channels = [{key: row[key] for key in ("id", "agent_id", "kind", "is_default")} for row in configured]
     with _lock:
+        now = storage.now_iso()
+        monotonic = time.monotonic()
+        for key, (reset, expiry) in tuple(_reported.items()):
+            if reset <= now if reset else expiry <= monotonic:
+                del _reported[key]
         agents, balances, reports, age = deepcopy(_snapshot), deepcopy(_balances), dict(_reported), time.monotonic() - _last
+    balances = {row["id"]: balances[row["id"]] for row in configured if row["id"] in balances
+                and balances[row["id"]].get("identity") == "channel:" + row["id"] + ":" + _balance_identity(row)}
     active = {}
     for agent_id in AGENTS:
         active[agent_id] = next((ch for ch in channels if ch["agent_id"] == agent_id and ch["is_default"]), None)

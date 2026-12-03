@@ -208,15 +208,21 @@ def _save_api(cfg, paper, row):
             return {"status": "duplicate", "zotero_item_key": key}
         raise
     result = response.json()
-    error = (result.get("failed") or {}).get("0")
+    if not isinstance(result, dict) or any(
+            field in result and not isinstance(result[field], dict)
+            for field in ("failed", "successful", "success", "unchanged")):
+        raise ItemFailure(502, response.headers)
+    error = result.get("failed", {}).get("0")
     if error:
-        status = int(error.get("code", 502))
+        code = error.get("code") if isinstance(error, dict) else None
+        status = int(code) if re.fullmatch(r"[45]\d{2}", str(code)) else 502
         if status == 412 and (key := _check_api(cfg, paper)):
             return {"status": "duplicate", "zotero_item_key": key}
         raise ItemFailure(status, response.headers)
     item = (result.get("successful") or {}).get("0") or {}
-    key = item.get("key") or (result.get("success") or {}).get("0") or (result.get("unchanged") or {}).get("0")
-    if not key:
+    key = (item.get("key") if isinstance(item, dict) else None) or result.get("success", {}).get("0") or (
+        result.get("unchanged", {}).get("0"))
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Z0-9]{8}", key):
         raise ItemFailure(502, response.headers)
     return {"status": "sent", "zotero_item_key": key}
 
@@ -311,10 +317,8 @@ def _claim(ident, cfg, *, manual=False, retry=False):
             delay = min(3600, 60 * 2**min(attempts - 1, 6))
             headers = getattr(exc, "headers", {}) or {}
             retry_after = headers.get("Backoff") or headers.get("Retry-After")
-            if retry_after and str(retry_after).isdigit():
-                delay = min(86400, max(delay, int(retry_after)))
-            elif retry_after:
-                delay = max(delay, net._retry_delay(headers))
+            if retry_after:
+                delay = max(delay, net._retry_delay({"Retry-After": retry_after}, maximum=86400))
             queued = temporary and attempts < MAX_ATTEMPTS
             fields = {"status": "queued" if queued else "failed", "last_error": message,
                       "next_attempt_at": _later(delay) if queued else None}
