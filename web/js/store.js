@@ -5,6 +5,7 @@
   const DEVICE_KEY = 'rh.deviceId';
   const TOKEN_KEY = 'rh.accessToken';
   const OUTBOX_KEY = 'rh.ideaOutbox';
+  const QUOTA_MODE_KEY = 'rh.quotaDisplayMode';
 
   function safeGet(k, fallback) {
     try {
@@ -82,6 +83,7 @@
     assistantWidth: Number.isNaN(savedWidth) ? 420 : savedWidth,
     deviceId,
     accessToken: safeGet(TOKEN_KEY, ''),
+    quotaDisplayMode: safeGet(QUOTA_MODE_KEY, 'used'),
     agents: null,
     overview: null,
     settings: null,
@@ -131,6 +133,10 @@
         document.documentElement.style.setProperty('--assistant-w', clamped + 'px');
       } else if (key === 'accessToken') {
         safeSet(TOKEN_KEY, value || '');
+      } else if (key === 'quotaDisplayMode') {
+        const normalized = value === 'remaining' ? 'remaining' : 'used';
+        state.quotaDisplayMode = normalized;
+        safeSet(QUOTA_MODE_KEY, normalized);
       }
       notify(key);
     },

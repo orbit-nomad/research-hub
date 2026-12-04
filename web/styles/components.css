@@ -496,11 +496,46 @@
 }
 .agent-emblem.tone-claude { color: var(--ico-amber); background: var(--ico-amber-bg); border-color: rgba(251, 191, 36, 0.26); }
 .agent-emblem.tone-codex { color: var(--ico-emerald); background: var(--ico-emerald-bg); border-color: rgba(52, 211, 153, 0.26); }
-.agent-emblem.tone-antigravity { color: var(--ico-sky); background: var(--ico-sky-bg); border-color: rgba(56, 189, 248, 0.28); }
+.agent-emblem.tone-gemini { color: var(--ico-sky); background: var(--ico-sky-bg); border-color: rgba(56, 189, 248, 0.30); }
+.agent-emblem.tone-antigravity { color: var(--ico-violet); background: var(--ico-violet-bg); border-color: rgba(192, 132, 252, 0.28); }
 .agent-emblem.tone-deepseek { color: var(--ico-indigo); background: var(--ico-indigo-bg); border-color: rgba(129, 140, 248, 0.26); }
+.agent-emblem.tone-copilot { color: var(--ico-cyan); background: var(--ico-cyan-bg); border-color: rgba(34, 211, 238, 0.26); }
+.agent-emblem.tone-cursor { color: var(--ico-emerald); background: var(--ico-emerald-bg); border-color: rgba(52, 211, 153, 0.24); }
+.agent-emblem.tone-openrouter { color: var(--ico-amber); background: var(--ico-amber-bg); border-color: rgba(251, 191, 36, 0.24); }
+.agent-emblem.tone-kimi { color: var(--ico-rose); background: var(--ico-rose-bg); border-color: rgba(251, 113, 133, 0.26); }
 .agent-emblem svg {
   width: 15px;
   height: 15px;
+}
+
+/* CodexBar Multi-AI Responsive Provider Grid */
+.quota-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: 10px;
+}
+
+.model-quota-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.model-quota-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: var(--fill-subtle);
+  border: 1px solid var(--hairline-soft);
+  color: var(--ink-secondary);
+}
+.model-quota-chip strong {
+  color: var(--ink-strong);
+  font-weight: 600;
 }
 
 .agent-card-name {
@@ -621,7 +656,8 @@
   font-size: 12px;
 }
 .meter-track {
-  height: 6px;
+  position: relative;
+  height: 7px;
   border-radius: 99px;
   background: var(--meter-track);
   overflow: hidden;
@@ -635,6 +671,31 @@
 .meter-fill.ok { background: var(--sem-ok); }
 .meter-fill.warn { background: var(--sem-warn); }
 .meter-fill.crit { background: var(--sem-crit); }
+.meter-pace-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ink-strong);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.meter-warn-tick {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 1px;
+  background: rgba(var(--ink-rgb), 0.24);
+  pointer-events: none;
+}
+.pace-pill {
+  font-size: 10.5px;
+  color: var(--ink-tertiary);
+}
+.pace-pill.ahead, .pace-pill.projected_exhaust { color: var(--sem-warn); }
+.pace-pill.projected_exhaust { color: var(--sem-crit); font-weight: 600; }
 
 /* macOS Native Liquid Glass Segmented Control (4-panel & 3-panel variants) */
 .segmented {

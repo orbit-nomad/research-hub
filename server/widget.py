@@ -15,7 +15,8 @@ SIZES = ("large", "medium", "small", "lock")
 TEMPLATE = Path(__file__).resolve().parent.parent / "clients" / "ios" / "research_hub_widget.js"
 _CACHE = {}
 _LOCK = Lock()
-_MARKS = ("cc", "cx", "ag", "ds")
+_MARKS = {"claude_code": "cc", "codex": "cx", "antigravity": "ag", "deepseek_harness": "ds",
+          "gemini": "gm", "copilot": "cp"}
 _STATE = {"ok": "ok", "warning": "warn", "critical": "crit", "exhausted": "exh",
           "unknown": "unk", "unavailable": "unk"}
 _DIST = {"oral": "OR", "spotlight": "SP", "highlight": "HL", "award": "AW"}
@@ -45,7 +46,10 @@ def _seconds(value):
 
 def _agent_rows(snapshot):
     rows = []
-    for mark, agent in zip(_MARKS, snapshot["items"]):
+    for agent in snapshot["items"]:
+        mark = _MARKS.get(agent["agent_id"])
+        if not mark:
+            continue
         used = agent["primary_used_pct"]
         row = {"k": mark, "p": int(round(used)) if used is not None else -1,
                "s": _STATE.get(agent["status"], "unk"), "r": _seconds(agent["resets_at"]),

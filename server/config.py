@@ -22,7 +22,10 @@ AGENT_DEFAULTS = {
     "codex": ("RH_CODEX_BIN", ["codex", "exec", "--skip-git-repo-check", "--color", "never", "-"], "stdin"),
     "antigravity": ("RH_AGY_BIN", ["agy", "--print", "--output-format", "text"], "arg"),
     "deepseek_harness": ("RH_DEEPSEEK_HARNESS_BIN", ["dsh", "--profile", "headless", "-"], "stdin"),
+    "gemini": ("RH_GEMINI_BIN", ["gemini", "-p"], "arg"),
+    "copilot": ("RH_COPILOT_BIN", ["copilot"], "stdin"),
 }
+PROVIDER_DEFAULT_ENABLED = dict.fromkeys((*AGENT_DEFAULTS, "cursor", "openrouter", "kimi"), True)
 DEFAULT_SETTINGS = {
     "appearance": {"theme": "system"},
     "papers": {"refresh_time": "07:30", "auto_read_count": 3, "reading_channel_id": None,
@@ -30,9 +33,10 @@ DEFAULT_SETTINGS = {
     "zotero": {"mode": "auto", "api_key": "", "library_id": "", "library_type": "user", "collection_key": "",
                "webdav_url": "", "webdav_user": "", "webdav_password": "", "webdav_inbox": "ResearchHubInbox"},
     "quota": {"refresh_seconds": 60, "warn_pct": 70, "critical_pct": 90, "auto_pause_threshold": 98,
-              "pause_all_on_exhaustion": True},
-    "agents": {key: {"enabled": True, "cli_argv": argv, "prompt_via": via, "timeout_s": 600}
-               for key, (_, argv, via) in AGENT_DEFAULTS.items()},
+              "pause_all_on_exhaustion": True, "display_mode": "used"},
+    "agents": {key: {"enabled": enabled, "cli_argv": AGENT_DEFAULTS.get(key, (None, [], "stdin"))[1],
+                     "prompt_via": AGENT_DEFAULTS.get(key, (None, [], "stdin"))[2], "timeout_s": 600}
+               for key, enabled in PROVIDER_DEFAULT_ENABLED.items()},
     "telemetry": {"local_poll_seconds": 10, "ssh_poll_seconds": 30},
     "news": {"refresh_minutes": 30},
     "widget": {"public_url": ""},
@@ -44,7 +48,9 @@ _SETTINGS_ENVS.update({f"zotero.webdav_{key}": "RH_WEBDAV_" + key.upper()
 _SETTINGS_ENVS["widget.public_url"] = "RH_PUBLIC_URL"
 SECRET_PATHS = {"zotero.api_key", "zotero.webdav_password"}
 _ENV_SECRETS = {"RH_ACCESS_TOKEN", "RH_TELEMETRY_TOKEN", "RH_RELAY_API_KEY", "RH_ZOTERO_API_KEY",
-                "RH_WEBDAV_PASSWORD", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY"}
+                "RH_WEBDAV_PASSWORD", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY",
+                "GEMINI_OAUTH_CLIENT_ID", "GEMINI_OAUTH_CLIENT_SECRET", "GITHUB_TOKEN", "GH_TOKEN",
+                "OPENROUTER_API_KEY", "MOONSHOT_API_KEY"}
 _secrets = set()
 _secret_lock = RLock()
 
@@ -278,7 +284,7 @@ class Settings:
         elif valid and isinstance(value, str):
             choices = {"appearance.theme": ("system", "light", "dark"),
                        "zotero.mode": ("api", "webdav", "auto"),
-                       "zotero.library_type": ("user", "group")}
+                       "zotero.library_type": ("user", "group"), "quota.display_mode": ("used", "remaining")}
             valid = len(value) <= 4096 and not any(ord(c) < 32 for c in value)
             if path in choices:
                 valid = valid and value in choices[path]

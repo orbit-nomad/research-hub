@@ -211,14 +211,26 @@ class DataTests(unittest.TestCase):
             with sqlite3.connect(path) as old:
                 old.executescript(storage.HUB_SCHEMA + "\nPRAGMA user_version=1;")
                 old.execute("INSERT INTO settings VALUES ('appearance.theme', '\"dark\"', 0, '2026-12-04T00:00:00Z')")
+                old.execute("""INSERT INTO channels(id,agent_id,kind,label,protocol,api_key,is_default,env_locked,created_at,updated_at)
+                               VALUES ('gemini-official','antigravity','official_api','Gemini API','gemini','migration-secret',
+                                       1,1,'2026-12-04T00:00:00Z','2026-12-04T00:00:00Z')""")
+                old.execute("""INSERT INTO assistant_sessions(id,title,channel_id,created_at,updated_at)
+                               VALUES ('existing','Existing','gemini-official','2026-12-04T00:00:00Z','2026-12-04T00:00:00Z')""")
             try:
                 storage.migrate(root)
                 db = storage.hub_db()
-                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
                 self.assertEqual(Settings().get("appearance.theme"), "dark")
+                channel = db.execute("SELECT * FROM channels WHERE id='gemini-official'").fetchone()
+                self.assertEqual((channel["agent_id"], channel["api_key"], channel["is_default"]), ("antigravity", "migration-secret", 1))
+                self.assertEqual(db.execute("SELECT channel_id FROM assistant_sessions WHERE id='existing'").fetchone()[0],
+                                 channel["id"])
+                db.execute("UPDATE channels SET agent_id='gemini' WHERE id='gemini-official'")
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("UPDATE channels SET agent_id='invalid' WHERE id='gemini-official'")
                 indexes = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
                 self.assertTrue({"idx_gpu_samples_node_ts", "idx_gpu_samples_retention", "idx_quota_retention",
-                                 "idx_quota_route_history", "idx_jobs_finished"} <= indexes)
+                                 "idx_quota_route_history", "idx_jobs_finished", "uq_channels_default"} <= indexes)
             finally:
                 storage.close_connections()
 

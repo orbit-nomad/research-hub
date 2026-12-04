@@ -212,14 +212,18 @@ export function createGlassPicker({ options, value, onChange, full = false, open
 }
 
 function makeAgentEmblem(agentId) {
-  const tone =
-    agentId === 'claude_code'
-      ? 'tone-claude'
-      : agentId === 'codex'
-      ? 'tone-codex'
-      : agentId === 'antigravity'
-      ? 'tone-antigravity'
-      : 'tone-deepseek';
+  const toneMap = {
+    claude_code: 'tone-claude',
+    codex: 'tone-codex',
+    gemini: 'tone-gemini',
+    antigravity: 'tone-antigravity',
+    deepseek_harness: 'tone-deepseek',
+    copilot: 'tone-copilot',
+    cursor: 'tone-cursor',
+    openrouter: 'tone-openrouter',
+    kimi: 'tone-kimi',
+  };
+  const tone = toneMap[agentId] || 'tone-deepseek';
   const wrap = el('span', `agent-emblem ${tone}`);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -234,8 +238,18 @@ function makeAgentEmblem(agentId) {
     p.setAttribute('d', 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9');
   } else if (agentId === 'codex') {
     p.setAttribute('d', 'M12 3 19.5 7.3v9.4L12 21l-7.5-4.3V7.3L12 3Zm0 5.2v7.6M8.5 10l7 4');
+  } else if (agentId === 'gemini') {
+    p.setAttribute('d', 'M12 2.8c.9 5 4.2 8.3 9.2 9.2-5 .9-8.3 4.2-9.2 9.2-.9-5-4.2-8.3-9.2-9.2 5-.9 8.3-4.2 9.2-9.2Z');
   } else if (agentId === 'antigravity') {
     p.setAttribute('d', 'M12 4 19 19H5L12 4Zm0 6.5 2.8 5.5H9.2L12 10.5Z');
+  } else if (agentId === 'copilot') {
+    p.setAttribute('d', 'M8 9 4 12l4 3M16 9l4 3-4 3M13.5 6l-3 12');
+  } else if (agentId === 'cursor') {
+    p.setAttribute('d', 'M5 4l14 6-6.5 2.2L10 19 5 4Z');
+  } else if (agentId === 'openrouter') {
+    p.setAttribute('d', 'M6 12h12M14 7l5 5-5 5M6 7v10');
+  } else if (agentId === 'kimi') {
+    p.setAttribute('d', 'M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5Z');
   } else {
     p.setAttribute('d', 'M4 14.5c2.2-5 5.2-7.5 8-7.5 3.2 0 5.5 2.4 8 5.2-2.2 3.4-5 5.3-8.4 5.3-2.9 0-5.4-1-7.6-3Z');
   }
@@ -277,15 +291,25 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
 
   const grid = el('div', 'bento-grid');
 
-  // Card 1 (span-12): 4-Agent Real-Time Quota HUD Bento (Soft Sky-Blue Hero Glass)
+  // Card 1 (span-12): Multi-AI CodexBar Real-Time Quota HUD Bento (Soft Sky-Blue Hero Glass)
   const agCard = el('section', 'card glass-card glass-tint-blue span-12');
   const agHead = el('div', 'card-head');
   const agHeadLeft = el('div', 'chip-row');
   agHeadLeft.append(
-    makeTitleWithIcon('h2', 'spark', 'sky', 'AI Agent 额度'),
+    makeTitleWithIcon('h2', 'spark', 'sky', '多 AI 实时额度 (CodexBar HUD)'),
     sourceBadge(data.sources && data.sources.agents),
   );
   const agHeadRight = el('div', 'header-actions');
+  const currentMode = window.RHStore.get('quotaDisplayMode') || 'used';
+  const btnMode = el('button', 'btn btn-sm', currentMode === 'remaining' ? '显示：剩余 %' : '显示：已用 %');
+  btnMode.type = 'button';
+  btnMode.addEventListener('click', async () => {
+    const next = (window.RHStore.get('quotaDisplayMode') || 'used') === 'used' ? 'remaining' : 'used';
+    window.RHStore.set('quotaDisplayMode', next);
+    await api.put('/api/settings', { quota: { display_mode: next } }).catch(() => {});
+    await onRefreshAgents(false);
+    renderOverview(root, { onRefreshAgents, onOpenAssistant });
+  });
   const btnDetect = el('button', 'btn btn-sm', '检测额度');
   btnDetect.type = 'button';
   btnDetect.addEventListener('click', async () => {
@@ -295,14 +319,13 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
   const btnCollab = el('button', 'btn btn-sm btn-primary', '多 Agent 协作');
   btnCollab.type = 'button';
   btnCollab.addEventListener('click', () => onOpenAssistant('collab'));
-  agHeadRight.append(btnDetect, btnCollab);
+  agHeadRight.append(btnMode, btnDetect, btnCollab);
   agHead.append(agHeadLeft, agHeadRight);
   agCard.appendChild(agHead);
 
-  const agGrid = el('div', 'bento-grid');
-  (data.agents || []).forEach((ag) => {
-    const box = el('div', 'list-item clickable span-4');
-    box.style.gridColumn = 'span 3';
+  const agGrid = el('div', 'quota-bento-grid');
+  (data.agents || []).filter((ag) => ag.enabled !== false).forEach((ag) => {
+    const box = el('div', 'list-item clickable');
     box.addEventListener('click', () => onOpenAssistant('quota'));
     const top = el('div', 'card-head');
     top.style.gap = '6px';
@@ -325,21 +348,32 @@ export async function renderOverview(root, { onRefreshAgents, onOpenAssistant })
     top.append(idWrap, el('span', `badge ${stCls}`, agentStatusLabel(ag)));
     box.appendChild(top);
 
-    const pct = typeof ag.primary_used_pct === 'number' ? Math.round(ag.primary_used_pct) : null;
-    if (pct !== null) {
-      const lvl = pct >= 90 ? 'crit' : pct >= 70 ? 'warn' : 'ok';
+    const firstWin = Array.isArray(ag.windows) && ag.windows.length ? ag.windows[0] : null;
+    const rawPct = typeof ag.primary_used_pct === 'number' ? Math.round(ag.primary_used_pct) : null;
+    const bal = ag.balance || ag.credits;
+    if (rawPct !== null) {
+      const displayPct = currentMode === 'remaining' ? Math.max(0, 100 - rawPct) : rawPct;
+      const suffix = currentMode === 'remaining' ? '剩余' : '已用';
+      const lvl = rawPct >= 90 ? 'crit' : rawPct >= 70 ? 'warn' : 'ok';
       const mh = el('div', 'meter-head');
       mh.append(
-        el('span', 'card-meta', ag.account_label || ag.auth_route || 'local'),
-        el('span', 'mono', `${pct}%`),
+        el('span', 'card-meta truncate-1', (firstWin && (firstWin.label || firstWin.kind)) || ag.account_label || ag.auth_route || 'local'),
+        el('span', 'mono', `${displayPct}% ${suffix}`),
       );
       const track = el('div', 'meter-track');
       const fill = el('div', `meter-fill ${lvl}`);
-      fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      fill.style.width = `${Math.max(0, Math.min(100, displayPct))}%`;
       track.appendChild(fill);
+      if (firstWin && typeof firstWin.pace_pct === 'number') {
+        const pace = currentMode === 'remaining' ? Math.max(0, Math.min(100, 100 - firstWin.pace_pct)) : Math.max(0, Math.min(100, firstWin.pace_pct));
+        const tick = el('div', 'meter-pace-tick');
+        tick.style.left = `${pace}%`;
+        track.appendChild(tick);
+      }
       box.append(mh, track);
-    } else if (ag.balance && ag.balance.amount !== undefined) {
-      box.appendChild(el('div', 'mono', `${ag.balance.currency || 'USD'} ${ag.balance.amount}`));
+    } else if (bal && bal.amount !== undefined && bal.amount !== null) {
+      const cur = bal.currency === 'CNY' ? '¥' : bal.currency === 'EUR' ? '€' : '$';
+      box.appendChild(el('div', 'mono', `${cur}${Number(bal.amount).toFixed(2)}`));
     } else {
       const routeHint =
         ag.account_label ||
@@ -1641,4 +1675,51 @@ export async function renderSettings(root, { onThemeChange }) {
   zActions.append(zSaveBtn, zTestBtn, zCopyCmd);
   zCard.append(zModeRow, apiGroup, davGroup, zActions);
   root.appendChild(zCard);
+
+  // 3. CodexBar Multi-AI Providers & Quota Display Mode
+  const qCard = el('section', 'card glass-card');
+  qCard.appendChild(makeTitleWithIcon('h2', 'spark', 'violet', '多 AI 额度提供商 (CodexBar 模式)'));
+  const modeRow = el('div', 'switch-row');
+  const modeCopy = el('div', 'switch-copy');
+  modeCopy.append(
+    el('span', 'switch-title', '百分比展示口径'),
+    el('span', 'switch-desc', '切换已用百分比或剩余百分比（含节奏刻度）'),
+  );
+  const currentQMode = (s.quota && s.quota.display_mode) || window.RHStore.get('quotaDisplayMode') || 'used';
+  const modePicker = createGlassPicker({
+    value: currentQMode,
+    options: [
+      { value: 'used', label: '已用 % (Used)', desc: '直观展示窗口消耗比例' },
+      { value: 'remaining', label: '剩余 % (Remaining)', desc: 'CodexBar 默认余量视角' },
+    ],
+    async onChange(val) {
+      window.RHStore.set('quotaDisplayMode', val);
+      await api.put('/api/settings', { quota: { display_mode: val } }).catch(() => {});
+      showToast(`额度展示已切换为：${val === 'remaining' ? '剩余 %' : '已用 %'}`, 'ok', 2000);
+    },
+  });
+  modePicker.el.style.minWidth = '200px';
+  modeRow.append(modeCopy, modePicker.el);
+  qCard.appendChild(modeRow);
+
+  const agentsSnap = window.RHStore.get('agents') || (await api.get('/api/agents').catch(() => null));
+  const provList = el('div', 'list-stack');
+  ((agentsSnap && agentsSnap.items) || []).forEach((ag) => {
+    const enabled = ag.enabled !== false;
+    provList.appendChild(
+      makeSwitchRow(
+        ag.name,
+        `${ag.agent_id} · ${ag.source || 'local'}`,
+        enabled,
+        async (val) => {
+          await api.put('/api/settings', { agents: { [ag.agent_id]: { enabled: val } } });
+          showToast(`${val ? '已启用' : '已隐藏'} ${ag.name}`, 'ok', 1800);
+        },
+        'spark',
+        ag.agent_id === 'gemini' ? 'sky' : ag.agent_id === 'codex' ? 'emerald' : 'indigo',
+      ),
+    );
+  });
+  if (provList.childNodes.length) qCard.appendChild(provList);
+  root.appendChild(qCard);
 }

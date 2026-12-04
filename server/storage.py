@@ -113,7 +113,7 @@ def bind_data_dir(data_dir):
 def migrate(data_dir):
     global _data_dir
     path = private_dir(data_dir)
-    for name, migrations in ((HUB_FILE, (HUB_SCHEMA, HUB_INDEXES)), (IDEAS_FILE, (IDEAS_SCHEMA,))):
+    for name, migrations in ((HUB_FILE, (HUB_SCHEMA, HUB_INDEXES, HUB_PROVIDER_CHANNELS)), (IDEAS_FILE, (IDEAS_SCHEMA,))):
         db = _connect(path / name)
         try:
             version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -283,6 +283,35 @@ CREATE INDEX idx_quota_route_history ON agent_quota_history(agent_id, channel_id
 CREATE INDEX idx_jobs_finished ON jobs(finished_at) WHERE status IN ('succeeded','failed','cancelled');
 """
 
+
+_CHANNELS_SCHEMA = """
+CREATE TABLE channels (
+  id            TEXT PRIMARY KEY,              -- slug, e.g. 'claude-cli', 'anthropic-official', 'relay-1'
+  agent_id      TEXT NOT NULL CHECK (agent_id IN (__PROVIDER_IDS__)),
+  kind          TEXT NOT NULL CHECK (kind IN ('local_cli','official_api','relay')),
+  label         TEXT NOT NULL,
+  protocol      TEXT NOT NULL CHECK (protocol IN ('cli','anthropic','openai','deepseek','gemini')),
+  base_url      TEXT,                          -- required for relay; default per protocol for official_api
+  model         TEXT,
+  api_key       TEXT,                          -- SECRET, never returned
+  balance_style TEXT NOT NULL DEFAULT 'none' CHECK (balance_style IN ('none','deepseek','openai_billing','newapi_user','custom_json')),
+  balance_url   TEXT,                          -- custom_json only
+  balance_path  TEXT,                          -- custom_json dotted path, e.g. 'data.balance'
+  enabled       INTEGER NOT NULL DEFAULT 1,
+  is_default    INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+  env_locked    INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
+);
+"""
+_CHANNELS_DEFAULT_INDEX = "CREATE UNIQUE INDEX uq_channels_default ON channels(is_default) WHERE is_default = 1;\n"
+_LEGACY_CHANNEL_IDS = "'claude_code','codex','antigravity','deepseek_harness','custom'"
+HUB_PROVIDER_CHANNELS = """
+ALTER TABLE channels RENAME TO channels_v2;
+""" + _CHANNELS_SCHEMA.replace("__PROVIDER_IDS__", _LEGACY_CHANNEL_IDS + ",'gemini','copilot','cursor','openrouter','kimi'") + """
+INSERT INTO channels SELECT * FROM channels_v2 ORDER BY rowid;
+DROP TABLE channels_v2;
+""" + _CHANNELS_DEFAULT_INDEX
 
 HUB_SCHEMA = r"""
 -- settings ---------------------------------------------------------------
@@ -484,25 +513,7 @@ CREATE TABLE metrics (
 );
 
 -- agents & channels --------------------------------------------------------
-CREATE TABLE channels (
-  id            TEXT PRIMARY KEY,              -- slug, e.g. 'claude-cli', 'anthropic-official', 'relay-1'
-  agent_id      TEXT NOT NULL CHECK (agent_id IN ('claude_code','codex','antigravity','deepseek_harness','custom')),
-  kind          TEXT NOT NULL CHECK (kind IN ('local_cli','official_api','relay')),
-  label         TEXT NOT NULL,
-  protocol      TEXT NOT NULL CHECK (protocol IN ('cli','anthropic','openai','deepseek','gemini')),
-  base_url      TEXT,                          -- required for relay; default per protocol for official_api
-  model         TEXT,
-  api_key       TEXT,                          -- SECRET, never returned
-  balance_style TEXT NOT NULL DEFAULT 'none' CHECK (balance_style IN ('none','deepseek','openai_billing','newapi_user','custom_json')),
-  balance_url   TEXT,                          -- custom_json only
-  balance_path  TEXT,                          -- custom_json dotted path, e.g. 'data.balance'
-  enabled       INTEGER NOT NULL DEFAULT 1,
-  is_default    INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
-  env_locked    INTEGER NOT NULL DEFAULT 0,
-  created_at    TEXT NOT NULL,
-  updated_at    TEXT NOT NULL
-);
-CREATE UNIQUE INDEX uq_channels_default ON channels(is_default) WHERE is_default = 1;
+""" + _CHANNELS_SCHEMA.replace("__PROVIDER_IDS__", _LEGACY_CHANNEL_IDS) + _CHANNELS_DEFAULT_INDEX + r"""
 CREATE TABLE agent_quota_history (
   id           INTEGER PRIMARY KEY,
   agent_id     TEXT NOT NULL,

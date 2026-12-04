@@ -24,3 +24,5 @@ data/webdav_inbox/
 clients/macos/build/
 clients/macos/.build/
 clients/macos/ResearchHub.app/
+clients/apple/.build/
+clients/apple/.swiftpm/

@@ -26,7 +26,39 @@ const AGENT_MARKS = {
   codex: 'CX',
   antigravity: 'AG',
   deepseek_harness: 'DS',
+  gemini: 'GM',
+  copilot: 'CP',
+  cursor: 'CR',
+  openrouter: 'OR',
+  kimi: 'KM',
 };
+
+function getQuotaDisplayMode() {
+  const agents = store.get('agents');
+  return store.get('quotaDisplayMode') || (agents && agents.display_mode) || 'used';
+}
+
+function windowPercentDisplay(win, mode) {
+  const used = Math.max(0, Math.min(100, Number(win.used_pct || 0)));
+  const rem = typeof win.remaining_pct === 'number' ? Math.max(0, Math.min(100, win.remaining_pct)) : Math.max(0, 100 - used);
+  const val = mode === 'remaining' ? rem : used;
+  const pace = typeof win.pace_pct === 'number'
+    ? (mode === 'remaining' ? Math.max(0, Math.min(100, 100 - win.pace_pct)) : Math.max(0, Math.min(100, win.pace_pct)))
+    : null;
+  return { used, val: Math.round(val), pace };
+}
+
+function formatPaceLabel(win) {
+  if (!win || !win.pace_status) return '';
+  if (win.pace_status === 'projected_exhaust') return '预计提前耗尽';
+  if (win.pace_status === 'ahead') {
+    return typeof win.pace_delta_pct === 'number' ? `快于节奏 +${Math.round(Math.abs(win.pace_delta_pct))}%` : '快于节奏';
+  }
+  if (win.pace_status === 'behind') {
+    return typeof win.pace_delta_pct === 'number' ? `富余 -${Math.round(Math.abs(win.pace_delta_pct))}%` : '节奏充裕';
+  }
+  return win.pace_status === 'on_track' ? '节奏平稳' : '';
+}
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -124,26 +156,54 @@ function openPopoverFor(agent, anchorEl) {
 
   const stack = el('div', 'list-stack');
   stack.style.marginTop = '10px';
+  const mode = getQuotaDisplayMode();
+  const suffix = mode === 'remaining' ? '剩余' : '已用';
   if (Array.isArray(agent.windows) && agent.windows.length) {
     agent.windows.forEach((w) => {
-      const pct = Math.max(0, Math.min(100, Math.round(w.used_pct || 0)));
-      const lvl = pct >= 90 ? 'crit' : pct >= 70 ? 'warn' : 'ok';
+      const { used, val, pace } = windowPercentDisplay(w, mode);
+      const lvl = used >= 90 ? 'crit' : used >= 70 ? 'warn' : 'ok';
       const row = el('div', 'meter-row');
       const mh = el('div', 'meter-head');
+      const title = w.label || w.kind;
       mh.append(
-        el('span', 'card-meta', `${w.kind}${w.reset_label ? ' · ' + w.reset_label : ''}`),
-        el('span', 'mono', `${pct}%`),
+        el('span', 'card-meta', `${title}${w.reset_label ? ' · ' + w.reset_label : ''}`),
+        el('span', 'mono', `${val}% ${suffix}`),
       );
       const track = el('div', 'meter-track');
       const fill = el('div', `meter-fill ${lvl}`);
-      fill.style.width = `${pct}%`;
+      fill.style.width = `${Math.max(0, Math.min(100, val))}%`;
       track.appendChild(fill);
+      if (pace !== null) {
+        const tick = el('div', 'meter-pace-tick');
+        tick.style.left = `${pace}%`;
+        tick.title = `当前窗口预期进度 ${Math.round(pace)}%`;
+        track.appendChild(tick);
+      }
       row.append(mh, track);
+      const paceText = formatPaceLabel(w);
+      if (paceText) {
+        row.appendChild(el('span', `pace-pill ${w.pace_status || ''}`, paceText));
+      }
       stack.appendChild(row);
     });
-  } else if (agent.balance && agent.balance.amount !== undefined) {
-    stack.appendChild(el('div', 'mono', `余额: ${agent.balance.currency || 'USD'} ${agent.balance.amount}`));
-  } else {
+  }
+  if (Array.isArray(agent.model_quotas) && agent.model_quotas.length) {
+    const chips = el('div', 'model-quota-chips');
+    agent.model_quotas.slice(0, 6).forEach((mq) => {
+      const chip = el('span', 'model-quota-chip');
+      const v = mode === 'remaining'
+        ? Math.round(typeof mq.remaining_pct === 'number' ? mq.remaining_pct : Math.max(0, 100 - (mq.used_pct || 0)))
+        : Math.round(mq.used_pct || 0);
+      chip.append(document.createTextNode(`${mq.model_id} `), el('strong', '', `${v}%`));
+      chips.appendChild(chip);
+    });
+    stack.appendChild(chips);
+  }
+  const bal = agent.balance || agent.credits;
+  if (bal && bal.amount !== undefined && bal.amount !== null) {
+    const cur = bal.currency === 'CNY' ? '¥' : bal.currency === 'EUR' ? '€' : '$';
+    stack.appendChild(el('div', 'mono', `余额: ${cur}${Number(bal.amount).toFixed(2)}`));
+  } else if (!agent.windows || !agent.windows.length) {
     stack.appendChild(el('div', 'card-meta', agent.error || (agent.detected ? '已检测本机 CLI' : '未检测到本地安装')));
   }
   hudPopover.appendChild(stack);
@@ -166,7 +226,8 @@ function openPopoverFor(agent, anchorEl) {
 function renderHudStrip(data) {
   if (!hudStrip) return;
   hudStrip.textContent = '';
-  const items = (data && data.items) || [];
+  const mode = getQuotaDisplayMode();
+  const items = ((data && data.items) || []).filter((ag) => ag.enabled !== false);
   items.forEach((ag) => {
     const pill = el('button', 'hud-pill' + (ag.exhausted ? ' is-exhausted' : ''));
     pill.type = 'button';
@@ -178,7 +239,8 @@ function renderHudStrip(data) {
         : ag.status === 'critical' || ag.status === 'exhausted'
         ? 'dot dot-crit'
         : 'dot';
-    const pct = typeof ag.primary_used_pct === 'number' ? Math.round(ag.primary_used_pct) : null;
+    const rawPct = typeof ag.primary_used_pct === 'number' ? Math.round(ag.primary_used_pct) : null;
+    const displayPct = rawPct !== null ? (mode === 'remaining' ? Math.max(0, 100 - rawPct) : rawPct) : null;
     const fillColor =
       ag.status === 'critical' || ag.status === 'exhausted'
         ? 'var(--sem-crit)'
@@ -190,16 +252,23 @@ function renderHudStrip(data) {
 
     pill.append(
       el('span', dotCls),
-      el('span', 'hud-mark', AGENT_MARKS[ag.agent_id] || ag.agent_id.slice(0, 2)),
+      el('span', 'hud-mark', ag.short_mark || AGENT_MARKS[ag.agent_id] || ag.agent_id.slice(0, 2)),
     );
     const bar = el('span', 'hud-mini-bar');
     const fill = el('span', 'hud-mini-fill');
-    fill.style.width = `${pct !== null ? Math.max(4, Math.min(100, pct)) : ag.detected ? 20 : 0}%`;
+    fill.style.width = `${displayPct !== null ? Math.max(4, Math.min(100, displayPct)) : ag.detected ? 20 : 0}%`;
     fill.style.background = fillColor;
     bar.appendChild(fill);
     pill.appendChild(bar);
-    const label = pct !== null ? `${pct}%` : ag.balance && ag.balance.amount !== undefined ? `${ag.balance.currency === 'CNY' ? '¥' : '$'}${ag.balance.amount}` : '—';
+    const bal = ag.balance || ag.credits;
+    const label =
+      displayPct !== null
+        ? `${displayPct}%`
+        : bal && bal.amount !== undefined && bal.amount !== null
+        ? `${bal.currency === 'CNY' ? '¥' : '$'}${Number(bal.amount).toFixed(1)}`
+        : '—';
     pill.appendChild(el('span', 'hud-pct', label));
+    pill.title = `${ag.name}${ag.plan_type ? ' (' + ag.plan_type + ')' : ''}`;
 
     pill.addEventListener('click', (e) => {
       e.stopPropagation();

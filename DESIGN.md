@@ -1,6 +1,25 @@
-# Research Hub — Glacial Sky-Blue Liquid Glass Frontend Design System (`DESIGN.md`)
+# Research Hub — Apple macOS 26 / iOS 26 Liquid Glass & CodexBar Multi-AI Design System (`DESIGN.md`)
 
-> Synthesized from Apple macOS 26 / iOS 26 Liquid Glass & WWDC *Designing Fluid Interfaces*, `jazzenchen/agent-hud-open` HUD surface tokens & quota telemetry choreography, Emil Kowalski's design engineering craft, and `mobile-native` iOS Standalone PWA best practices.
+> Synthesized from Apple macOS 26 / iOS 26 official **Liquid Glass** (`glassEffect(_:in:)`, `GlassEffectContainer`, `glassEffectID(_:in:)`, `.buttonStyle(.glass)`), Apple HIG & WWDC *Designing Fluid Interfaces*, [steipete/CodexBar](https://github.com/steipete/CodexBar) frosted glass material & multi-AI quota telemetry (`UsageProgressBar` with pace ticks + Gemini Pro/Flash/Lite tiers), and `mobile-native` iOS Standalone PWA best practices.
+
+---
+
+## 0. Native Apple macOS 26 & iOS 26 Architecture (`clients/apple/`)
+
+Research Hub ships a shared Swift 6 / SwiftUI native codebase targeting **macOS 26.0** and **iOS 26.0**:
+
+- **Official `AppleLiquidGlass` Primitives (`AppleLiquidGlass.swift`)**:
+  - `.liquidGlassCard(cornerRadius:tint:interactive:)` → official `.glassEffect(.regular.tint(...).interactive(), in: .rect(cornerRadius:))`
+  - `.liquidGlassCapsule(tint:interactive:)` → official `.glassEffect(.regular.interactive(), in: .capsule)`
+  - `LiquidGlassGroup` → official `GlassEffectContainer(spacing:)` paired with `.glassEffectID(_:in:)` for optical merging and fluid morphing
+  - `.liquidGlassButton(prominent:)` → `.buttonStyle(.glass)` / `.buttonStyle(.glassProminent)`
+  - Fluid spring curves: critically-damped default (`response: 0.36, dampingFraction: 1.0`), momentum morph (`response: 0.34, dampingFraction: 0.84`).
+- **Platform-Native Apple HIG Navigation (`NavigationShellView.swift`)**:
+  - **macOS 26**: `NavigationSplitView` floating Liquid Glass sidebar (`.listStyle(.sidebar)`), unified `.toolbar` with `GlassEffectContainer` multi-AI quota pills, non-occluding `.inspector(isPresented:)` Split AI Assistant, CodexBar-style **`MenuBarExtra`** multi-AI popover, `⌘K` Spotlight command sheet, and native `Settings` scene.
+  - **iOS 26**: Native `TabView` with `.tabBarMinimizeBehavior(.onScrollDown)` floating Liquid Glass pill tab bar, `NavigationStack`, `.sheet` with `.presentationDetents([.medium, .large])`, and `.refreshable`.
+- **CodexBar Multi-AI Quota Visualization (`CodexBarUsageBar.swift`, `QuotaCenterView.swift`)**:
+  - Single-`Canvas` Core Graphics progress bar avoiding macOS 26 Metal/RenderBox shader glitches, rendering pill track, semantic fill, **expected elapsed pace marker pin**, and **warning threshold ticks**.
+  - Supports **Used %** vs **Remaining %** display mode across all 9 providers: **Claude Code**, **Codex**, **Gemini** (`Pro 24h` / `Flash 24h` / `Flash Lite 24h` + per-model breakdown chips), **Antigravity**, **DeepSeek**, **GitHub Copilot**, **Cursor**, **OpenRouter**, and **Kimi**.
 
 ---
 

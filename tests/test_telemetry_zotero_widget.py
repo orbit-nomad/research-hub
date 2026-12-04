@@ -517,6 +517,7 @@ class WidgetTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["v"], 1)
         self.assertIn("ag", payload)
+        self.assertEqual([row["k"] for row in payload["ag"]], ["cc", "cx", "ag", "ds", "gm", "cp"])
         self.assertIn("gpu", payload)
 
         cached = self.harness.get("/api/widget?size=large",

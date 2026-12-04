@@ -592,8 +592,13 @@ export function initAssistant({ onRefreshAgents }) {
     [
       ['claude_code', 'Claude Code'],
       ['codex', 'Codex'],
+      ['gemini', 'Gemini'],
       ['antigravity', 'Antigravity'],
       ['deepseek_harness', 'DeepSeek Harness'],
+      ['copilot', 'GitHub Copilot'],
+      ['cursor', 'Cursor'],
+      ['openrouter', 'OpenRouter'],
+      ['kimi', 'Kimi / Moonshot'],
       ['custom', 'Custom Relay'],
     ].forEach(([v, l]) => fAgent.appendChild(Object.assign(document.createElement('option'), { value: v, textContent: l })));
 
@@ -663,21 +668,32 @@ export function initAssistant({ onRefreshAgents }) {
       } catch (_) {}
     }
 
-    const headRow = el('div', 'view-toolbar end');
-    const refBtn = el('button', 'btn btn-sm', '刷新额度');
+    const headRow = el('div', 'card-head');
+    const mode = store.get('quotaDisplayMode') || (data && data.display_mode) || 'used';
+    const modeBtn = el('button', 'btn btn-sm', mode === 'remaining' ? '口径：剩余 %' : '口径：已用 %');
+    modeBtn.type = 'button';
+    modeBtn.addEventListener('click', async () => {
+      const next = mode === 'used' ? 'remaining' : 'used';
+      store.set('quotaDisplayMode', next);
+      await api.put('/api/settings', { quota: { display_mode: next } }).catch(() => {});
+      await onRefreshAgents(false);
+      renderQuotaPanel();
+    });
+    const refBtn = el('button', 'btn btn-sm btn-primary', '刷新全部额度');
     refBtn.type = 'button';
     refBtn.addEventListener('click', async () => {
       refBtn.disabled = true;
       await onRefreshAgents(true);
       renderQuotaPanel();
     });
-    headRow.appendChild(refBtn);
+    headRow.append(modeBtn, refBtn);
     bodyEl.appendChild(headRow);
 
     if (data && data.paused) {
       bodyEl.appendChild(el('div', 'banner banner-crit', `全局自动暂停已触发：${data.pause_reason || '有 Agent 额度用尽'}`));
     }
 
+    const suffix = mode === 'remaining' ? '剩余' : '已用';
     const items = (data && data.items) || [];
     items.forEach((ag) => {
       const card = el('div', 'list-item');
@@ -691,7 +707,7 @@ export function initAssistant({ onRefreshAgents }) {
           ? 'badge-crit'
           : '';
       top.append(
-        el('div', 'card-title', ag.name),
+        el('div', 'card-title', `${ag.name}${ag.plan_type ? ' · ' + ag.plan_type : ''}`),
         el('span', `badge ${stCls}`, `${ag.status} · ${ag.auth_route || 'none'}`),
       );
       card.appendChild(top);
@@ -702,24 +718,45 @@ export function initAssistant({ onRefreshAgents }) {
 
       if (Array.isArray(ag.windows) && ag.windows.length) {
         ag.windows.forEach((w) => {
-          const pct = Math.max(0, Math.min(100, Math.round(w.used_pct || 0)));
-          const lvl = pct >= 90 ? 'crit' : pct >= 70 ? 'warn' : 'ok';
+          const used = Math.max(0, Math.min(100, Math.round(w.used_pct || 0)));
+          const val = mode === 'remaining' ? Math.max(0, 100 - used) : used;
+          const lvl = used >= 90 ? 'crit' : used >= 70 ? 'warn' : 'ok';
           const row = el('div', 'meter-row');
           const mh = el('div', 'meter-head');
           mh.append(
-            el('span', 'card-meta', `${w.kind}${w.reset_label ? ' · 重置 ' + w.reset_label : ''}`),
-            el('span', 'mono', `${pct}%`),
+            el('span', 'card-meta', `${w.label || w.kind}${w.reset_label ? ' · 重置 ' + w.reset_label : ''}`),
+            el('span', 'mono', `${val}% ${suffix}`),
           );
           const track = el('div', 'meter-track');
           const fill = el('div', `meter-fill ${lvl}`);
-          fill.style.width = `${pct}%`;
+          fill.style.width = `${val}%`;
           track.appendChild(fill);
+          if (typeof w.pace_pct === 'number') {
+            const pace = mode === 'remaining' ? Math.max(0, Math.min(100, 100 - w.pace_pct)) : Math.max(0, Math.min(100, w.pace_pct));
+            const tick = el('div', 'meter-pace-tick');
+            tick.style.left = `${pace}%`;
+            track.appendChild(tick);
+          }
           row.append(mh, track);
           card.appendChild(row);
         });
-      } else if (ag.balance && ag.balance.amount !== undefined) {
-        card.appendChild(el('div', 'mono', `余额: ${ag.balance.currency || 'USD'} ${ag.balance.amount}`));
-      } else {
+      }
+      if (Array.isArray(ag.model_quotas) && ag.model_quotas.length) {
+        const chips = el('div', 'model-quota-chips');
+        ag.model_quotas.slice(0, 6).forEach((mq) => {
+          const chip = el('span', 'model-quota-chip');
+          const v = mode === 'remaining'
+            ? Math.round(typeof mq.remaining_pct === 'number' ? mq.remaining_pct : Math.max(0, 100 - (mq.used_pct || 0)))
+            : Math.round(mq.used_pct || 0);
+          chip.append(document.createTextNode(`${mq.model_id} `), el('strong', '', `${v}%`));
+          chips.appendChild(chip);
+        });
+        card.appendChild(chips);
+      }
+      const bal = ag.balance || ag.credits;
+      if (bal && bal.amount !== undefined && bal.amount !== null) {
+        card.appendChild(el('div', 'mono', `余额: ${bal.currency || 'USD'} ${Number(bal.amount).toFixed(2)}`));
+      } else if (!ag.windows || !ag.windows.length) {
         card.appendChild(el('div', 'card-meta', ag.error || (ag.detected ? '本地就绪' : '未安装')));
       }
 

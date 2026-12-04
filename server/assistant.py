@@ -27,10 +27,11 @@ BALANCE = ("none", "deepseek", "openai_billing", "newapi_user", "custom_json")
 SLUG = r"[a-z0-9][a-z0-9_-]{0,63}"
 MODELS = {"anthropic": "claude-sonnet-4-6", "openai": "gpt-5.4",
           "deepseek": "deepseek-v4-flash", "gemini": "gemini-3.8-flash"}
-CLI_IDS = dict(zip(hud.AGENTS, ("claude-cli", "codex-cli", "agy-cli", "deepseek-harness-cli")))
+CLI_IDS = {"claude_code": "claude-cli", "codex": "codex-cli", "antigravity": "agy-cli",
+           "deepseek_harness": "deepseek-harness-cli", "gemini": "gemini-cli"}
 OFFICIAL = {
     "anthropic": ("ANTHROPIC_API_KEY", "claude_code"), "openai": ("OPENAI_API_KEY", "codex"),
-    "gemini": ("GEMINI_API_KEY", "antigravity"), "deepseek": ("DEEPSEEK_API_KEY", "deepseek_harness"),
+    "gemini": ("GEMINI_API_KEY", "gemini"), "deepseek": ("DEEPSEEK_API_KEY", "deepseek_harness"),
 }
 ROLE_PROMPTS = {
     "planner": "Decompose the goal into a decision and a practical plan. State known facts and assumptions.",
@@ -157,7 +158,7 @@ def _channel_values(body, old=None):
         if field in body:
             _flag(data[field], field)
     if kind == "local_cli":
-        if protocol != "cli" or agent == "custom" or data["base_url"] or data["api_key"]:
+        if protocol != "cli" or agent not in CLI_IDS or data["base_url"] or data["api_key"]:
             raise storage.invalid("protocol", "local CLI requires a registered agent and no remote credentials")
     elif protocol == "cli" or kind == "relay" and protocol not in ("openai", "anthropic"):
         raise storage.invalid("protocol", "unsupported channel protocol")
@@ -246,8 +247,9 @@ def initialize(cfg):
             now = storage.now_iso()
             old = db.execute("SELECT created_at,env_locked FROM channels WHERE id=?", (record["id"],)).fetchone()
             if old and old["env_locked"] and record.get("env_locked"):
-                db.execute("UPDATE channels SET api_key=?,base_url=?,protocol=?,updated_at=? WHERE id=?",
-                           (record.get("api_key"), record.get("base_url"), record["protocol"], now, record["id"]))
+                db.execute("UPDATE channels SET agent_id=?,api_key=?,base_url=?,protocol=?,updated_at=? WHERE id=?",
+                           (record["agent_id"], record.get("api_key"), record.get("base_url"), record["protocol"],
+                            now, record["id"]))
             elif not old:
                 storage.upsert(db, "channels", dict(record, created_at=now, updated_at=now), skip=True)
         if not db.execute("SELECT 1 FROM channels WHERE is_default=1").fetchone():
@@ -308,6 +310,7 @@ def _cli_stream(channel, messages, timeout, cancel, *, version=False):
     agent = channel["agent_id"]
     executable, argv = hud.detect_cli(agent)
     options = argv[1:]
+    gemini_default = agent == "gemini" and options == ["-p"] and not version
     if version:
         options = ["--version"]
     else:
@@ -320,6 +323,8 @@ def _cli_stream(channel, messages, timeout, cancel, *, version=False):
             options = [*options, "--mode", "plan", "--sandbox", "--disable-slash-commands"]
         elif agent == "deepseek_harness" and options == ["--profile", "headless", "-"]:
             options = [*options[:-1], "--permission-mode", "read-only", "--approval-policy", "never", "-"]
+        elif gemini_default:
+            options = ["--approval-mode", "plan", "--sandbox"]
     via_arg = settings().get(f"agents.{agent}.prompt_via") == "arg" and not version
     segments = [f"{message['role'].upper()}:\n{message['content']}".encode() for message in messages]
     if via_arg:
@@ -333,7 +338,7 @@ def _cli_stream(channel, messages, timeout, cancel, *, version=False):
         segments = list(reversed(selected))
     prompt = b"\n\n".join(segments)
     if via_arg:
-        options = [*options, "--", prompt.decode()]
+        options = [*options, "--prompt=" + prompt.decode()] if gemini_default else [*options, "--", prompt.decode()]
     payload = memoryview(b"" if via_arg or version else prompt)
     end = time.monotonic() + timeout
     cwd = Path(_cfg.data_dir) / "agent_workspace"

@@ -19,13 +19,28 @@
 }
 
 .glass-card {
+  position: relative;
   background: var(--glass-card-bg);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
-  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(205%);
+  backdrop-filter: blur(34px) saturate(205%);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: var(--rim-specular), var(--shadow-card);
-  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+/* AppleLiquidGlass Specular Edge Refraction for Grouped Pill Clusters */
+.glass-container-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--glass-pane-bg);
+  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  backdrop-filter: blur(36px) saturate(210%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--rim-specular), 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 /* Selective Soft Sky-Blue / Glacial-Ice Translucent Glass Surfaces */

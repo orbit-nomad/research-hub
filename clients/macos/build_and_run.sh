@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Research Hub — build (and optionally launch) the native macOS client.
+# Research Hub — build (and optionally launch) the native macOS 26 Liquid Glass client.
 #
-#   bash clients/macos/build_and_run.sh                 # build + launch
+#   bash clients/macos/build_and_run.sh                 # build native SwiftUI macOS 26 app + launch
 #   bash clients/macos/build_and_run.sh --build-only    # CI: compile, do not launch
+#   bash clients/macos/build_and_run.sh --legacy-webview # build legacy AppKit/WKWebView shell
 #   RH_URL=https://rh.example.com bash clients/macos/build_and_run.sh
 #   bash clients/macos/build_and_run.sh --start-server  # boot server if not running
 #
@@ -13,18 +14,20 @@ cd "$(dirname "$0")"
 
 BUILD_ONLY=0
 START_SERVER=0
+LEGACY_WEBVIEW=0
 URL_ARG="${RH_URL:-}"
 
 usage() {
   cat <<'EOF'
-Research Hub macOS client
+Research Hub macOS 26 Liquid Glass Native Client
 
 Usage: bash clients/macos/build_and_run.sh [options]
 
 Options:
   --build-only        compile ResearchHub.app and exit (no GUI launch)
   --start-server      start `python3 -m server.app` if /api/health is not up
-  --url URL           load URL instead of http://127.0.0.1:8765/?native=macos
+  --legacy-webview    build the legacy AppKit + WKWebView shell (ResearchHub.swift)
+  --url URL           connect to server URL (default: http://127.0.0.1:8765)
   -h, --help          show this help
 
 Environment:
@@ -41,6 +44,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --start-server)
       START_SERVER=1
+      shift
+      ;;
+    --legacy-webview)
+      LEGACY_WEBVIEW=1
       shift
       ;;
     --url)
@@ -68,41 +75,67 @@ while [[ $# -gt 0 ]]; do
 done
 
 if ! command -v swiftc >/dev/null 2>&1; then
-  echo "error: swiftc not found. Install Xcode or the Command Line Tools." >&2
+  echo "error: swiftc not found. Install Xcode 26+ or Command Line Tools." >&2
   exit 2
 fi
 
-SOURCE="$PWD/ResearchHub.swift"
 PLIST="$PWD/Info.plist"
 APP_BUNDLE="$PWD/ResearchHub.app"
 CONTENTS="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
 RESOURCES_DIR="$CONTENTS/Resources"
 BINARY="$MACOS_DIR/ResearchHub"
-
-if [[ ! -f "$SOURCE" || ! -f "$PLIST" ]]; then
-  echo "error: ResearchHub.swift / Info.plist missing next to this script" >&2
-  exit 2
-fi
+APPLE_SOURCES_DIR="$(cd "$PWD/../apple/Sources/ResearchHubApp" && pwd)"
 
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp -f "$PLIST" "$CONTENTS/Info.plist"
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
-echo "→ compiling ResearchHub.swift"
 BUILD_CACHE="$PWD/.build"
 mkdir -p "$BUILD_CACHE/module-cache"
 TMP_BINARY="$MACOS_DIR/.ResearchHub.build"
-swiftc \
-  -swift-version 5 \
-  -parse-as-library \
-  -O \
-  -whole-module-optimization \
-  -module-cache-path "$BUILD_CACHE/module-cache" \
-  -framework AppKit \
-  -framework WebKit \
-  -o "$TMP_BINARY" \
-  "$SOURCE"
+
+if [[ "$LEGACY_WEBVIEW" -eq 1 ]]; then
+  SOURCE="$PWD/ResearchHub.swift"
+  echo "→ compiling legacy WebKit wrapper (ResearchHub.swift)"
+  swiftc \
+    -swift-version 5 \
+    -parse-as-library \
+    -O \
+    -whole-module-optimization \
+    -module-cache-path "$BUILD_CACHE/module-cache" \
+    -framework AppKit \
+    -framework WebKit \
+    -o "$TMP_BINARY" \
+    "$SOURCE"
+else
+  # Prefer MacOSX26 SDK when compiling via CLT (ensures SwiftUI @State & macOS 26 glassEffect() compile cleanly without Xcode macro plugin)
+  SDK_ARGS=()
+  if [[ -d "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk" ]] && ! xcodebuild -version >/dev/null 2>&1; then
+    SDK_ARGS=(-sdk "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk")
+  elif [[ -d "/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk" ]] && ! xcodebuild -version >/dev/null 2>&1; then
+    SDK_ARGS=(-sdk "/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk")
+  fi
+
+  ARCH="$(uname -m)"
+  TARGET_TRIPLE="${ARCH}-apple-macosx26.0"
+
+  echo "→ compiling native macOS 26 Liquid Glass SwiftUI app ($TARGET_TRIPLE)"
+  swiftc \
+    -swift-version 6 \
+    -parse-as-library \
+    -O \
+    -whole-module-optimization \
+    -target "$TARGET_TRIPLE" \
+    "${SDK_ARGS[@]}" \
+    -module-cache-path "$BUILD_CACHE/module-cache" \
+    -framework SwiftUI \
+    -framework AppKit \
+    -framework Foundation \
+    -o "$TMP_BINARY" \
+    "$APPLE_SOURCES_DIR"/*.swift
+fi
+
 mv -f "$TMP_BINARY" "$BINARY"
 chmod 755 "$BINARY"
 
@@ -148,7 +181,7 @@ if [[ "$START_SERVER" -eq 1 ]]; then
 fi
 
 if [[ -n "$URL_ARG" ]]; then
-  open -n "$APP_BUNDLE" --args "$URL_ARG"
+  RH_URL="$URL_ARG" open -n "$APP_BUNDLE"
 else
   open -n "$APP_BUNDLE"
 fi
