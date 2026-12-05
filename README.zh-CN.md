@@ -44,9 +44,13 @@
 </p>
 
 <p align="center">
-  <img alt="14 节顶会论文深度精读与分屏 AI 助手" src="docs/assets/showcase-reader-dark.png" width="96%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-reader-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/showcase-reader-light.png" />
+    <img alt="14 节顶会论文深度精读与分屏 AI 助手" src="docs/assets/showcase-reader-dark.png" width="96%" />
+  </picture>
   <br />
-  <sub>14 节（§0–§13）深度精读（悬浮目录 + 离线 KaTeX）· 右侧不遮挡分屏 AI 助手（macOS 原生 <code>.inspector</code> / Web 无级拖拽分屏）。</sub>
+  <sub>14 节（§0–§13）深度精读（悬浮 <code>GlassEffectContainer</code> 目录 + 离线 KaTeX）· 右侧不遮挡原生 macOS <code>.inspector</code> 分屏 AI 助手，支持论文上下文与 Gemini / Claude / Codex 模型切换。</sub>
 </p>
 
 <table>

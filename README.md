@@ -44,9 +44,13 @@
 </p>
 
 <p align="center">
-  <img alt="14-Section Deep Reader with Floating Outline Bar, Offline KaTeX, and Split AI Assistant" src="docs/assets/showcase-reader-dark.png" width="96%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-reader-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/showcase-reader-light.png" />
+    <img alt="14-Section Deep Reader with Floating Outline Bar, Offline KaTeX, and Split AI Assistant" src="docs/assets/showcase-reader-dark.png" width="96%" />
+  </picture>
   <br />
-  <sub>14-section (§0–§13) deep reader with floating outline bar &amp; offline KaTeX · Non-occluding split AI assistant (native macOS <code>.inspector</code> / resizable Web pane) with paper context.</sub>
+  <sub>14-section (§0–§13) deep reader with floating <code>GlassEffectContainer</code> outline bar &amp; offline KaTeX · Non-occluding native macOS <code>.inspector</code> split AI assistant with paper context and Gemini / Claude / Codex channel picker.</sub>
 </p>
 
 <table>

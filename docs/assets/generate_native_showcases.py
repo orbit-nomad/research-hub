@@ -32,6 +32,15 @@ ICONS = {
     "refresh": '<path d="M20 10A8 8 0 1 0 19 17m1-12v5h-5"/>',
     "chevron": '<path d="m9 6 6 6-6 6"/>',
     "arrow": '<path d="M6 18 18 6M9 6h9v9"/>',
+    "back": '<path d="M20 12H4m6-6-6 6 6 6"/>',
+    "down": '<path d="m6 9 6 6 6-6"/>',
+    "check": '<path d="m5 12 4 4L19 6"/>',
+    "close": '<path d="m6 6 12 12M18 6 6 18"/>',
+    "send": '<path d="M12 20V4m-6 6 6-6 6 6"/>',
+    "copy": '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 5V4H4v11h1"/>',
+    "archive": '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-10 4h6"/>',
+    "appearance": '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>',
+    "widget": '<rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8" y="7" width="8" height="5" rx="1"/><path d="M10 18h4"/>',
     "wifi": '<path d="M2 8a16 16 0 0 1 20 0M5.2 11.6a11 11 0 0 1 13.6 0m-10.4 3.7a6 6 0 0 1 7.2 0"/><circle cx="12" cy="19.3" r=".75" fill="currentColor"/>',
     "control": '<rect x="3.5" y="4.5" width="17" height="5.5" rx="2.75"/><rect x="3.5" y="14" width="17" height="5.5" rx="2.75"/><circle cx="7" cy="7.25" r=".9" fill="currentColor"/><circle cx="17" cy="16.75" r=".9" fill="currentColor"/>',
     "battery": '<rect x="2" y="6" width="18" height="12" rx="3" opacity=".55"/><rect x="4" y="8" width="14" height="8" rx="1.4" fill="currentColor" stroke="none"/><path d="M22 10v4" opacity=".6"/>',
@@ -144,13 +153,12 @@ def menu_bar(active):
     """
 
 
-def sidebar(quota):
+def sidebar(current):
     items = (
         ("overview", "总览"), ("quota", "AI 额度"), ("book", "顶会论文"), ("idea", "Idea Bank"),
         ("gpu", "实验 & GPU"), ("calendar", "CCF A 截稿"), ("news", "科技快讯"),
         ("settings", "设置"),
     )
-    current = "quota" if quota else "overview"
     links = "".join(
         f'<div class="nav-item {"current" if key == current else ""}">'
         f'{icon(key, 16)}<span>{escape(label)}</span></div>'
@@ -263,8 +271,8 @@ def quota_center():
     return f"""
       <div class="page-title"><h1>AI 额度</h1><span class="sync"><i></i>更新于 09:41</span></div>
       <div class="filters">
-        <div class="segmented glass"><b>全部</b><span>订阅</span><span>API</span></div>
-        <div class="segmented glass"><b>Used</b><span>Remaining</span></div>
+        {segmented(('全部', '订阅', 'API'))}
+        {segmented(('Used', 'Remaining'))}
       </div>
       <div class="provider-grid">{"".join(map(provider_card, PROVIDERS))}</div>
       <div class="legend"><span><i></i>当前时段进度</span><span><i></i>80% 提醒阈值</span></div>
@@ -321,6 +329,247 @@ def phone():
         <nav class="dock glass">{dock}</nav><div class="home-indicator"></div>
       </div>
     </div>
+    """
+
+
+def action(symbol, label):
+    return f'<span class="tool glass">{icon(symbol, 14)}{escape(label)}</span>'
+
+
+def segmented(options, active=0):
+    labels = "".join(
+        f'<b>{escape(label)}</b>' if index == active else f'<span>{escape(label)}</span>'
+        for index, label in enumerate(options)
+    )
+    return f'<div class="segmented glass">{labels}</div>'
+
+
+def assistant_inspector():
+    channels = (
+        (PROVIDERS[2], "Gemini 3.1 Pro (OAuth)"),
+        (PROVIDERS[0], "Claude Code"),
+        (PROVIDERS[1], "Codex"),
+    )
+    choices = "".join(
+        f'<div class="chooser-row">{badge(provider)}<span>{label}</span>'
+        f'{icon("check", 13) if index == 0 else ""}</div>'
+        for index, (provider, label) in enumerate(channels)
+    )
+    prompts = (
+        ("book", "提炼论文的三项贡献"),
+        ("gpu", "分析仿真到真机的迁移实验"),
+        ("idea", "从 §13 提取可验证的假设"),
+    )
+    shortcuts = "".join(
+        f'<div class="prompt-row">{icon(symbol, 15)}<span>{label}</span>{icon("arrow", 11)}</div>'
+        for symbol, label in prompts
+    )
+    return f"""
+    <aside class="assistant-inspector glass">
+      <header><h2>AI 科研助手</h2>{icon('inspector', 17)}</header>
+      {segmented(('对话', '协作', '模型', '额度'))}
+      <div class="paper-context glass">{icon('book', 13)}<span>CVPR 2025 · RoboTwin</span>{icon('close', 12)}</div>
+      <div class="assistant-prompts">
+        <h3>从这篇论文开始</h3>
+        {shortcuts}
+      </div>
+      <div class="assistant-bottom">
+        <div class="channel-options glass" aria-label="模型渠道">{choices}</div>
+        <div class="composer glass">
+          <p>向助手提问…</p>
+          <footer>
+            <span class="channel-trigger">{icon('gemini', 15)} Gemini 3.1 Pro (OAuth){icon('down', 11)}</span>
+            <span class="send-button">{icon('send', 15)}</span>
+          </footer>
+        </div>
+      </div>
+    </aside>
+    """
+
+
+def reader():
+    outline = "".join(f'<span class="{"current" if i == 0 else ""}">§{i}</span>' for i in range(14))
+    reading_notes = (
+        ("Problem", "双臂操作需要两只手在时间、空间和接触上配合。真人遥操作的采集速度有限，单一仿真资产又容易让策略记住固定尺寸和摆位。"),
+        ("Insight", "RoboTwin 使用生成式数字孪生资产与双臂任务基准来扩充操作示范，再通过仿真和真实条件的比较测量迁移效果。"),
+        ("Evidence", "论文比较仿真数据与仿真、真机混合数据训练的策略。解读成功率时，要对照训练轨迹的混合比例和场景随机化条件。"),
+        ("Inspiration", "把场景资产和动作标签的校验纳入同一条训练流水线，检验扩增是否能覆盖更多有效场景。"),
+    )
+    notes = "".join(f'<div><h3>{title}</h3><p>{note}</p></div>' for title, note in reading_notes)
+    actions = "".join(action(symbol, label) for symbol, label in (
+        ("back", "论文雷达"), ("archive", "存入 Zotero"),
+        ("copy", "复制 BibTeX"), ("gemini", "助手精读"),
+    ))
+    return f"""
+    <div class="reader-split">
+      <article class="reading-column">
+        <div class="reader-actions">{actions}</div>
+        <h1>RoboTwin: Dual-Arm Robot Benchmark with Generative Digital Twins</h1>
+        <div class="paper-facts"><span>CVPR 2025</span><span class="paper-badge">Highlight</span>
+          <span>CCF A</span><span>arXiv:2504.13059 {icon('arrow', 10)}</span></div>
+        <nav class="reader-outline glass" aria-label="精读目录">
+          <b>目录{icon('down', 10)}</b>{outline}
+        </nav>
+        <div class="reading-notes">
+          <h2>0. 全局认知</h2>
+          {notes}
+          <aside class="equation glass"><span>评估笔记 · 成功率差值</span>
+            <math aria-label="混合数据成功率减去纯仿真成功率">
+              <mi>Δ</mi><mi>SR</mi><mo>=</mo><msub><mi>SR</mi><mi>mix</mi></msub>
+              <mo>−</mo><msub><mi>SR</mi><mi>sim</mi></msub>
+            </math>
+          </aside>
+        </div>
+      </article>
+      <div class="split-divider"><i></i></div>
+      {assistant_inspector()}
+    </div>
+    """
+
+
+def spotlight():
+    commands = (
+        ("appearance", "切换外观", "跟随系统 · 浅色 · 深色"),
+        ("quota", "检测多 AI 额度", "Claude Code · Codex · Gemini · Antigravity · DeepSeek · Copilot · Cursor · OpenRouter · Kimi"),
+        ("book", "刷新顶会论文雷达", "CCF A 顶会筛选"),
+        ("inspector", "打开分屏 AI 科研助手", "对话 · 协作 · 模型 · 额度"),
+        ("widget", "iOS 小组件与跨端同步", "Scriptable 4 尺寸实时预览"),
+        ("archive", "Zotero 双模式归档", "Web API v3 · WebDAV"),
+    )
+    rows = "".join(
+        f'<div class="command {"selected" if index == 0 else ""}">'
+        f'<span class="command-icon">{icon(symbol, 19)}</span>'
+        f'<div><strong>{title}</strong><small>{details}</small></div>'
+        f'{"<kbd>↵</kbd>" if index == 0 else ""}</div>'
+        for index, (symbol, title, details) in enumerate(commands)
+    )
+    return f"""
+    <div class="spotlight-shade"></div>
+    <aside class="command-sheet glass">
+      <header>{icon('search', 24)}<span>搜索论文、截稿、灵感、AI 额度或命令…</span><kbd>ESC</kbd></header>
+      <div class="command-list">{rows}</div>
+      <footer><span><kbd>↑</kbd> <kbd>↓</kbd> 浏览</span><span><kbd>↵</kbd> 执行</span>
+        <span>Research Hub <kbd>⌘K</kbd></span></footer>
+    </aside>
+    """
+
+
+def switch(on):
+    return f'<span class="native-switch {"on" if on else ""}" role="switch" aria-checked="{str(on).lower()}"></span>'
+
+
+def preference_row(title, control):
+    return f'<div class="preference-row"><span>{title}</span>{control}</div>'
+
+
+def settings():
+    appearances = segmented(("跟随系统", "浅色", "深色"))
+    quota = segmented(("已用 %", "剩余 %"))
+    providers = "".join(
+        f'<div class="provider-switch"><span>{badge(provider)}{provider.name}</span>{switch(True)}</div>'
+        for provider in PROVIDERS[:6]
+    )
+    zotero_modes = ("自动选择", "官方 Web API", "WebDAV 收件箱")
+    modes = "".join(
+        f'<div class="chooser-row"><span class="menu-check">{icon("check", 13) if i == 0 else ""}</span>'
+        f'{label}</div>'
+        for i, label in enumerate(zotero_modes)
+    )
+    return f"""
+      <div class="page-title"><h1>设置</h1></div>
+      <div class="settings-cards">
+        <section class="settings-card glass">
+          <h2>{icon('appearance')}外观与自动化</h2>
+          {preference_row('外观', appearances)}
+          {preference_row('额度耗尽自动暂停', switch(True))}
+          {preference_row('每日自动精读与 §13 归档', switch(True))}
+        </section>
+        <section class="settings-card glass">
+          <h2>{icon('quota')}多 AI 额度提供商 <small>CodexBar 模式</small></h2>
+          {preference_row('额度显示', quota)}
+          <div class="provider-switches">{providers}</div>
+        </section>
+        <section class="settings-card zotero-settings glass">
+          <h2>{icon('archive')}Zotero 文献归档</h2>
+          <div class="zotero-details">
+            <strong>归档方式</strong>
+            <p>自动在官方 Web API 与 WebDAV 收件箱之间选择。</p>
+          </div>
+          <div class="zotero-picker">
+            <span class="tool glass">{zotero_modes[0]} {icon('down', 12)}</span>
+            <div class="zotero-menu glass">{modes}</div>
+          </div>
+        </section>
+      </div>
+    """
+
+
+def widget_studio():
+    quotas = tuple(provider for provider in PROVIDERS[:6] if provider.windows)
+    rows = "".join(
+        f'<div class="widget-quota" {provider_style(provider)}><span>{provider.initials}</span>'
+        f'{meter(provider.windows[0])}<b class="number">{compact_value(provider)}</b></div>'
+        for provider in quotas
+    )
+    compact = "".join(
+        f'<span {provider_style(provider)}><i></i>{provider.initials} '
+        f'<b class="number">{compact_value(provider)}</b></span>'
+        for provider in quotas
+    )
+    return f"""
+      <div class="page-title widget-title"><div><small>设置 {icon('chevron', 10)}</small><h1>iOS 小组件工作室</h1></div></div>
+      <div class="studio-tools glass">
+        <span class="studio-address number">http://127.0.0.1:8765</span><span class="studio-etag number">1.14 KB ETag</span>
+        <div>{action('appearance', '浅色预览')}{action('copy', '复制 Scriptable 脚本')}</div>
+      </div>
+      <div class="widget-stage glass">
+        <figure>
+          <figcaption>Large</figcaption>
+          <div class="preview-widget widget-large glass">
+            <header><b>Research Hub</b><small>09:41</small></header>
+            <div class="widget-quota-list">{rows}</div>
+            <div class="widget-summary">
+              <div>{icon('gpu', 14)}<b>GPU</b><span class="number">7/8 · 78% · 71°C</span></div>
+              <div>{icon('calendar', 14)}<b>ACL 2027</b><span class="number">31d</span></div>
+              <div>{icon('book', 14)}<b>OmniManip</b><span>CVPR HL</span></div>
+              <div>{icon('idea', 14)}<b>§13 设想</b><span>主动视角变换</span></div>
+            </div>
+          </div>
+        </figure>
+        <div class="widget-stack">
+          <figure>
+            <figcaption>Medium</figcaption>
+            <div class="preview-widget widget-medium glass">
+              <header><b>Research Hub</b><small>09:41</small></header>
+              <div class="widget-compact">{compact}</div>
+              <div class="widget-summary">
+                <div>{icon('gpu', 14)}<b>GPU</b><span class="number">7/8 · 78% · 71°C</span></div>
+                <div>{icon('calendar', 14)}<b>ACL 2027</b><span class="number">31d</span></div>
+                <div>{icon('book', 14)}<b>OmniManip</b><span>CVPR HL</span></div>
+              </div>
+            </div>
+          </figure>
+          <div class="widget-pair">
+            <figure>
+              <figcaption>Small</figcaption>
+              <div class="preview-widget widget-small glass">
+                <header><b>Research Hub</b></header>
+                <div class="widget-compact">{compact}</div>
+                <div class="widget-small-gpu">{icon('gpu', 13)} GPU <b class="number">7/8</b></div>
+                <div class="widget-small-date">{icon('calendar', 13)} ACL 2027 <b class="number">31d</b></div>
+              </div>
+            </figure>
+            <figure>
+              <figcaption>Lock Screen</figcaption>
+              <div class="preview-widget widget-lock glass">
+                <div>{icon('quota', 13)}<b>AI 额度</b><span class="number">09:41</span></div>
+                <div class="number">CX 68% · GM 38%</div>
+                <div class="number">GPU 7/8 · 78%</div>
+              </div>
+            </figure>
+          </div>
+        </div>
+      </div>
     """
 
 
@@ -583,6 +832,182 @@ section.glass, .provider-card { border-radius: 15px; background: var(--card) }
 """
 
 
+DESKTOP_CSS = """
+.reader-split { display: grid; grid-template-columns: minmax(0,1fr) 13px 306px; flex: 1; margin-top: 11px }
+.reading-column { min-width: 0; padding: 2px 12px 6px 2px }
+.reader-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 18px }
+.reader-actions .tool, .studio-tools .tool { min-height: 28px; gap: 5px }
+.reader-actions .tool:first-child { margin-right: auto }
+.reader-actions .tool:last-child { color: var(--link); background: var(--active) }
+.reading-column h1 { max-width: 600px; font-size: 28px; letter-spacing: -.65px; line-height: 1.17 }
+.paper-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 17px; color: var(--muted); font-size: 11px }
+.paper-facts span:last-child { color: var(--link) }
+.reader-outline {
+  display: flex; align-items: center; gap: 2px; width: fit-content; max-width: 100%;
+  padding: 3px 5px; border-radius: 40px; background: var(--chrome);
+  backdrop-filter: blur(36px) saturate(190%); box-shadow: inset 0 1px 0 var(--edge), 0 4px 13px var(--shadow);
+}
+.reader-outline > * {
+  display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 5px;
+  min-width: 27px; height: 25px; white-space: nowrap; color: var(--muted); font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.reader-outline b { color: var(--text); padding-inline: 8px }
+.reader-outline .current { background: var(--active); color: var(--link); border-radius: 22px; font-weight: 680 }
+.reading-notes { max-width: 570px; padding: 0 5px 0 1px; margin-top: 24px }
+.reading-notes h2 { font-size: 20px; letter-spacing: -.25px; margin-bottom: 13px }
+.reading-notes h3 { margin: 0 0 3px; font-size: 13px; font-weight: 680 }
+.reading-notes > div + div { margin-top: 10px }
+.reading-notes p { font-size: 14px; line-height: 1.68; color: var(--muted) }
+.equation {
+  display: flex; align-items: center; gap: 13px; padding: 8px 11px; margin-top: 14px;
+  border-radius: 9px; background: var(--chrome); width: fit-content; color: var(--muted); font-size: 11px;
+}
+.equation math { color: var(--text); font-size: 16px }
+.split-divider { display: grid; place-items: center; height: 100%; position: relative }
+.split-divider::before { content: ''; position: absolute; height: 100%; width: 1px; background: var(--line) }
+.split-divider i { width: 3px; height: 25px; border-radius: 5px; background: var(--muted); opacity: .60 }
+.assistant-inspector {
+  display: flex; flex-direction: column; padding: 13px 12px 11px; margin-left: 3px; min-width: 0;
+  border-radius: 16px; background: var(--sidebar);
+}
+.assistant-inspector > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px }
+.assistant-inspector h2 { font-size: 15px }
+.assistant-inspector > header .icon { color: var(--muted) }
+.assistant-inspector .segmented { justify-content: space-between; text-align: center }
+.assistant-inspector .segmented > * { flex: 1 }
+.paper-context {
+  display: flex; align-items: center; align-self: flex-start; gap: 6px; padding: 5px 7px;
+  border-radius: 25px; background: var(--active); color: var(--link); font-size: 11px;
+  margin-top: 13px; white-space: nowrap;
+}
+.paper-context .icon:last-child { margin-left: 4px }
+.assistant-prompts { margin: 30px 0 16px }
+.assistant-prompts h3 { margin: 0 0 7px; color: var(--muted); font-size: 11px }
+.prompt-row { display: flex; align-items: center; gap: 7px; padding: 10px 6px; border-bottom: 1px solid var(--line); font-size: 12px }
+.prompt-row .icon { color: var(--link) }
+.prompt-row .icon:last-child { margin-left: auto; color: var(--muted) }
+.assistant-bottom { margin-top: auto }
+.channel-options, .zotero-menu {
+  background: var(--popover); backdrop-filter: blur(36px) saturate(190%);
+  box-shadow: inset 0 1px 0 var(--edge), 0 7px 15px var(--shadow); border-radius: 11px; padding: 4px;
+}
+.channel-options { margin: 0 0 7px 6px; width: 223px }
+.chooser-row { display: flex; align-items: center; gap: 6px; min-height: 27px; padding: 4px 7px; white-space: nowrap; border-radius: 6px; font-size: 11px }
+.chooser-row:first-child { background: var(--active); color: var(--text) }
+.chooser-row > .icon:last-child { margin-left: auto; color: var(--link) }
+.chooser-row .provider-icon { width: 20px; height: 20px; border-radius: 6px }
+.chooser-row .provider-icon .icon { width: 13px; height: 13px }
+.composer { border-radius: 13px; padding: 8px; background: var(--card) }
+.composer p { color: var(--muted); padding: 3px 3px 14px; font-size: 12px }
+.composer footer, .channel-trigger { display: flex; align-items: center; justify-content: space-between; gap: 5px }
+.channel-trigger { color: var(--link); font-size: 10px; white-space: nowrap }
+.send-button { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--active); color: var(--link) }
+
+.spotlight-shade { position: absolute; inset: 31px 0 0; background: rgba(10,19,28,.19); backdrop-filter: blur(3px) }
+.command-sheet {
+  position: absolute; width: 696px; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  border-radius: 22px; background: var(--popover); backdrop-filter: blur(36px) saturate(190%);
+  box-shadow: inset 0 1px 0 var(--edge), 0 28px 68px rgba(2,6,12,.49), 0 4px 14px var(--shadow);
+}
+.command-sheet > header { display: flex; gap: 13px; align-items: center; padding: 17px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 18px }
+.command-sheet header > .icon { color: var(--link) }
+.command-sheet > header kbd, .command kbd { margin-left: auto }
+.command-sheet kbd { background: var(--chrome); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; color: var(--muted); font-size: 10px }
+.command-list { padding: 7px }
+.command { display: flex; gap: 10px; align-items: center; min-height: 51px; padding: 5px 10px; border: 1px solid transparent; border-radius: 10px }
+.command.selected { background: var(--active); border-color: var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.12) }
+.command-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: var(--link); background: var(--chrome) }
+.command strong, .command small { display: block }
+.command strong { font-size: 13px; margin-bottom: 3px }
+.command small { color: var(--muted); font-size: 11px }
+.command-sheet footer { display: flex; gap: 11px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px }
+.command-sheet footer span:last-child { margin-left: auto }
+
+.settings-cards { display: grid; gap: 11px }
+.settings-card { padding: 11px 15px 8px }
+.settings-card h2 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 5px }
+.settings-card h2 .icon { color: var(--muted) }
+.settings-card h2 small { color: var(--muted); font-weight: 500; font-size: 11px }
+.preference-row, .provider-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; border-top: 1px solid var(--line) }
+.settings-card .preference-row .segmented { margin-block: 4px }
+.settings-card .segmented > * { padding-block: 3px }
+.native-switch {
+  flex: none; width: 31px; height: 17px; border-radius: 20px; background: var(--track);
+  box-shadow: inset 0 1px 2px #17281a55; position: relative;
+}
+.native-switch.on { background: linear-gradient(180deg,#5ace7c,#37a961) }
+.native-switch::before {
+  content: ''; position: absolute; left: 2px; top: 2px; height: 13px; width: 13px;
+  border-radius: 50%; background: #f7f8fa; box-shadow: 0 1px 3px #12251a55;
+}
+.native-switch.on::before { left: 16px }
+.provider-switches { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px }
+.provider-switch { min-height: 29px }
+.provider-switch > span:first-child { display: flex; align-items: center; gap: 7px; font-size: 12px }
+.provider-switch .provider-icon { width: 20px; height: 20px; border-radius: 5px }
+.provider-switch .provider-icon .icon { width: 13px; height: 13px }
+.zotero-settings { display: grid; grid-template-columns: 1fr 180px; min-height: 149px; column-gap: 16px }
+.zotero-settings h2 { grid-column: 1 / -1 }
+.zotero-details { border-top: 1px solid var(--line); padding-top: 8px }
+.zotero-details p { color: var(--muted); font-size: 11px; margin-top: 4px }
+.zotero-picker { align-self: start; display: grid; justify-items: stretch; gap: 5px }
+.zotero-picker > .tool { min-height: 25px; justify-content: space-between }
+.zotero-menu .menu-check { width: 13px; color: var(--link) }
+.zotero-menu .chooser-row { min-height: 22px }
+
+.widget-title { margin-block: 8px 12px }
+.widget-title small { color: var(--muted); font-size: 11px; display: block; margin-bottom: 4px }
+.widget-title h1 { font-size: 30px }
+.studio-tools { display: flex; align-items: center; gap: 10px; border-radius: 25px; background: var(--chrome); padding: 4px 5px 4px 13px }
+.studio-tools > div { display: flex; gap: 6px; margin-left: auto }
+.studio-address { font-size: 11px }
+.studio-etag { color: var(--muted); font-size: 10px; padding: 3px 6px; border-radius: 5px; background: var(--chrome) }
+.widget-stage {
+  margin-top: 13px; padding: 16px; flex: 1; display: grid; grid-template-columns: 321px 321px;
+  align-content: center; justify-content: center; gap: 19px; border-radius: 17px;
+  background: linear-gradient(rgba(15,26,38,.16),rgba(20,29,38,.35)), var(--widget-wallpaper) center 64% / cover, var(--card);
+}
+.widget-stage figure { margin: 0 }
+.widget-stage figcaption { margin: 0 0 6px 6px; color: #e6ecf3; font-size: 11px; font-weight: 650; text-shadow: 0 1px 4px #112233 }
+.preview-widget {
+  padding: 13px 14px; border-radius: 23px; background: rgba(33,48,64,.77); color: #f3f6fa;
+  backdrop-filter: blur(36px) saturate(190%);
+  box-shadow: inset 0 1px 0 var(--edge), 0 6px 16px #121d2a5c;
+}
+.preview-widget header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px }
+.preview-widget header b { font-size: 14px; letter-spacing: -.22px }
+.preview-widget header small, .widget-summary span { color: #c3cfdb; font-size: 10px }
+.widget-large { min-height: 321px }
+.widget-quota-list { display: grid; gap: 6px }
+.widget-large .widget-quota-list { gap: 9px }
+.widget-quota { display: grid; grid-template-columns: 22px minmax(0,1fr) 38px; align-items: center; gap: 7px; font-size: 11px }
+.widget-quota .number { justify-self: end; font-size: 10px }
+.widget-summary { display: grid; margin-top: 10px; border-top: 1px solid var(--line) }
+.widget-summary > div { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: 11px }
+.widget-summary > div + div { border-top: 1px solid var(--line) }
+.widget-large .widget-summary { margin-top: 14px }
+.widget-large .widget-summary > div { min-height: 32px }
+.widget-summary .icon, .widget-small-date .icon, .widget-small-gpu .icon { color: var(--link) }
+.widget-summary span { margin-left: auto }
+.widget-medium { min-height: 151px }
+.widget-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; color: #c3cfdb; font-size: 9px }
+.widget-compact span { display: inline-flex; align-items: center; white-space: nowrap; gap: 3px }
+.widget-compact span i { background: var(--provider); width: 4px; height: 4px; border-radius: 50% }
+.widget-compact b { color: #f3f6fa }
+.widget-pair { display: grid; grid-template-columns: 151px 151px; gap: 19px; margin-top: 13px }
+.widget-small { height: 151px; padding: 12px 10px; display: flex; flex-direction: column }
+.widget-small header b { font-size: 13px }
+.widget-small-date, .widget-small-gpu { font-size: 10px; display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; white-space: nowrap }
+.widget-small-gpu { margin-top: auto; margin-bottom: 6px }
+.widget-small-date b, .widget-small-gpu b { margin-left: auto }
+.widget-lock { padding: 8px 10px; border-radius: 12px; font-size: 11px; background: rgba(86,99,114,.52) }
+.widget-lock div { line-height: 1.35 }
+.widget-lock div:first-child { display: flex; gap: 5px; align-items: center; margin-bottom: 3px }
+.widget-lock span { margin-left: auto; font-size: 9px }
+"""
+
+
 # Fractal noise breaks up the sky and water. Four silhouettes describe the
 # coastal depth, with the most distant ridge almost dissolving into the mist.
 WALLPAPER = """
@@ -667,6 +1092,9 @@ ctx.putImageData(pixels, 0, 0);
 if (document.querySelector('.phone')) {
   document.body.style.setProperty('--phone-wallpaper', 'url(' + canvas.toDataURL('image/jpeg', .92) + ')');
 }
+if (document.querySelector('.widget-stage')) {
+  document.body.style.setProperty('--widget-wallpaper', 'url(' + canvas.toDataURL('image/jpeg', .92) + ')');
+}
 """
 
 
@@ -684,6 +1112,10 @@ class Scene:
             "desktop": "showcase-desktop",
             "quota": "showcase-codexbar-quota",
             "iphone": "showcase-iphone",
+            "reader": "showcase-reader",
+            "spotlight": "spotlight",
+            "settings": "settings-switches",
+            "widget": "widget-studio",
         }[self.kind]
         return f"{stem}-{self.theme}.png"
 
@@ -697,7 +1129,18 @@ SCENES = (
     Scene("desktop", "dark", 1320, 840), Scene("desktop", "light", 1320, 840),
     Scene("quota", "dark", 1320, 840), Scene("quota", "light", 1320, 840),
     Scene("iphone", "dark", 520, 980),
+    Scene("reader", "dark", 1320, 840), Scene("reader", "light", 1320, 840),
+    Scene("spotlight", "dark", 1320, 840), Scene("settings", "dark", 1320, 840),
+    Scene("widget", "dark", 1320, 840),
 )
+
+
+DESKTOP_VIEWS = {
+    "quota": ("quota", quota_center),
+    "reader": ("book", reader),
+    "settings": ("settings", settings),
+    "widget": ("settings", widget_studio),
+}
 
 
 def document(scene):
@@ -706,18 +1149,19 @@ def document(scene):
     else:
         is_quota = scene.kind == "quota"
         is_hero = scene.kind == "hero"
-        content = quota_center() if is_quota else overview()
+        current, view = DESKTOP_VIEWS.get(scene.kind, ("overview", overview))
         markup = f"""
           <canvas class="wallpaper" aria-hidden="true"></canvas>
           {menu_bar(is_hero or is_quota)}
-          <div class="window">{sidebar(is_quota)}<main class="main">{toolbar()}{content}</main></div>
+          <div class="window">{sidebar(current)}<main class="main">{toolbar()}{view()}</main></div>
           {phone() if is_hero else ''}
           {popover(is_hero) if is_hero or is_quota else ''}
+          {spotlight() if scene.kind == "spotlight" else ''}
         """
     return f"""<!doctype html>
     <html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Research Hub</title><style>{CSS}</style></head>
+    <title>Research Hub</title><style>{CSS}{DESKTOP_CSS}</style></head>
     <body class="{scene.kind} {scene.theme}">{markup}<script>{WALLPAPER}</script></body></html>
     """
 
@@ -757,7 +1201,10 @@ def main():
         for scene in SCENES:
             render(scene, directory)
         for scene in SCENES:
-            (directory / scene.filename).replace(ASSETS / scene.filename)
+            rendered = directory / scene.filename
+            destination = ASSETS / scene.filename
+            if not destination.exists() or destination.read_bytes() != rendered.read_bytes():
+                rendered.replace(destination)
             width, height = scene.dimensions
             print(f"docs/assets/{scene.filename}  {width} × {height}")
 
